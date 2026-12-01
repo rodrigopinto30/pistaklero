@@ -6,9 +6,9 @@
 #   ./run.sh pnpm prod:supabase            # sube todo
 #   ./run.sh pnpm prod:supabase --estado   # solo muestra qué migraciones faltan subir
 #
-# Lee .env.production.local (no se versiona): SUPABASE_PROJECT_REF, SUPABASE_ACCESS_TOKEN y
-# SUPABASE_DB_PASSWORD. Al terminar desvincula el proyecto, así ningún comando de desarrollo apunta
-# a producción por error.
+# Lee .env.production.local (no se versiona): SUPABASE_PROJECT_REF, SUPABASE_ACCESS_TOKEN,
+# SUPABASE_DB_PASSWORD y RESEND_API_KEY (el SMTP del login). Al terminar desvincula el proyecto,
+# así ningún comando de desarrollo apunta a producción por error.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -28,7 +28,9 @@ while IFS= read -r line || [ -n "$line" ]; do
   export "$name=$value"
 done < "$ENV_FILE"
 
-for name in SUPABASE_PROJECT_REF SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD; do
+required="SUPABASE_PROJECT_REF SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD"
+[ "${1:-}" = "--estado" ] || required="$required RESEND_API_KEY"
+for name in $required; do
   if [ -z "${!name:-}" ]; then
     echo "Falta $name en $ENV_FILE." >&2
     exit 1
