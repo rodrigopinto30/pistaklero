@@ -1,13 +1,17 @@
 import {
+  admin,
+  confirmDialog,
   emailOf,
   expect,
   expectNoA11yViolations,
+  expectToast,
   onboardAsCandidate,
   publishJobFor,
   reportJobAs,
   seedCompanyWithJobs,
   signIn,
   signInAsAdmin,
+  signInAsReadyCandidate,
   test,
   uniqueEmail,
 } from "./support/fixtures";
@@ -37,12 +41,16 @@ test("tres reportes ocultan una oferta y el admin la revisa", async ({ page, bro
   const adminPage = await (await browser.newContext()).newPage();
   await signInAsAdmin(adminPage);
   await adminPage.goto("/es/admin");
-  const report = adminPage.getByRole("listitem").filter({ hasText: title });
+  const reports = adminPage.getByRole("region", { name: "Reportes abiertos" });
+  const report = reports.getByRole("listitem").filter({ hasText: title });
+  // También figura en "Ofertas ocultas" (se ocultó sola con 3 reportes).
+  await expect(adminPage.getByRole("region", { name: "Ofertas ocultas" }).getByRole("link", { name: title })).toBeVisible();
   await expect(report).toContainText("3 reportes");
   await expect(report).toContainText("Piden una transferencia para empezar.");
   await expectNoA11yViolations(adminPage);
   await report.getByRole("button", { name: `Descartar reportes: ${title}` }).click();
-  await expect(adminPage.getByRole("listitem").filter({ hasText: title })).toHaveCount(0);
+  await expect(reports.getByRole("listitem").filter({ hasText: title })).toHaveCount(0);
+  await expect(adminPage.getByRole("region", { name: "Ofertas ocultas" }).getByRole("link", { name: title })).toHaveCount(0);
   expect((await visitor.goto(`/es/empleos/${job.slug}`))?.status()).toBe(200);
 
   // Suspender la empresa oculta sus ofertas
@@ -77,4 +85,83 @@ test("una cuenta que no es admin no entra al panel de admin", async ({ page }) =
   await onboardAsCandidate(page);
   await page.goto("/es/admin");
   await expect(page).toHaveURL("/es");
+});
+
+test("el admin modera desde cada página: oferta, publicación, empresa y perfil", async ({ page, browser }) => {
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const companyName = `Moderable ${run}`;
+  const companyId = await seedCompanyWithJobs(companyName, []);
+  const { data: company } = await admin.from("companies").select("slug").eq("id", companyId).single();
+  const title = `Oferta dudosa ${run}`;
+  const job = await publishJobFor(companyName, title);
+  const scam = await publishJobFor(companyName, `Estafa ${run}`);
+
+  // Una candidata con una publicación.
+  const candidate = await (await browser.newContext()).newPage();
+  const candidateId = await signInAsReadyCandidate(candidate, `Cata Moderada${run}`);
+  const { data: profile } = await admin.from("candidates").select("slug").eq("user_id", candidateId).single();
+  const { data: post } = await admin
+    .from("posts")
+    .insert({ author_id: candidateId, slug: `post-moderable-${run}`, title: `Publicación ${run}`, body: "Un cuerpo con suficiente texto para publicar." })
+    .select("slug")
+    .single();
+  // Quien no es admin no ve la barra.
+  await candidate.goto(`/es/empleos/${job.slug}`);
+  await expect(candidate.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await expect(candidate.getByRole("region", { name: "Moderación" })).toHaveCount(0);
+
+  const visitor = await (await browser.newContext()).newPage();
+  await signInAsAdmin(page);
+  const bar = page.getByRole("region", { name: "Moderación" });
+
+  // Oferta: ocultarla desde su página; queda en "Ofertas ocultas" del panel y se vuelve a publicar desde ahí.
+  await page.goto(`/es/empleos/${job.slug}`);
+  await expectNoA11yViolations(page);
+  await bar.getByRole("button", { name: "Ocultar" }).click();
+  await confirmDialog(page, "Sí, ocultar");
+  await expectToast(page, "Oferta oculta: el público ya no la ve.");
+  await expect(bar).toContainText("Oferta oculta: el público no la ve.");
+  expect((await visitor.goto(`/es/empleos/${job.slug}`))?.status()).toBe(404);
+  await page.goto("/es/admin");
+  await page.getByRole("button", { name: `Volver a publicar: ${title}` }).click();
+  await expectToast(page, "La oferta ya no está oculta.");
+  await expect(page.getByRole("button", { name: `Volver a publicar: ${title}` })).toHaveCount(0);
+  expect((await visitor.goto(`/es/empleos/${job.slug}`))?.status()).toBe(200);
+
+  // Borrar cualquier oferta (no solo borradores): vuelve al panel.
+  await page.goto(`/es/empleos/${scam.slug}`);
+  await bar.getByRole("button", { name: "Borrar" }).click();
+  await confirmDialog(page, "Sí, borrar");
+  await page.waitForURL(/\/es\/admin$/);
+  expect((await visitor.goto(`/es/empleos/${scam.slug}`))?.status()).toBe(404);
+
+  // Publicación: ocultar y volver a publicar.
+  await page.goto(`/es/publicaciones/${post!.slug}`);
+  await bar.getByRole("button", { name: "Ocultar" }).click();
+  await confirmDialog(page, "Sí, ocultar");
+  await expectToast(page, "Publicación oculta: el público ya no la ve.");
+  expect((await visitor.goto(`/es/publicaciones/${post!.slug}`))?.status()).toBe(404);
+  await bar.getByRole("button", { name: "Volver a publicar" }).click();
+  await expect(bar.getByRole("button", { name: "Ocultar" })).toBeVisible();
+  expect((await visitor.goto(`/es/publicaciones/${post!.slug}`))?.status()).toBe(200);
+
+  // Empresa: suspenderla oculta su página.
+  await page.goto(`/es/empresas/${company!.slug}`);
+  await bar.getByRole("button", { name: "Suspender" }).click();
+  await confirmDialog(page, "Sí, suspender");
+  await expectToast(page, "Empresa suspendida.");
+  expect((await visitor.goto(`/es/empresas/${company!.slug}`))?.status()).toBe(404);
+  await bar.getByRole("button", { name: "Reactivar" }).click();
+  await expectToast(page, "Empresa reactivada.");
+  expect((await visitor.goto(`/es/empresas/${company!.slug}`))?.status()).toBe(200);
+
+  // Perfil: suspender la cuenta.
+  await page.goto(`/es/p/${profile!.slug}`);
+  await bar.getByRole("button", { name: "Suspender" }).click();
+  await confirmDialog(page, "Sí, suspender");
+  await expect(bar).toContainText("Cuenta suspendida: no puede ingresar.");
+  await candidate.reload();
+  await expect(candidate.getByRole("alert").filter({ hasText: "Tu cuenta está suspendida" })).toBeVisible();
+  await bar.getByRole("button", { name: "Reactivar" }).click();
+  await expectToast(page, "Cuenta reactivada.");
 });

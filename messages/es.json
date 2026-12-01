@@ -891,6 +891,15 @@
       "suspend": "Suspender la cuenta",
       "suspendTitle": "¿Suspender la cuenta de {name}?",
       "suspendHint": "No va a poder ingresar ni escribir mensajes hasta que la reactives."
+    },
+    "hiddenJobs": {
+      "title": "Ofertas ocultas",
+      "hint": "Las que se ocultaron por denuncias o las que ocultaste vos. Volvé a publicarlas si están bien, o borralas.",
+      "empty": "No hay ofertas ocultas.",
+      "restore": "Volver a publicar",
+      "restoreItem": "Volver a publicar: {title}",
+      "delete": "Borrar",
+      "deleteItem": "Borrar: {title}"
     }
   },
   "Import": {
@@ -1263,7 +1272,14 @@
     "jobTitleSaved": "Guardamos tu cargo ✅",
     "requestIgnored": "Ignoraste la solicitud",
     "userBlocked": "Bloqueaste a esa persona 🚫",
-    "userUnblocked": "Desbloqueaste a esa persona"
+    "userUnblocked": "Desbloqueaste a esa persona",
+    "jobHidden": "Oferta oculta: el público ya no la ve.",
+    "jobRestored": "La oferta ya no está oculta.",
+    "postHidden": "Publicación oculta: el público ya no la ve.",
+    "companySuspended": "Empresa suspendida.",
+    "companyRestored": "Empresa reactivada.",
+    "userSuspended": "Cuenta suspendida.",
+    "userRestored": "Cuenta reactivada."
   },
   "Saved": {
     "metaTitle": "Guardados",
@@ -1786,5 +1802,42 @@
     "signedIn": "Ingresaste en otra pestaña. Recargá esta para seguir con tu cuenta.",
     "signedOut": "Cerraste sesión en otra pestaña. Recargá esta para seguir.",
     "reload": "Recargar"
+  },
+  "Moderation": {
+    "label": "Moderación",
+    "title": "Moderación",
+    "onlyAdmins": "Solo la ven los admins.",
+    "jobHidden": "Oferta oculta: el público no la ve.",
+    "postHidden": "Publicación oculta: el público no la ve.",
+    "companySuspended": "Empresa suspendida: su página y sus ofertas no se ven.",
+    "userSuspended": "Cuenta suspendida: no puede ingresar.",
+    "hide": "Ocultar",
+    "hideConfirm": "Sí, ocultar",
+    "restore": "Volver a publicar",
+    "delete": "Borrar",
+    "deleteConfirm": "Sí, borrar",
+    "suspend": "Suspender",
+    "suspendConfirm": "Sí, suspender",
+    "reactivate": "Reactivar",
+    "hideJob": {
+      "title": "¿Ocultar la oferta «{title}»?",
+      "description": "El público deja de verla y sus denuncias quedan resueltas. Podés volver a publicarla."
+    },
+    "deleteJob": {
+      "title": "¿Borrar la oferta «{title}»?",
+      "description": "Se borra para siempre, con sus postulaciones. Si es una estafa, alcanza con ocultarla."
+    },
+    "hidePost": {
+      "title": "¿Ocultar «{title}»?",
+      "description": "El público deja de verla. Podés volver a publicarla."
+    },
+    "suspendCompany": {
+      "title": "¿Suspender {company}?",
+      "description": "Su página y sus ofertas dejan de verse, y su equipo no puede editar nada hasta que la reactives."
+    },
+    "suspendUser": {
+      "title": "¿Suspender la cuenta de {name}?",
+      "description": "No va a poder ingresar ni usar Pistaklero hasta que la reactives."
+    }
   }
 }

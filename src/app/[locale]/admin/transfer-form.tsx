@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { transferCompany, type TransferState } from "./actions";
+import { transferCompany, type TransferState } from "@/lib/admin/actions";
 
 export function TransferForm({ companyId, companyName }: { companyId: string; companyName: string }) {
   const t = useTranslations("Admin.unclaimed");

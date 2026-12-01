@@ -19,6 +19,7 @@ import { getPathname, Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { ConfirmButton } from "@/components/confirm-button";
 import { BackLink } from "@/components/back-link";
+import { PostModeration } from "./post-moderation";
 
 /** La publicación (RLS: publicada, propia o admin) y su tarjeta pública (autor, likes, guardada). */
 const loadPost = cache(async (slug: string) => {
@@ -49,12 +50,14 @@ export default async function PostPage({ params }: PageProps<"/[locale]/posts/[s
   const user = await getCurrentUser();
   const profile = user ? await getCurrentProfile() : null;
   const isAuthor = user?.id === post.author_id;
-  const canDelete = isAuthor || profile?.role === "admin";
+  // El admin modera desde la barra; el autor edita y borra desde abajo.
+  const moderates = profile?.role === "admin" && !isAuthor;
   const here = getPathname({ locale, href: { pathname: "/posts/[slug]", params: { slug } } });
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
       <BackLink fallback="/posts" />
+      {moderates && <PostModeration post={post} locale={locale} />}
 
       <article lang={post.language} className="flex flex-col gap-6 rounded-3xl bg-card p-6 shadow-soft sm:p-10">
         {post.status === "hidden" && (
@@ -114,7 +117,7 @@ export default async function PostPage({ params }: PageProps<"/[locale]/posts/[s
             {t("edit")}
           </Link>
         )}
-        {canDelete && (
+        {isAuthor && (
           <form action={deletePost}>
             <input type="hidden" name="id" value={post.id} />
             <input type="hidden" name="locale" value={locale} />

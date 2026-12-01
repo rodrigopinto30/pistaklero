@@ -891,6 +891,15 @@
       "suspend": "Suspend the account",
       "suspendTitle": "Suspend {name}'s account?",
       "suspendHint": "They won't be able to sign in or send messages until you reactivate them."
+    },
+    "hiddenJobs": {
+      "title": "Hidden jobs",
+      "hint": "Hidden by reports or by you. Publish them again if they're fine, or delete them.",
+      "empty": "There are no hidden jobs.",
+      "restore": "Publish again",
+      "restoreItem": "Publish again: {title}",
+      "delete": "Delete",
+      "deleteItem": "Delete: {title}"
     }
   },
   "Import": {
@@ -1263,7 +1272,14 @@
     "jobTitleSaved": "Job title saved ✅",
     "requestIgnored": "Request ignored",
     "userBlocked": "You blocked that person 🚫",
-    "userUnblocked": "You unblocked that person"
+    "userUnblocked": "You unblocked that person",
+    "jobHidden": "Job hidden: the public can't see it anymore.",
+    "jobRestored": "The job is no longer hidden.",
+    "postHidden": "Post hidden: the public can't see it anymore.",
+    "companySuspended": "Company suspended.",
+    "companyRestored": "Company reactivated.",
+    "userSuspended": "Account suspended.",
+    "userRestored": "Account reactivated."
   },
   "Saved": {
     "metaTitle": "Saved",
@@ -1786,5 +1802,42 @@
     "signedIn": "You signed in in another tab. Reload this one to continue with your account.",
     "signedOut": "You signed out in another tab. Reload this one to continue.",
     "reload": "Reload"
+  },
+  "Moderation": {
+    "label": "Moderation",
+    "title": "Moderation",
+    "onlyAdmins": "Only admins see this.",
+    "jobHidden": "Hidden job: the public can't see it.",
+    "postHidden": "Hidden post: the public can't see it.",
+    "companySuspended": "Suspended company: its page and jobs are not visible.",
+    "userSuspended": "Suspended account: they can't sign in.",
+    "hide": "Hide",
+    "hideConfirm": "Yes, hide",
+    "restore": "Publish again",
+    "delete": "Delete",
+    "deleteConfirm": "Yes, delete",
+    "suspend": "Suspend",
+    "suspendConfirm": "Yes, suspend",
+    "reactivate": "Reactivate",
+    "hideJob": {
+      "title": "Hide the job “{title}”?",
+      "description": "The public stops seeing it and its reports are resolved. You can publish it again."
+    },
+    "deleteJob": {
+      "title": "Delete the job “{title}”?",
+      "description": "It's deleted forever, with its applications. For a scam, hiding it is enough."
+    },
+    "hidePost": {
+      "title": "Hide “{title}”?",
+      "description": "The public stops seeing it. You can publish it again."
+    },
+    "suspendCompany": {
+      "title": "Suspend {company}?",
+      "description": "Its page and jobs stop showing, and its team can't edit anything until you reactivate it."
+    },
+    "suspendUser": {
+      "title": "Suspend {name}'s account?",
+      "description": "They won't be able to sign in or use Pistaklero until you reactivate it."
+    }
   }
 }
