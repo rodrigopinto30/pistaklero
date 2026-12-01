@@ -1,5 +1,7 @@
-// Da rol de admin a una cuenta nueva (ingresó una vez, sin elegir rol). Sirve para el primer admin;
-// los siguientes se nombran desde el panel (/admin → Admins).
+// Vuelve admin a una cuenta recién registrada: puede haber completado el registro como candidata o
+// como empresa (eso se descarta y queda como admin, con su nombre y su foto). Si la cuenta ya tiene
+// actividad (postulaciones, publicaciones, mensajes, ofertas o equipo), se rechaza: usá otra.
+// Sirve para el primer admin; los siguientes se nombran desde el panel (/admin → Admins).
 //
 //   ./run.sh pnpm admin:grant persona@ejemplo.com                              # local (.env.local)
 //   ./run.sh pnpm admin:grant persona@ejemplo.com --env .env.production.local  # producción
@@ -35,28 +37,21 @@ if (!env.NEXT_PUBLIC_SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
 }
 const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
 
-let user;
-for (let page = 1; !user; page++) {
-  const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
-  if (error) throw error;
-  user = data.users.find((u) => u.email?.toLowerCase() === email);
-  if (data.users.length < 200) break;
-}
-if (!user) {
-  console.error(`No existe una cuenta con ${email}. Ingresá primero con ese email.`);
-  process.exit(1);
-}
-
-const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
-if (profile?.role === "admin") {
+// Todo lo hace la base (make_admin): busca la cuenta, revisa que no tenga actividad y la convierte.
+const ACTIVITY = { applications: "postulaciones", posts: "publicaciones", messages: "mensajes", jobs: "ofertas", team: "equipo en una empresa" };
+const { error } = await admin.rpc("make_admin", { p_email: email });
+if (error?.message === "already_admin") {
   console.log(`${email} ya era admin.`);
   process.exit(0);
 }
-if (profile) {
-  console.error(`La cuenta ya tiene rol "${profile.role}". Por seguridad, usá una cuenta nueva para administrar.`);
+if (error?.message === "user_not_found") {
+  console.error(`No existe una cuenta con ${email}. Registrate primero con ese email.`);
   process.exit(1);
 }
-const { error } = await admin.from("profiles").insert({ id: user.id, role: "admin" });
+if (error?.message === "has_activity") {
+  const what = (error.details ?? "").split(",").map((key) => ACTIVITY[key] ?? key).join(", ");
+  console.error(`${email} ya tiene actividad (${what}): no se puede volver admin. Usá una cuenta recién registrada.`);
+  process.exit(1);
+}
 if (error) throw error;
-await admin.from("audit_log").insert({ actor_id: null, action: "admin.granted", target_type: "user", target_id: user.id, metadata: { email } });
 console.log(`✔ ${email} ahora es admin.`);

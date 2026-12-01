@@ -949,13 +949,13 @@
       "you": "You",
       "since": "Admin since {date}",
       "grantLabel": "Email of the new account",
-      "grantHint": "They must have signed in once, without choosing a role in the welcome.",
+      "grantHint": "A newly registered account, even if it already completed sign-up as a candidate or company: that gets discarded. Accounts with activity can't.",
       "grant": "Make admin",
       "granted": "Done: {email} is now an admin.",
       "errors": {
         "invalid": "Enter a valid email.",
         "user_not_found": "There's no account with that email: they need to sign in once first.",
-        "already_onboarded": "That account is already a candidate or a company. Use a separate account to administer.",
+        "has_activity": "That account already has activity (applications, posts, messages, jobs or a team). Use a newly registered account to administer.",
         "already_admin": "That account is already an admin.",
         "unknown": "We couldn't make them an admin. Try again."
       }
