@@ -134,3 +134,19 @@ export async function deleteUserAccount(formData: FormData) {
   await flash("accountRemoved");
   redirect({ href: "/admin", locale });
 }
+
+export type GrantAdminState = { status: "idle" } | { status: "done"; email: string } | { status: "error"; code: "invalid" | "user_not_found" | "already_onboarded" | "already_admin" | "unknown" };
+
+/** Nombra admin a una cuenta nueva (ingresó, pero todavía no eligió rol). */
+export async function grantAdmin(_prev: GrantAdminState, formData: FormData): Promise<GrantAdminState> {
+  const supabase = await requireAdmin();
+  const email = z.email().safeParse(String(formData.get("email") ?? "").trim());
+  if (!supabase || !email.success) return { status: "error", code: "invalid" };
+  const { error } = await supabase.rpc("admin_grant_admin", { p_email: email.data });
+  if (error) {
+    const known = ["user_not_found", "already_onboarded", "already_admin"] as const;
+    return { status: "error", code: known.find((code) => code === error.message) ?? "unknown" };
+  }
+  refresh();
+  return { status: "done", email: email.data };
+}

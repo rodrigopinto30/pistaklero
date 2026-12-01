@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { BackLink } from "@/components/back-link";
-import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
@@ -73,7 +73,7 @@ export default async function ModerationHistoryPage({ searchParams }: PageProps<
   if (!(await getCurrentUser())) {
     redirect({ href: { pathname: "/sign-in", query: { next: getPathname({ locale, href: "/admin/history" }) } }, locale });
   }
-  if ((await getCurrentProfile())?.role !== "admin") redirect({ href: "/", locale });
+  if (!(await isActiveAdmin())) redirect({ href: "/", locale });
 
   const t = await getTranslations("Admin.history");
   const format = await getFormatter();

@@ -52,6 +52,15 @@ export const getCurrentProfile = cache(async () => {
   return data;
 });
 
+/**
+ * ¿La cuenta actual es admin y no está suspendida? Un admin suspendido no modera ni entra al panel
+ * (la base ya le niega todo: is_admin() da falso; esto evita mostrarle pantallas vacías).
+ */
+export async function isActiveAdmin() {
+  const profile = await getCurrentProfile();
+  return profile?.role === "admin" && !profile.suspended_at;
+}
+
 /** Datos personales de la cuenta actual (nombre separado y completo), o null si todavía no los cargó. */
 export const getCurrentPerson = cache(async () => {
   const user = await getCurrentUser();

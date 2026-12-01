@@ -16,7 +16,7 @@ import type { AppLocale } from "@/i18n/routing";
 import { companyLogoUrl } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { Link } from "@/i18n/navigation";
-import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { JobModeration } from "./job-moderation";
 import { ApplyPanel } from "./apply-panel";
 import { SaveJobButton } from "@/components/jobs/save-job-button";
@@ -95,7 +95,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-8 lg:grid-cols-3">
       <BackLink fallback="/" className="lg:col-span-3" />
-      {(await getCurrentProfile())?.role === "admin" && <JobModeration job={job} locale={locale} className="lg:col-span-3" />}
+      {(await isActiveAdmin()) && <JobModeration job={job} locale={locale} className="lg:col-span-3" />}
       {/* JSON (no se ejecuta) ya escapado por serializeJsonLd: es el único HTML crudo del sitio. */}
       {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />}
       <article className="flex flex-col gap-6 lg:col-span-2" aria-labelledby="job-title">

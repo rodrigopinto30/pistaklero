@@ -11,7 +11,7 @@ import { PostActions } from "@/components/posts/post-actions";
 import { ReportPostForm } from "@/components/posts/report-post-form";
 import { PostTags } from "@/components/posts/post-tags";
 import { buttonVariants } from "@/components/ui/button";
-import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { deletePost } from "@/lib/posts/actions";
 import { plainInline } from "@/lib/editor/text";
 import { createClient } from "@/lib/supabase/server";
@@ -48,10 +48,9 @@ export default async function PostPage({ params }: PageProps<"/[locale]/posts/[s
   const tConfirm = await getTranslations("Confirm");
   const format = await getFormatter();
   const user = await getCurrentUser();
-  const profile = user ? await getCurrentProfile() : null;
   const isAuthor = user?.id === post.author_id;
   // El admin modera desde la barra; el autor edita y borra desde abajo.
-  const moderates = profile?.role === "admin" && !isAuthor;
+  const moderates = !isAuthor && (await isActiveAdmin());
   const here = getPathname({ locale, href: { pathname: "/posts/[slug]", params: { slug } } });
 
   return (

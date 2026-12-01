@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { isAiImportEnabled } from "@/lib/ai/extract-job";
-import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { countryOptions } from "@/lib/geo";
 import { getPathname, redirect } from "@/i18n/navigation";
 import { ImportForm } from "./import-form";
@@ -18,7 +18,7 @@ export default async function ImportPage() {
   if (!(await getCurrentUser())) {
     redirect({ href: { pathname: "/sign-in", query: { next: getPathname({ locale, href: "/admin/import" }) } }, locale });
   }
-  if ((await getCurrentProfile())?.role !== "admin") redirect({ href: "/", locale });
+  if (!(await isActiveAdmin())) redirect({ href: "/", locale });
 
   const t = await getTranslations("Import");
 
