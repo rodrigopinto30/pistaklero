@@ -14,6 +14,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { requireProfilePage } from "@/lib/auth/guards";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { answerRequest, blockUser, unblockUser } from "@/lib/messages/actions";
+import { boxHref, type MessageBox } from "@/lib/messages/boxes";
 import { createClient } from "@/lib/supabase/server";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
@@ -42,23 +43,25 @@ export default async function ConversationPage({ params }: PageProps<"/[locale]/
   const t = await getTranslations("Messages");
   const tConfirm = await getTranslations("Confirm");
   const name = conversation.other_name;
-  const box = conversation.my_state === "request" ? "requests" : "inbox";
+  const box: MessageBox = conversation.blocked_by_me ? "blocked" : conversation.my_state === "request" ? "requests" : "inbox";
   const iSentAlready = (messages ?? []).some((m) => m.mine);
   const waiting = conversation.their_state !== "accepted" && iSentAlready;
   const canWrite = !conversation.blocked && !waiting;
 
-  // Cerrar la conversación (Volver o Escape) lleva a la bandeja de la que vino.
-  const boxHref = { pathname: "/messages" as const, query: box === "requests" ? { caja: "solicitudes" } : {} };
+  // Cerrar la conversación (Escape, o Volver en el celular) lleva a su caja.
+  const closeHref = boxHref(box);
 
   return (
     // Como WhatsApp Web: la pantalla justa; se desplazan la lista y los mensajes.
     <AppScreen className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 px-4 pt-3 pb-4">
-      <BackLink fallback={boxHref} />
+      {/* En el celular la lista no se ve: Volver lleva a ella. Con la lista al lado, sale de Mensajes. */}
+      <BackLink fallback={closeHref} className="lg:hidden" />
+      <BackLink fallback="/" leave="/messages" className="hidden lg:inline-flex" />
       {/* El mismo título que la bandeja: al abrir una conversación no se mueve nada. */}
       <h1 className="text-3xl font-semibold tracking-tight">
         {t("title")} <Emoji symbol="💬" />
       </h1>
-      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-6 lg:grid-cols-[22rem_1fr]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="hidden min-h-0 lg:flex lg:flex-col">
           <ConversationList box={box} activeId={id} />
         </div>
@@ -85,17 +88,9 @@ export default async function ConversationPage({ params }: PageProps<"/[locale]/
                   {t("viewCompany")}
                 </Link>
               )}
-              {conversation.blocked_by_me ? (
-                <form action={unblockUser}>
-                  <input type="hidden" name="userId" value={conversation.other_id} />
-                  <Button type="submit" variant="outline" size="sm">
-                    {t("unblock")}
-                  </Button>
-                </form>
-              ) : (
+              {!conversation.blocked_by_me && (
                 <form action={blockUser}>
                   <input type="hidden" name="userId" value={conversation.other_id} />
-                  <input type="hidden" name="locale" value={locale} />
                   <ConfirmButton variant="ghost" size="sm" title={tConfirm("blockUser.title", { name })} description={tConfirm("blockUser.description")} confirmLabel={t("block")}>
                     <Ban aria-hidden="true" />
                     {t("block")}
@@ -105,9 +100,22 @@ export default async function ConversationPage({ params }: PageProps<"/[locale]/
             </div>
           </header>
 
-          {conversation.blocked ? (
+          {conversation.blocked_by_me ? (
+            // Desbloquear queda a mano, justo donde se ve que está bloqueada.
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-muted p-4">
+              <p role="status" className="text-sm">
+                {t("blockedBanner")}
+              </p>
+              <form action={unblockUser}>
+                <input type="hidden" name="userId" value={conversation.other_id} />
+                <Button type="submit" size="sm">
+                  {t("unblock")}
+                </Button>
+              </form>
+            </div>
+          ) : conversation.blocked ? (
             <p role="status" className="rounded-2xl bg-muted p-4 text-sm">
-              {conversation.blocked_by_me ? t("blockedBanner") : t("blockedByOther")}
+              {t("blockedByOther")}
             </p>
           ) : conversation.my_state === "request" ? (
             <div role="status" className="flex flex-col gap-3 rounded-2xl bg-primary/10 p-4">
@@ -147,7 +155,7 @@ export default async function ConversationPage({ params }: PageProps<"/[locale]/
             initialReceipts={receipts?.[0] ?? null}
             canWrite={canWrite}
             enterSends={profile?.message_enter_sends ?? true}
-            closeHref={boxHref}
+            closeHref={closeHref}
           />
         </section>
       </div>

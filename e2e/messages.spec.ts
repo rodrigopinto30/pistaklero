@@ -1,4 +1,4 @@
-import { admin, confirmDialog, signInAsAdmin, emailOf, expect, expectNoA11yViolations, expectToast, MAILPIT_URL, onboardAsCompany, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
+import { admin, confirmDialog, signInAsAdmin, emailOf, expect, expectNoA11yViolations, expectToast, MAILPIT_URL, onboardAsCompany, seedCandidate, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
 
 async function lastEmailTo(email: string) {
   let message: { Subject: string; Text: string } | undefined;
@@ -67,10 +67,12 @@ test("una empresa le escribe a una candidata: solicitud, respuesta, denuncia y b
   await received.getByLabel("Estafa o pedido de dinero").check();
   await received.getByRole("button", { name: "Enviar denuncia" }).click();
   await expect(received.getByText("Gracias: lo vamos a revisar.")).toBeVisible();
-  await candidate.getByRole("button", { name: "Bloquear" }).click();
+  await candidate.getByRole("button", { name: "Bloquear", exact: true }).click();
   await confirmDialog(candidate, "Bloquear");
   await expectToast(candidate, "Bloqueaste a esa persona");
-  await expect(candidate.getByText("Todavía no tenés conversaciones.")).toBeVisible();
+  // Sigue en la conversación, con "Desbloquear" a mano.
+  await expect(candidate.getByText("Bloqueaste a esta persona: no puede escribirte ni ver esta conversación.")).toBeVisible();
+  await expect(candidate.getByRole("textbox", { name: "Escribí un mensaje" })).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByText("Esta conversación ya no está disponible.")).toBeVisible();
@@ -182,3 +184,73 @@ test("el chat ocupa la pantalla, separa los globos, guarda qué hace Enter, se c
   await expect(page.getByText("No se envió: en otra pestaña entraste con otra cuenta.")).toBeVisible();
   await otherTab.close();
 });
+
+test("bloquear: la persona queda en Bloqueados, se desbloquea de un clic, no cuenta en el ícono y Volver sale de Mensajes", async ({ page }) => {
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const spammer = `Sam Spam${run}`;
+  const friend = `Fede Amigo${run}`;
+  const spammerId = await seedCandidate(uniqueEmail("spam"), spammer);
+  const friendId = await seedCandidate(uniqueEmail("amigo"), friend);
+  const me = await signInAsReadyCandidate(page, `Bruno Bloqueos${run}`);
+
+  // Una solicitud sin leer (la del spam) y una conversación con un amigo.
+  for (const [other, state] of [[spammerId, "request"], [friendId, "accepted"]] as const) {
+    const { data } = await admin.from("conversations").insert({ pair_key: [me, other].sort().join(":"), started_by: other }).select("id").single();
+    await admin.from("conversation_members").insert([
+      { conversation_id: data!.id, user_id: me, state },
+      { conversation_id: data!.id, user_id: other, state: "accepted" },
+    ]);
+    await admin.from("messages").insert({ conversation_id: data!.id, sender_id: other, body: `Hola ${run}`, created_at: new Date(Date.now() - 60_000).toISOString() });
+  }
+  await admin.from("conversation_members").update({ last_read_at: new Date().toISOString() }).eq("user_id", me).eq("state", "accepted");
+
+  // Entra a Mensajes desde Empresas.
+  await page.goto("/es/empresas");
+  await page.getByRole("link", { name: "Mensajes: 1 sin leer" }).click();
+  await page.waitForURL(/\/es\/mensajes$/);
+  const boxes = page.getByRole("navigation", { name: "Bandejas" });
+  // Nadie bloqueado todavía: no hay pestaña Bloqueados.
+  await expect(boxes.getByRole("link", { name: "Bloqueados" })).toHaveCount(0);
+
+  // Bloquea la solicitud: queda en la conversación, que pasa a Bloqueados, y el ícono deja de contarla.
+  await boxes.getByRole("link", { name: /^Solicitudes/ }).click();
+  await page.getByRole("list", { name: "Conversaciones" }).getByRole("link", { name: new RegExp(spammer) }).click();
+  await page.getByRole("button", { name: "Bloquear", exact: true }).click();
+  await confirmDialog(page, "Bloquear");
+  await expectToast(page, "Bloqueaste a esa persona");
+  await expect(page.getByText("Bloqueaste a esta persona: no puede escribirte ni ver esta conversación.")).toBeVisible();
+  await expect(boxes.getByRole("link", { name: "Bloqueados" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Mensajes", exact: true })).toBeVisible({ timeout: 15_000 });
+
+  // Ir a Solicitudes y volver con el navegador no la "desbloquea": sigue en Bloqueados.
+  await boxes.getByRole("link", { name: /^Solicitudes/ }).click();
+  await expect(page.getByText("No tenés solicitudes nuevas.")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText(spammer).filter({ visible: true })).toHaveCount(0);
+  await page.goForward();
+  await boxes.getByRole("link", { name: "Bloqueados" }).click();
+  const blockedList = page.getByRole("list", { name: "Conversaciones" });
+  await expect(blockedList.getByText(spammer)).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  // Desbloquear desde la lista, de un clic: vuelve a Solicitudes.
+  await blockedList.getByRole("button", { name: `Desbloquear a ${spammer}` }).click();
+  await expectToast(page, "Desbloqueaste a esa persona");
+  await expect(page.getByText("No tenés a nadie bloqueado.")).toBeVisible();
+  await boxes.getByRole("link", { name: /^Solicitudes/ }).click();
+  await expect(page.getByRole("list", { name: "Conversaciones" }).getByText(spammer)).toBeVisible();
+
+  // También se desbloquea desde la conversación misma.
+  await boxes.getByRole("link", { name: /^Bandeja/ }).click();
+  await page.getByRole("list", { name: "Conversaciones" }).getByRole("link", { name: new RegExp(friend) }).click();
+  await page.getByRole("button", { name: "Bloquear", exact: true }).click();
+  await confirmDialog(page, "Bloquear");
+  await page.getByRole("button", { name: "Desbloquear", exact: true }).click();
+  await expectToast(page, "Desbloqueaste a esa persona");
+  await expect(page.getByRole("textbox", { name: "Escribí un mensaje" })).toBeVisible();
+
+  // Después de recorrer pestañas y conversaciones, Volver lleva a Empresas, de donde entró.
+  await page.getByRole("link", { name: "Volver", exact: true }).click();
+  await page.waitForURL(/\/es\/empresas$/);
+});
+
