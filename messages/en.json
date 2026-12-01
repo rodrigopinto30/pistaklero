@@ -835,7 +835,9 @@
       "suspend": "Suspend",
       "suspendFor": "Suspend: {email}",
       "restore": "Restore",
-      "restoreFor": "Restore: {email}"
+      "restoreFor": "Restore: {email}",
+      "delete": "Delete",
+      "deleteFor": "Delete: {email}"
     },
     "companies": {
       "title": "Companies",
@@ -1279,7 +1281,8 @@
     "companySuspended": "Company suspended.",
     "companyRestored": "Company reactivated.",
     "userSuspended": "Account suspended.",
-    "userRestored": "Account reactivated."
+    "userRestored": "Account reactivated.",
+    "accountRemoved": "Account deleted, with all its data."
   },
   "Saved": {
     "metaTitle": "Saved",
@@ -1838,6 +1841,11 @@
     "suspendUser": {
       "title": "Suspend {name}'s account?",
       "description": "They won't be able to sign in or use Pistaklero until you reactivate it."
+    },
+    "deleteAccount": "Delete account",
+    "deleteUser": {
+      "title": "Delete {name}'s account?",
+      "description": "Their profile, applications, posts and messages are deleted forever. If you only want to stop them, suspend the account."
     }
   }
 }

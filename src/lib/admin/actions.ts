@@ -4,6 +4,8 @@ import { flash } from "@/lib/flash.server";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { getCurrentProfile } from "@/lib/auth/session";
+import { deleteAccountAndData } from "@/lib/account/delete.server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "@/i18n/navigation";
 import { parseLocale } from "@/i18n/locale";
@@ -105,4 +107,30 @@ export async function hidePost(formData: FormData) {
   if (error) return;
   await flash("postHidden");
   refresh();
+}
+
+/**
+ * Borrar una cuenta con todos sus datos (no la propia ni la de otro admin: a un admin se lo suspende).
+ * Vuelve al panel: si se borró desde el perfil, esa página ya no existe.
+ */
+export async function deleteUserAccount(formData: FormData) {
+  const profile = await getCurrentProfile();
+  const userId = z.uuid().safeParse(formData.get("userId"));
+  const locale = parseLocale(formData.get("locale"));
+  if (profile?.role !== "admin" || profile.suspended_at || !userId.success || userId.data === profile.id) return;
+
+  const service = createAdminClient();
+  const [{ data: target }, { data: account }] = await Promise.all([
+    service.from("profiles").select("role").eq("id", userId.data).maybeSingle(),
+    service.auth.admin.getUserById(userId.data),
+  ]);
+  if (!account?.user || target?.role === "admin") return;
+  const deleted = await deleteAccountAndData(userId.data, {
+    actorId: profile.id,
+    action: "user.deleted",
+    metadata: { email: account.user.email ?? null, role: target?.role ?? null },
+  });
+  if (!deleted) return;
+  await flash("accountRemoved");
+  redirect({ href: "/admin", locale });
 }

@@ -1,12 +1,12 @@
-import { Ban } from "lucide-react";
+import { Ban, Trash2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { ModerationBar } from "@/components/admin/moderation-bar";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
-import { setUserSuspended } from "@/lib/admin/actions";
+import { deleteUserAccount, setUserSuspended } from "@/lib/admin/actions";
 
-/** Lo que el admin puede hacer con una cuenta desde su perfil: suspenderla (no puede ingresar) o reactivarla. */
-export async function AccountModeration({ account, className }: { account: { id: string; name: string; suspended: boolean }; className?: string }) {
+/** Lo que el admin puede hacer con una cuenta desde su perfil: suspenderla (o reactivarla) y borrarla. */
+export async function AccountModeration({ account, locale, className }: { account: { id: string; name: string; suspended: boolean }; locale: string; className?: string }) {
   const t = await getTranslations("Moderation");
   return (
     <ModerationBar status={account.suspended ? t("userSuspended") : null} className={className}>
@@ -23,6 +23,14 @@ export async function AccountModeration({ account, className }: { account: { id:
             {t("suspend")}
           </ConfirmButton>
         )}
+      </form>
+      <form action={deleteUserAccount}>
+        <input type="hidden" name="userId" value={account.id} />
+        <input type="hidden" name="locale" value={locale} />
+        <ConfirmButton title={t("deleteUser.title", { name: account.name })} description={t("deleteUser.description")} confirmLabel={t("deleteConfirm")}>
+          <Trash2 aria-hidden="true" />
+          {t("deleteAccount")}
+        </ConfirmButton>
       </form>
     </ModerationBar>
   );

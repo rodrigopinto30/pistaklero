@@ -35,6 +35,7 @@ export const FLASH_KEYS = [
   "companyRestored",
   "userSuspended",
   "userRestored",
+  "accountRemoved",
 ] as const;
 export type FlashKey = (typeof FLASH_KEYS)[number];
 
