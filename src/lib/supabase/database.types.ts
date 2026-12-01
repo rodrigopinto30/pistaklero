@@ -1027,10 +1027,21 @@ isOneToOne: false
 "admin_add_import_source":
 { Args: { "p_board_token": string,"p_company_name": string,"p_provider": Database["public"]['Enums']["import_provider"],"p_website_url": string }; Returns: string
                            },
+"admin_delete_job":
+{ Args: { "p_job_id": string }; Returns: undefined
+                           },
 "admin_find_users":
 { Args: { "p_query": string }; Returns: {
               "company_name": string,"email": string,"id": string,"role": Database["public"]['Enums']["user_role"],"suspended_at": string
             }[]
+                           },
+"admin_hidden_jobs":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "company_name": string,"id": string,"reports": number,"slug": string,"title": string,"updated_at": string
+            }[]
+                           },
+"admin_hide_post":
+{ Args: { "p_post_id": string }; Returns: undefined
                            },
 "admin_import_sources":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1061,6 +1072,9 @@ isOneToOne: false
                            },
 "admin_set_import_source_active":
 { Args: { "p_active": boolean,"p_source_id": string }; Returns: undefined
+                           },
+"admin_set_job_hidden":
+{ Args: { "p_hidden": boolean,"p_job_id": string }; Returns: undefined
                            },
 "admin_set_user_suspended":
 { Args: { "p_suspended": boolean,"p_user_id": string }; Returns: undefined

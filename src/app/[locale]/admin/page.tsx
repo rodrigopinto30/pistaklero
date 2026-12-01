@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
-import { resolveMessageReport, reviewReport, setCompanyStatus, setUserSuspended } from "./actions";
+import { deleteJob, resolveMessageReport, reviewReport, setCompanyStatus, setJobHidden, setUserSuspended } from "@/lib/admin/actions";
 import { TransferForm } from "./transfer-form";
 import { ConfirmButton } from "@/components/confirm-button";
 import { BackLink } from "@/components/back-link";
@@ -34,6 +34,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
 
   const t = await getTranslations("Admin");
   const tConfirm = await getTranslations("Confirm");
+  const tModeration = await getTranslations("Moderation");
   const tReasons = await getTranslations("Report.reasons");
   const tPostReasons = await getTranslations("Posts.report.reasons");
   const params = await searchParams;
@@ -43,7 +44,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
   const tMessages = await getTranslations("Admin.messages");
   const tMessageReasons = await getTranslations("Messages.reportReasons");
   const supabase = await createClient();
-  const [{ data: reports }, { data: users }, { data: companies }, { data: unclaimed }, { data: hiddenPosts }, { data: messageReports }] = await Promise.all([
+  const [{ data: reports }, { data: users }, { data: companies }, { data: unclaimed }, { data: hiddenPosts }, { data: messageReports }, { data: hiddenJobs }] = await Promise.all([
     supabase.rpc("admin_open_reports"),
     userQuery.length >= 3 ? supabase.rpc("admin_find_users", { p_query: userQuery }) : Promise.resolve({ data: null }),
     companyQuery.length >= 2
@@ -53,6 +54,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
     // Publicaciones ocultas por denuncias (el admin las ve por RLS), con sus motivos.
     supabase.from("posts").select("id, slug, title, post_reports(reason)").eq("status", "hidden").order("updated_at", { ascending: false }).limit(50),
     supabase.rpc("admin_message_reports"),
+    supabase.rpc("admin_hidden_jobs"),
   ]);
 
   return (
@@ -105,6 +107,44 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
                     <Button type="submit" variant="outline" aria-label={t("reports.dismissFor", { job: report.job_title })}>
                       {t("reports.dismiss")}
                     </Button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
+
+      <SectionCard id="hidden-jobs" title={t("hiddenJobs.title")} description={t("hiddenJobs.hint")}>
+        {(hiddenJobs ?? []).length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("hiddenJobs.empty")}</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {hiddenJobs!.map((job) => (
+              <li key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/50 p-4">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <Link href={{ pathname: "/jobs/[slug]", params: { slug: job.slug } }} className="font-medium underline-offset-4 hover:underline">
+                    {job.title}
+                  </Link>
+                  <p className="text-sm text-muted-foreground">
+                    {job.company_name}
+                    {Number(job.reports) > 0 && ` · ${t("reports.count", { count: Number(job.reports) })}`}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <form action={setJobHidden}>
+                    <input type="hidden" name="jobId" value={job.id} />
+                    <input type="hidden" name="hidden" value="false" />
+                    <Button type="submit" variant="secondary" aria-label={t("hiddenJobs.restoreItem", { title: job.title })}>
+                      {t("hiddenJobs.restore")}
+                    </Button>
+                  </form>
+                  <form action={deleteJob}>
+                    <input type="hidden" name="jobId" value={job.id} />
+                    <input type="hidden" name="locale" value={locale} />
+                    <ConfirmButton ariaLabel={t("hiddenJobs.deleteItem", { title: job.title })} title={tModeration("deleteJob.title", { title: job.title })} description={tModeration("deleteJob.description")} confirmLabel={tModeration("deleteConfirm")}>
+                      {t("hiddenJobs.delete")}
+                    </ConfirmButton>
                   </form>
                 </div>
               </li>

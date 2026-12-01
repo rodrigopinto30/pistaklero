@@ -14,6 +14,7 @@ import { projectPreviewUrl } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { Markdown } from "@/components/markdown";
 import { BackLink } from "@/components/back-link";
+import { AccountModeration } from "@/components/admin/account-moderation";
 
 /*
  * Un reclutador primero registra la vista del día: la base limita a 200 perfiles "solo empresas" por día
@@ -94,7 +95,10 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
   ]);
   const signedIn = Boolean(await getCurrentUser());
   // Las empresas pueden guardar el perfil (para todo su equipo).
-  const viewerIsRecruiter = signedIn && (await getCurrentProfile())?.role === "recruiter";
+  const viewerRole = signedIn ? (await getCurrentProfile())?.role : null;
+  const viewerIsRecruiter = viewerRole === "recruiter";
+  // El admin ve si la cuenta está suspendida (RLS le deja leer todos los perfiles).
+  const moderated = viewerRole === "admin" ? (await supabase.from("profiles").select("id, suspended_at").eq("id", id).maybeSingle()).data : null;
   const saved = viewerIsRecruiter ? Boolean((await supabase.rpc("is_candidate_saved", { p_candidate_id: id })).data) : false;
   // "Mensaje": sin sesión lleva al ingreso; con sesión, si le puede escribir (y no es su propio perfil).
   const viewer = await getCurrentUser();
@@ -113,6 +117,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-8 md:grid-cols-3">
       <BackLink fallback="/" className="md:col-span-3" />
+      {moderated && <AccountModeration account={{ id, name: candidate.people?.full_name ?? "", suspended: Boolean(moderated.suspended_at) }} className="md:col-span-3" />}
       {/* Encabezado */}
       <section className="flex flex-col gap-4 rounded-2xl bg-card shadow-soft p-6 md:col-span-2 md:flex-row md:items-center">
         <Avatar path={candidate.people?.avatar_path} name={candidate.people?.full_name ?? ""} size="xl" />

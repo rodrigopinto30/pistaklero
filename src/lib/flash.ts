@@ -28,6 +28,13 @@ export const FLASH_KEYS = [
   "requestIgnored",
   "userBlocked",
   "userUnblocked",
+  "jobHidden",
+  "jobRestored",
+  "postHidden",
+  "companySuspended",
+  "companyRestored",
+  "userSuspended",
+  "userRestored",
 ] as const;
 export type FlashKey = (typeof FLASH_KEYS)[number];
 
