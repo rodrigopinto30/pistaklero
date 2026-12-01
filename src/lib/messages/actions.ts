@@ -8,6 +8,7 @@ import { normalizeNewlines } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "@/i18n/navigation";
 import { parseLocale } from "@/i18n/locale";
+import { boxHref } from "./boxes";
 
 export type MessageErrorCode = "request_pending" | "rate_limited" | "not_available" | "invalid_body" | "account_changed" | "unknown";
 export type MessageFormState = { status: "idle" } | { status: "sent"; at: number } | { status: "error"; code: MessageErrorCode; body: string };
@@ -74,21 +75,24 @@ export async function answerRequest(formData: FormData) {
   refresh();
   if (!accept) {
     await flash("requestIgnored");
-    redirect({ href: { pathname: "/messages", query: { caja: "solicitudes" } }, locale });
+    redirect({ href: boxHref("requests"), locale });
   }
 }
 
+/**
+ * Bloquear deja a la persona en la conversación, que pasa a mostrar "Desbloquear" (y la lista, la
+ * caja Bloqueados). Antes llevaba a la bandeja y la conversación desaparecía de todos lados.
+ */
 export async function blockUser(formData: FormData) {
   const user = z.uuid().safeParse(formData.get("userId"));
-  const locale = parseLocale(formData.get("locale"));
   if (!user.success) return;
   const supabase = await createClient();
   await supabase.rpc("block_user", { p_user_id: user.data });
   await flash("userBlocked");
   refresh();
-  redirect({ href: "/messages", locale });
 }
 
+/** Desde la conversación o desde la caja Bloqueados: vuelve a su bandeja (o a Solicitudes). */
 export async function unblockUser(formData: FormData) {
   const user = z.uuid().safeParse(formData.get("userId"));
   if (!user.success) return;

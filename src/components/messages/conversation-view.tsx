@@ -22,7 +22,7 @@ async function markRead(conversationId: string) {
     // Sin conexión: se marca la próxima vez.
   }
 }
-type Href = Parameters<ReturnType<typeof useRouter>["push"]>[0];
+type Href = Parameters<ReturnType<typeof useRouter>["replace"]>[0];
 
 /**
  * ¿Hay algo abierto que se cierra con Escape (un menú, el selector de emojis, un diálogo)? Entonces
@@ -111,10 +111,11 @@ export function ConversationView({
   }, [messages.length]);
 
   // Escape cierra la conversación (en la fase de captura: antes de que un menú abierto lo use).
+  // Reemplaza la página: el botón del navegador no la vuelve a abrir.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || popupOpen()) return;
-      router.push(closeHref);
+      router.replace(closeHref);
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
