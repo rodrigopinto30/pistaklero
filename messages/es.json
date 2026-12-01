@@ -902,6 +902,46 @@
       "restoreItem": "Volver a publicar: {title}",
       "delete": "Borrar",
       "deleteItem": "Borrar: {title}"
+    },
+    "historyLink": "Ver historial",
+    "history": {
+      "metaTitle": "Historial de moderación",
+      "title": "Historial de moderación",
+      "subtitle": "Quién hizo qué y cuándo. Lo borrado se sigue nombrando, sin enlace.",
+      "filtersLabel": "Filtrar el historial",
+      "filters": {
+        "all": "Todo",
+        "ofertas": "Ofertas",
+        "publicaciones": "Publicaciones",
+        "empresas": "Empresas",
+        "cuentas": "Cuentas"
+      },
+      "listLabel": "Acciones de moderación",
+      "empty": "Todavía no hay acciones de moderación.",
+      "system": "El sistema",
+      "more": "Ver más",
+      "actions": {
+        "report_dismiss": "Descartó las denuncias de la oferta",
+        "report_hide_job": "Ocultó por denuncias la oferta",
+        "job_hidden": "Ocultó la oferta",
+        "job_restored": "Volvió a publicar la oferta",
+        "job_deleted": "Borró la oferta",
+        "post_hidden": "Ocultó la publicación",
+        "post_restored": "Volvió a publicar la publicación",
+        "post_deleted": "Borró la publicación",
+        "company_suspended": "Suspendió la empresa",
+        "company_active": "Reactivó la empresa",
+        "company_transferred": "Transfirió la empresa",
+        "company_imported": "Importó la empresa",
+        "user_suspended": "Suspendió la cuenta",
+        "user_restored": "Reactivó la cuenta",
+        "user_deleted": "Borró la cuenta",
+        "message_report_dismissed": "Descartó la denuncia de un mensaje",
+        "admin_granted": "Nombró admin a",
+        "import_source_created": "Agregó una fuente de importación de",
+        "import_source_paused": "Pausó la importación de",
+        "import_source_resumed": "Reanudó la importación de"
+      }
     }
   },
   "Import": {

@@ -62,9 +62,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
       <BackLink fallback="/" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
-        <Link href="/admin/import" className={buttonVariants()}>
-          {t("importJob")}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/history" className={buttonVariants({ variant: "secondary" })}>
+            {t("historyLink")}
+          </Link>
+          <Link href="/admin/import" className={buttonVariants()}>
+            {t("importJob")}
+          </Link>
+        </div>
       </div>
 
       <SectionCard id="reports" title={t("reports.title")} description={t("reports.hint")}>

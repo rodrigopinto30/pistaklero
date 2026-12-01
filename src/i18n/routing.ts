@@ -40,6 +40,7 @@ export const routing = defineRouting({
     "/legal/privacy": { es: "/legal/privacidad", en: "/legal/privacy" },
     "/accessibility": { es: "/accesibilidad", en: "/accessibility" },
     "/admin/import": { es: "/admin/importar", en: "/admin/import" },
+    "/admin/history": { es: "/admin/historial", en: "/admin/history" },
     "/invitation": { es: "/invitacion", en: "/invitation" },
     "/companies": { es: "/empresas", en: "/companies" },
     "/companies/[slug]": { es: "/empresas/[slug]", en: "/companies/[slug]" },

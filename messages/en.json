@@ -902,6 +902,46 @@
       "restoreItem": "Publish again: {title}",
       "delete": "Delete",
       "deleteItem": "Delete: {title}"
+    },
+    "historyLink": "View history",
+    "history": {
+      "metaTitle": "Moderation history",
+      "title": "Moderation history",
+      "subtitle": "Who did what and when. Deleted items are still named, without a link.",
+      "filtersLabel": "Filter the history",
+      "filters": {
+        "all": "All",
+        "ofertas": "Jobs",
+        "publicaciones": "Posts",
+        "empresas": "Companies",
+        "cuentas": "Accounts"
+      },
+      "listLabel": "Moderation actions",
+      "empty": "There are no moderation actions yet.",
+      "system": "The system",
+      "more": "Load more",
+      "actions": {
+        "report_dismiss": "Dismissed the reports on the job",
+        "report_hide_job": "Hid after reports the job",
+        "job_hidden": "Hid the job",
+        "job_restored": "Published again the job",
+        "job_deleted": "Deleted the job",
+        "post_hidden": "Hid the post",
+        "post_restored": "Published again the post",
+        "post_deleted": "Deleted the post",
+        "company_suspended": "Suspended the company",
+        "company_active": "Reactivated the company",
+        "company_transferred": "Transferred the company",
+        "company_imported": "Imported the company",
+        "user_suspended": "Suspended the account",
+        "user_restored": "Reactivated the account",
+        "user_deleted": "Deleted the account",
+        "message_report_dismissed": "Dismissed a message report",
+        "admin_granted": "Made admin",
+        "import_source_created": "Added an import source for",
+        "import_source_paused": "Paused importing from",
+        "import_source_resumed": "Resumed importing from"
+      }
     }
   },
   "Import": {

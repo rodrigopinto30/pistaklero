@@ -203,3 +203,38 @@ test("el admin borra cuentas desde el perfil o desde el panel, pero no la de otr
   await expect(page.getByText(otherAdminEmail)).toBeVisible();
   await expect(page.getByRole("button", { name: `Borrar: ${otherAdminEmail}` })).toHaveCount(0);
 });
+
+test("el historial muestra quién moderó qué y cuándo, con filtros", async ({ page }) => {
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const companyName = `Historial ${run}`;
+  await seedCompanyWithJobs(companyName, []);
+  const title = `Oferta del historial ${run}`;
+  const job = await publishJobFor(companyName, title);
+  const { email } = await signInAsAdmin(page);
+
+  // Ocultar la oferta y suspender la empresa.
+  await page.goto(`/es/empleos/${job.slug}`);
+  const bar = page.getByRole("region", { name: "Moderación" });
+  await bar.getByRole("button", { name: "Ocultar" }).click();
+  await confirmDialog(page, "Sí, ocultar");
+  await expectToast(page, "Oferta oculta: el público ya no la ve.");
+  await page.goto(`/es/admin?empresa=${encodeURIComponent(companyName)}`);
+  await page.getByRole("button", { name: `Suspender: ${companyName}` }).click();
+  await expectToast(page, "Empresa suspendida.");
+
+  // El historial, desde el panel.
+  await page.getByRole("link", { name: "Ver historial" }).click();
+  await page.waitForURL(/\/es\/admin\/historial$/);
+  const list = page.getByRole("list", { name: "Acciones de moderación" });
+  const hidden = list.getByRole("listitem").filter({ hasText: `Ocultó la oferta ${title}` });
+  await expect(hidden).toContainText(email);
+  await expect(hidden.getByRole("link", { name: title })).toHaveAttribute("href", `/es/empleos/${job.slug}`);
+  await expect(list.getByRole("listitem").filter({ hasText: `Suspendió la empresa ${companyName}` })).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  // Filtrar: solo ofertas.
+  await page.getByRole("navigation", { name: "Filtrar el historial" }).getByRole("link", { name: "Ofertas" }).click();
+  await page.waitForURL(/tipo=ofertas/);
+  await expect(list.getByRole("listitem").filter({ hasText: `Ocultó la oferta ${title}` })).toBeVisible();
+  await expect(list.getByRole("listitem").filter({ hasText: companyName }).filter({ hasText: "Suspendió" })).toHaveCount(0);
+});

@@ -1053,6 +1053,11 @@ isOneToOne: false
               "body": string,"created_at": string,"id": string,"reason": Database["public"]['Enums']["message_report_reason"],"reporter_name": string,"sender_id": string,"sender_name": string,"sender_suspended": boolean
             }[]
                            },
+"admin_moderation_log":
+{ Args: { "p_before"?: number,"p_limit"?: number,"p_type"?: string }; Returns: {
+              "action": string,"actor_email": string,"created_at": string,"id": number,"target_label": string,"target_slug": string,"target_type": string
+            }[]
+                           },
 "admin_open_reports":
 { Args: Record<PropertyKey, never>; Returns: {
               "company_name": string,"details": (string)[],"first_report_id": string,"job_id": string,"job_slug": string,"job_status": Database["public"]['Enums']["job_status"],"job_title": string,"last_reported_at": string,"reasons": (Database["public"]['Enums']["report_reason"])[],"reports": number
