@@ -112,6 +112,33 @@ cierra las que desaparecieron y nunca reactiva lo que ocultó la moderación. La
 
 En local: `./run.sh pnpm cron`.
 
+## Producción
+
+La app corre en Vercel y la base en Supabase (São Paulo). Las claves de producción van en
+`.env.production.local`, que no se versiona:
+
+```
+SUPABASE_PROJECT_REF=...            # el código en la URL del panel de Supabase
+SUPABASE_ACCESS_TOKEN=sbp_...       # supabase.com/dashboard/account/tokens
+SUPABASE_DB_PASSWORD=...
+NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+SUPABASE_SECRET_KEY=sb_secret_...
+NEXT_PUBLIC_SITE_URL=https://...
+```
+
+```bash
+./run.sh pnpm prod:supabase                                              # sube migraciones y configuración de login
+./run.sh pnpm admin:grant persona@ejemplo.com --env .env.production.local   # el primer admin
+```
+
+`prod:supabase` sube las migraciones pendientes y la configuración de `supabase/config.jsonc`,
+con lo que cambia en producción en `remotes.production` (URLs, SMTP). Al terminar, desvincula el
+proyecto para que ningún comando de desarrollo apunte a producción.
+
+Las tablas nuevas no reciben permisos automáticos, ni en local ni en la nube: cada migración da los
+suyos con `grant`, también a `service_role`. El test de la base 39 avisa si falta alguno.
+
 ## Cómo funciona
 
 - `docker/dev.Dockerfile`: imagen con Node 24 LTS y pnpm.
