@@ -239,13 +239,17 @@ test("el historial muestra quién moderó qué y cuándo, con filtros", async ({
   await expect(list.getByRole("listitem").filter({ hasText: companyName }).filter({ hasText: "Suspendió" })).toHaveCount(0);
 });
 
-test("un admin nombra a otro desde el panel (solo cuentas nuevas) y lo puede suspender", async ({ page, browser }) => {
+test("un admin nombra a otro desde el panel: una cuenta con el registro completo sí, una con actividad no", async ({ page, browser }) => {
+  // Quien va a administrar se registra entero (como candidata) y recién después se lo nombra.
   const newcomer = await (await browser.newContext()).newPage();
   const newcomerEmail = uniqueEmail("nuevo-admin");
-  await signIn(newcomer, newcomerEmail);
-  const candidate = await (await browser.newContext()).newPage();
-  const candidateEmail = await emailOf(await signIn(candidate, uniqueEmail("ya-candidata")));
-  await onboardAsCandidate(candidate);
+  const newcomerId = await signIn(newcomer, newcomerEmail);
+  await onboardAsCandidate(newcomer);
+  // Otra cuenta que ya publicó algo.
+  const active = await (await browser.newContext()).newPage();
+  const activeId = await signInAsReadyCandidate(active, "Activa Publica");
+  const activeEmail = await emailOf(activeId);
+  await admin.from("posts").insert({ author_id: activeId, slug: `post-activa-${Date.now().toString(36)}`, title: "Una publicación", body: "Un cuerpo con suficiente texto para publicar." });
 
   const { email } = await signInAsAdmin(page);
   await page.goto("/es/admin");
@@ -253,17 +257,20 @@ test("un admin nombra a otro desde el panel (solo cuentas nuevas) y lo puede sus
   await expect(admins.getByRole("listitem").filter({ hasText: email })).toContainText("Vos");
   const field = admins.getByRole("textbox", { name: "Email de la cuenta nueva" });
 
-  // Una cuenta que ya es candidata no pasa a ser admin.
-  await field.fill(candidateEmail);
+  // Con actividad, no.
+  await field.fill(activeEmail);
   await admins.getByRole("button", { name: "Nombrar admin" }).click();
-  await expect(admins.getByRole("status")).toHaveText("Esa cuenta ya es candidata o empresa. Para administrar, usá una cuenta aparte.");
+  await expect(admins.getByRole("status")).toHaveText(
+    "Esa cuenta ya tiene actividad (postulaciones, publicaciones, mensajes, ofertas o equipo). Para administrar, usá una cuenta recién registrada."
+  );
 
-  // Una cuenta nueva, sí.
+  // Recién registrada (con la bienvenida completa), sí: deja de ser candidata y entra al panel.
   await field.fill(newcomerEmail);
   await admins.getByRole("button", { name: "Nombrar admin" }).click();
   await expect(admins.getByRole("status")).toHaveText(`Listo: ${newcomerEmail} ya es admin.`);
   await expect(admins.getByRole("listitem").filter({ hasText: newcomerEmail })).toBeVisible();
   await expectNoA11yViolations(page);
+  expect((await admin.from("candidates").select("user_id").eq("user_id", newcomerId)).data).toEqual([]);
   await newcomer.goto("/es/admin");
   await expect(newcomer.getByRole("heading", { level: 1, name: "Administración" })).toBeVisible();
 

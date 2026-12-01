@@ -949,13 +949,13 @@
       "you": "Vos",
       "since": "Admin desde el {date}",
       "grantLabel": "Email de la cuenta nueva",
-      "grantHint": "Tiene que haber ingresado una vez, sin elegir rol en la bienvenida.",
+      "grantHint": "Una cuenta recién registrada, aunque ya haya completado el registro como candidata o empresa: eso se descarta. Si ya tiene actividad, no se puede.",
       "grant": "Nombrar admin",
       "granted": "Listo: {email} ya es admin.",
       "errors": {
         "invalid": "Escribí un email válido.",
         "user_not_found": "No hay una cuenta con ese email: tiene que ingresar una vez primero.",
-        "already_onboarded": "Esa cuenta ya es candidata o empresa. Para administrar, usá una cuenta aparte.",
+        "has_activity": "Esa cuenta ya tiene actividad (postulaciones, publicaciones, mensajes, ofertas o equipo). Para administrar, usá una cuenta recién registrada.",
         "already_admin": "Esa cuenta ya es admin.",
         "unknown": "No pudimos nombrarla admin. Probá de nuevo."
       }

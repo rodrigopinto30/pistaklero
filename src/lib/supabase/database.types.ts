@@ -1024,6 +1024,9 @@ isOneToOne: false
             "accept_invitation":
 { Args: { "p_locale": Database["public"]['Enums']["app_locale"],"p_token": string }; Returns: string
                            },
+"account_activity":
+{ Args: { "p_user_id": string }; Returns: (string)[]
+                           },
 "admin_add_import_source":
 { Args: { "p_board_token": string,"p_company_name": string,"p_provider": Database["public"]['Enums']["import_provider"],"p_website_url": string }; Returns: string
                            },
@@ -1286,6 +1289,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"full_name": string,"job_title": string,"joined_at": string,"member_role": Database["public"]['Enums']["member_role"],"user_id": string
             }[]
+                           },
+"make_admin":
+{ Args: { "p_email": string }; Returns: string
                            },
 "mark_applications_viewed":
 { Args: { "p_application_ids": (string)[] }; Returns: number
