@@ -200,7 +200,7 @@ test("el admin borra cuentas desde el perfil o desde el panel, pero no la de otr
 
   // A otro admin no se lo borra (se lo suspende, si hace falta).
   await page.goto(`/es/admin?cuenta=${encodeURIComponent(otherAdminEmail)}`);
-  await expect(page.getByText(otherAdminEmail)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Cuentas" }).getByText(otherAdminEmail)).toBeVisible();
   await expect(page.getByRole("button", { name: `Borrar: ${otherAdminEmail}` })).toHaveCount(0);
 });
 
@@ -237,4 +237,39 @@ test("el historial muestra quién moderó qué y cuándo, con filtros", async ({
   await page.waitForURL(/tipo=ofertas/);
   await expect(list.getByRole("listitem").filter({ hasText: `Ocultó la oferta ${title}` })).toBeVisible();
   await expect(list.getByRole("listitem").filter({ hasText: companyName }).filter({ hasText: "Suspendió" })).toHaveCount(0);
+});
+
+test("un admin nombra a otro desde el panel (solo cuentas nuevas) y lo puede suspender", async ({ page, browser }) => {
+  const newcomer = await (await browser.newContext()).newPage();
+  const newcomerEmail = uniqueEmail("nuevo-admin");
+  await signIn(newcomer, newcomerEmail);
+  const candidate = await (await browser.newContext()).newPage();
+  const candidateEmail = await emailOf(await signIn(candidate, uniqueEmail("ya-candidata")));
+  await onboardAsCandidate(candidate);
+
+  const { email } = await signInAsAdmin(page);
+  await page.goto("/es/admin");
+  const admins = page.getByRole("region", { name: "Admins" });
+  await expect(admins.getByRole("listitem").filter({ hasText: email })).toContainText("Vos");
+  const field = admins.getByRole("textbox", { name: "Email de la cuenta nueva" });
+
+  // Una cuenta que ya es candidata no pasa a ser admin.
+  await field.fill(candidateEmail);
+  await admins.getByRole("button", { name: "Nombrar admin" }).click();
+  await expect(admins.getByRole("status")).toHaveText("Esa cuenta ya es candidata o empresa. Para administrar, usá una cuenta aparte.");
+
+  // Una cuenta nueva, sí.
+  await field.fill(newcomerEmail);
+  await admins.getByRole("button", { name: "Nombrar admin" }).click();
+  await expect(admins.getByRole("status")).toHaveText(`Listo: ${newcomerEmail} ya es admin.`);
+  await expect(admins.getByRole("listitem").filter({ hasText: newcomerEmail })).toBeVisible();
+  await expectNoA11yViolations(page);
+  await newcomer.goto("/es/admin");
+  await expect(newcomer.getByRole("heading", { level: 1, name: "Administración" })).toBeVisible();
+
+  // Se le quita el acceso suspendiéndolo.
+  await admins.getByRole("button", { name: `Suspender: ${newcomerEmail}` }).click();
+  await expectToast(page, "Cuenta suspendida.");
+  await newcomer.goto("/es/admin");
+  await expect(newcomer).toHaveURL("/es");
 });

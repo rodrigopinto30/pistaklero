@@ -1035,6 +1035,9 @@ isOneToOne: false
               "company_name": string,"email": string,"id": string,"role": Database["public"]['Enums']["user_role"],"suspended_at": string
             }[]
                            },
+"admin_grant_admin":
+{ Args: { "p_email": string }; Returns: string
+                           },
 "admin_hidden_jobs":
 { Args: Record<PropertyKey, never>; Returns: {
               "company_name": string,"id": string,"reports": number,"slug": string,"title": string,"updated_at": string
@@ -1046,6 +1049,11 @@ isOneToOne: false
 "admin_import_sources":
 { Args: Record<PropertyKey, never>; Returns: {
               "active": boolean,"board_token": string,"company_name": string,"company_slug": string,"id": string,"last_attempt_at": string,"last_error": string,"last_result": Json,"last_synced_at": string,"open_jobs": number,"provider": Database["public"]['Enums']["import_provider"]
+            }[]
+                           },
+"admin_list_admins":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"email": string,"id": string,"suspended_at": string
             }[]
                            },
 "admin_message_reports":

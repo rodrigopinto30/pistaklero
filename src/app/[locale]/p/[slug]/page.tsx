@@ -6,7 +6,7 @@ import { cache, type ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
 import { Masonry } from "@/components/masonry";
 import { PostCard } from "@/components/posts/post-card";
-import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
+import { getCurrentProfile, getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { SaveCandidateButton } from "@/components/talent/save-candidate-button";
 import { MessageButton } from "@/components/messages/message-button";
 import { countryName, formatMonth, languageOptions } from "@/lib/geo";
@@ -98,7 +98,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
   const viewerRole = signedIn ? (await getCurrentProfile())?.role : null;
   const viewerIsRecruiter = viewerRole === "recruiter";
   // El admin ve si la cuenta está suspendida (RLS le deja leer todos los perfiles).
-  const moderated = viewerRole === "admin" ? (await supabase.from("profiles").select("id, suspended_at").eq("id", id).maybeSingle()).data : null;
+  const moderated = viewerRole === "admin" && (await isActiveAdmin()) ? (await supabase.from("profiles").select("id, suspended_at").eq("id", id).maybeSingle()).data : null;
   const saved = viewerIsRecruiter ? Boolean((await supabase.rpc("is_candidate_saved", { p_candidate_id: id })).data) : false;
   // "Mensaje": sin sesión lleva al ingreso; con sesión, si le puede escribir (y no es su propio perfil).
   const viewer = await getCurrentUser();

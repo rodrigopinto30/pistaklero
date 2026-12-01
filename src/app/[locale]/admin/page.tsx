@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Form from "next/form";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { SectionCard } from "@/components/section-card";
 import { deletePost, restorePost } from "@/lib/posts/actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
+import { getCurrentProfile, getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
 import { deleteJob, deleteUserAccount, resolveMessageReport, reviewReport, setCompanyStatus, setJobHidden, setUserSuspended } from "@/lib/admin/actions";
 import { TransferForm } from "./transfer-form";
+import { GrantAdminForm } from "./grant-admin-form";
 import { ConfirmButton } from "@/components/confirm-button";
 import { BackLink } from "@/components/back-link";
 import { InlineMarkdown } from "@/components/inline-markdown";
@@ -30,11 +31,12 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
     redirect({ href: { pathname: "/sign-in", query: { next: getPathname({ locale, href: "/admin" }) } }, locale });
   }
   const profile = await getCurrentProfile();
-  if (profile?.role !== "admin") redirect({ href: "/", locale });
+  if (!(await isActiveAdmin())) redirect({ href: "/", locale });
 
   const t = await getTranslations("Admin");
   const tConfirm = await getTranslations("Confirm");
   const tModeration = await getTranslations("Moderation");
+  const format = await getFormatter();
   const tReasons = await getTranslations("Report.reasons");
   const tPostReasons = await getTranslations("Posts.report.reasons");
   const params = await searchParams;
@@ -44,7 +46,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
   const tMessages = await getTranslations("Admin.messages");
   const tMessageReasons = await getTranslations("Messages.reportReasons");
   const supabase = await createClient();
-  const [{ data: reports }, { data: users }, { data: companies }, { data: unclaimed }, { data: hiddenPosts }, { data: messageReports }, { data: hiddenJobs }] = await Promise.all([
+  const [{ data: reports }, { data: users }, { data: companies }, { data: unclaimed }, { data: hiddenPosts }, { data: messageReports }, { data: hiddenJobs }, { data: admins }] = await Promise.all([
     supabase.rpc("admin_open_reports"),
     userQuery.length >= 3 ? supabase.rpc("admin_find_users", { p_query: userQuery }) : Promise.resolve({ data: null }),
     companyQuery.length >= 2
@@ -55,6 +57,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
     supabase.from("posts").select("id, slug, title, post_reports(reason)").eq("status", "hidden").order("updated_at", { ascending: false }).limit(50),
     supabase.rpc("admin_message_reports"),
     supabase.rpc("admin_hidden_jobs"),
+    supabase.rpc("admin_list_admins"),
   ]);
 
   return (
@@ -334,6 +337,32 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
           )}
         </SectionCard>
       </div>
+
+      <SectionCard id="admins" title={t("admins.title")} description={t("admins.hint")}>
+        <ul className="flex flex-col gap-2">
+          {(admins ?? []).map((account) => (
+            <li key={account.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/60 px-3 py-2">
+              <span className="flex flex-col">
+                <span className="font-medium">{account.email}</span>
+                <span className="text-sm text-muted-foreground">
+                  {account.id === profile!.id ? t("admins.you") : t("admins.since", { date: format.dateTime(new Date(account.created_at), { dateStyle: "medium" }) })}
+                  {account.suspended_at && ` · ${t("users.suspended")}`}
+                </span>
+              </span>
+              {account.id !== profile!.id && (
+                <form action={setUserSuspended}>
+                  <input type="hidden" name="userId" value={account.id} />
+                  <input type="hidden" name="suspended" value={account.suspended_at ? "false" : "true"} />
+                  <Button type="submit" variant={account.suspended_at ? "outline" : "secondary"} aria-label={t(account.suspended_at ? "users.restoreFor" : "users.suspendFor", { email: account.email })}>
+                    {t(account.suspended_at ? "users.restore" : "users.suspend")}
+                  </Button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+        <GrantAdminForm />
+      </SectionCard>
     </div>
   );
 }

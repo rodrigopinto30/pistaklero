@@ -10,7 +10,7 @@ import { ResponseBadge } from "@/components/jobs/response-badge";
 import { Markdown } from "@/components/markdown";
 import { Masonry } from "@/components/masonry";
 import { PostCard } from "@/components/posts/post-card";
-import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { CompanyModeration } from "./company-moderation";
 import { countryName } from "@/lib/geo";
 import { getJobViewer } from "@/lib/jobs/viewer";
@@ -108,7 +108,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
       <BackLink fallback="/companies" />
-      {(await getCurrentProfile())?.role === "admin" && <CompanyModeration company={company} />}
+      {(await isActiveAdmin()) && <CompanyModeration company={company} />}
       {/* Portada, logo y datos principales */}
       <header className="overflow-hidden rounded-3xl bg-card shadow-soft">
         <CompanyCover name={company.name} coverPath={company.cover_path} logoPath={company.logo_path} className="aspect-[3/1] max-h-72 w-full" />

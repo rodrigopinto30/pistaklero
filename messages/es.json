@@ -942,6 +942,23 @@
         "import_source_paused": "Pausó la importación de",
         "import_source_resumed": "Reanudó la importación de"
       }
+    },
+    "admins": {
+      "title": "Admins",
+      "hint": "Cada admin usa una cuenta aparte, solo para administrar. A un admin no se le quita el rol: se lo suspende.",
+      "you": "Vos",
+      "since": "Admin desde el {date}",
+      "grantLabel": "Email de la cuenta nueva",
+      "grantHint": "Tiene que haber ingresado una vez, sin elegir rol en la bienvenida.",
+      "grant": "Nombrar admin",
+      "granted": "Listo: {email} ya es admin.",
+      "errors": {
+        "invalid": "Escribí un email válido.",
+        "user_not_found": "No hay una cuenta con ese email: tiene que ingresar una vez primero.",
+        "already_onboarded": "Esa cuenta ya es candidata o empresa. Para administrar, usá una cuenta aparte.",
+        "already_admin": "Esa cuenta ya es admin.",
+        "unknown": "No pudimos nombrarla admin. Probá de nuevo."
+      }
     }
   },
   "Import": {

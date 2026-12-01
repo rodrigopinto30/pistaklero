@@ -1,20 +1,33 @@
-// Da rol de admin a una cuenta existente. Uso: ./run.sh pnpm admin:grant persona@ejemplo.com
-// Usa la clave secreta de Supabase (.env.local): solo para quien administra el sistema.
+// Da rol de admin a una cuenta nueva (ingresó una vez, sin elegir rol). Sirve para el primer admin;
+// los siguientes se nombran desde el panel (/admin → Admins).
+//
+//   ./run.sh pnpm admin:grant persona@ejemplo.com                                   # local (.env.local)
+//   ./run.sh pnpm admin:grant persona@ejemplo.com --env-file .env.production.local  # producción
+//
+// Usa la clave secreta de Supabase del archivo de entorno: solo para quien administra el sistema.
+// El archivo de producción no se versiona (.env* está en .gitignore).
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
-const email = process.argv[2]?.trim().toLowerCase();
-if (!email) {
-  console.error("Uso: pnpm admin:grant <email>");
+const args = process.argv.slice(2);
+const envFlag = args.indexOf("--env-file");
+const envFile = envFlag >= 0 ? args[envFlag + 1] : ".env.local";
+const email = args.find((arg, i) => !arg.startsWith("--") && (envFlag < 0 || i !== envFlag + 1))?.trim().toLowerCase();
+if (!email || !envFile) {
+  console.error("Uso: pnpm admin:grant <email> [--env-file .env.production.local]");
   process.exit(1);
 }
 
 const env = Object.fromEntries(
-  readFileSync(".env.local", "utf8")
+  readFileSync(envFile, "utf8")
     .split("\n")
     .filter((line) => /^[A-Z_]+=/.test(line))
-    .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)])
+    .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1).replace(/^"(.*)"$/, "$1")])
 );
+if (!env.NEXT_PUBLIC_SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
+  console.error(`Faltan NEXT_PUBLIC_SUPABASE_URL o SUPABASE_SECRET_KEY en ${envFile}.`);
+  process.exit(1);
+}
 const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
 
 let user;
@@ -30,10 +43,15 @@ if (!user) {
 }
 
 const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
-if (profile && profile.role !== "admin") {
+if (profile?.role === "admin") {
+  console.log(`${email} ya era admin.`);
+  process.exit(0);
+}
+if (profile) {
   console.error(`La cuenta ya tiene rol "${profile.role}". Por seguridad, usá una cuenta nueva para administrar.`);
   process.exit(1);
 }
-if (!profile) await admin.from("profiles").insert({ id: user.id, role: "admin" });
-await admin.from("audit_log").insert({ actor_id: null, action: "admin.granted", target_type: "user", target_id: user.id });
+const { error } = await admin.from("profiles").insert({ id: user.id, role: "admin" });
+if (error) throw error;
+await admin.from("audit_log").insert({ actor_id: null, action: "admin.granted", target_type: "user", target_id: user.id, metadata: { email } });
 console.log(`✔ ${email} ahora es admin.`);
