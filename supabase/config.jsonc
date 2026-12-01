@@ -522,5 +522,20 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+
+  // Producción: lo que cambia respecto de local. `./run.sh pnpm prod:supabase` lo sube con config push.
+  "remotes": {
+    "production": {
+      "project_id": "bpbsqxttcnqcypuydeci",
+      "auth": {
+        "site_url": "https://pistaklero.vercel.app",
+        "additional_redirect_urls": ["https://pistaklero.vercel.app/api/auth/**"],
+        "email": {
+          // En local es 1s para que los tests no esperen.
+          "max_frequency": "60s"
+        }
+      }
+    }
   }
 }
