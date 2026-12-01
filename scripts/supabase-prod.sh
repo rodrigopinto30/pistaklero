@@ -3,7 +3,8 @@
 # (URLs de login, reglas de contraseña, códigos y templates de email), con lo que cambia en
 # producción tomado de "remotes.production".
 #
-#   ./run.sh pnpm prod:supabase
+#   ./run.sh pnpm prod:supabase            # sube todo
+#   ./run.sh pnpm prod:supabase --estado   # solo muestra qué migraciones faltan subir
 #
 # Lee .env.production.local (no se versiona): SUPABASE_PROJECT_REF, SUPABASE_ACCESS_TOKEN y
 # SUPABASE_DB_PASSWORD. Al terminar desvincula el proyecto, así ningún comando de desarrollo apunta
@@ -40,14 +41,20 @@ if ! grep -q "\"project_id\": \"$SUPABASE_PROJECT_REF\"" supabase/config.jsonc; 
   exit 1
 fi
 
+# Ojo: desde la CLI 3, db push apunta a la base local salvo que se pase --remote.
 supabase() { pnpm exec supabase "$@"; }
 trap 'supabase unlink >/dev/null 2>&1 || true' EXIT
 
 echo "▸ Vinculando el proyecto $SUPABASE_PROJECT_REF…"
 supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
+if [ "${1:-}" = "--estado" ]; then
+  supabase db push --remote --dry-run
+  exit 0
+fi
+
 echo "▸ Migraciones…"
-supabase db push --yes
+supabase db push --remote --yes
 
 echo "▸ Configuración de login y emails…"
 supabase config push --yes
