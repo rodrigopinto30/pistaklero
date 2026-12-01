@@ -530,10 +530,28 @@
       "project_id": "bpbsqxttcnqcypuydeci",
       "auth": {
         "site_url": "https://pistaklero.vercel.app",
-        "additional_redirect_urls": ["https://pistaklero.vercel.app/api/auth/**"],
+        "additional_redirect_urls": [
+          "https://pistaklero.vercel.app/api/auth/**",
+          "https://pistaklero.com/api/auth/**"
+        ],
+        "rate_limit": {
+          // Emails de login por hora en todo el proyecto (el valor por defecto con SMTP propio).
+          "email_sent": 30
+        },
         "email": {
           // En local es 1s para que los tests no esperen.
-          "max_frequency": "60s"
+          "max_frequency": "60s",
+          // Resend. Sin SMTP propio, Supabase solo manda a los miembros de la organización y no
+          // deja cambiar los templates.
+          "smtp": {
+            "enabled": true,
+            "host": "smtp.resend.com",
+            "port": 465,
+            "user": "resend",
+            "pass": "env(RESEND_API_KEY)",
+            "admin_email": "hola@pistaklero.com",
+            "sender_name": "Pistaklero"
+          }
         }
       }
     }
