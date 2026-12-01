@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
-import { deleteJob, resolveMessageReport, reviewReport, setCompanyStatus, setJobHidden, setUserSuspended } from "@/lib/admin/actions";
+import { deleteJob, deleteUserAccount, resolveMessageReport, reviewReport, setCompanyStatus, setJobHidden, setUserSuspended } from "@/lib/admin/actions";
 import { TransferForm } from "./transfer-form";
 import { ConfirmButton } from "@/components/confirm-button";
 import { BackLink } from "@/components/back-link";
@@ -269,14 +269,25 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
                       {user.suspended_at && ` · ${t("users.suspended")}`}
                     </span>
                   </span>
-                  {user.role && user.role !== "admin" && (
-                    <form action={setUserSuspended}>
-                      <input type="hidden" name="userId" value={user.id} />
-                      <input type="hidden" name="suspended" value={user.suspended_at ? "false" : "true"} />
-                      <Button type="submit" variant={user.suspended_at ? "outline" : "destructive"} aria-label={t(user.suspended_at ? "users.restoreFor" : "users.suspendFor", { email: user.email })}>
-                        {t(user.suspended_at ? "users.restore" : "users.suspend")}
-                      </Button>
-                    </form>
+                  {user.role !== "admin" && (
+                    <div className="flex gap-2">
+                      {user.role && (
+                        <form action={setUserSuspended}>
+                          <input type="hidden" name="userId" value={user.id} />
+                          <input type="hidden" name="suspended" value={user.suspended_at ? "false" : "true"} />
+                          <Button type="submit" variant={user.suspended_at ? "outline" : "secondary"} aria-label={t(user.suspended_at ? "users.restoreFor" : "users.suspendFor", { email: user.email })}>
+                            {t(user.suspended_at ? "users.restore" : "users.suspend")}
+                          </Button>
+                        </form>
+                      )}
+                      <form action={deleteUserAccount}>
+                        <input type="hidden" name="userId" value={user.id} />
+                        <input type="hidden" name="locale" value={locale} />
+                        <ConfirmButton ariaLabel={t("users.deleteFor", { email: user.email })} title={tModeration("deleteUser.title", { name: user.email })} description={tModeration("deleteUser.description")} confirmLabel={tModeration("deleteConfirm")}>
+                          {t("users.delete")}
+                        </ConfirmButton>
+                      </form>
+                    </div>
                   )}
                 </li>
               ))}

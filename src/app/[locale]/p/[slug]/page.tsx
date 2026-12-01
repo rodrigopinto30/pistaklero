@@ -117,7 +117,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-8 md:grid-cols-3">
       <BackLink fallback="/" className="md:col-span-3" />
-      {moderated && <AccountModeration account={{ id, name: candidate.people?.full_name ?? "", suspended: Boolean(moderated.suspended_at) }} className="md:col-span-3" />}
+      {moderated && <AccountModeration account={{ id, name: candidate.people?.full_name ?? "", suspended: Boolean(moderated.suspended_at) }} locale={locale} className="md:col-span-3" />}
       {/* Encabezado */}
       <section className="flex flex-col gap-4 rounded-2xl bg-card shadow-soft p-6 md:col-span-2 md:flex-row md:items-center">
         <Avatar path={candidate.people?.avatar_path} name={candidate.people?.full_name ?? ""} size="xl" />

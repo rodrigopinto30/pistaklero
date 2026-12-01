@@ -835,7 +835,9 @@
       "suspend": "Suspender",
       "suspendFor": "Suspender: {email}",
       "restore": "Reactivar",
-      "restoreFor": "Reactivar: {email}"
+      "restoreFor": "Reactivar: {email}",
+      "delete": "Borrar",
+      "deleteFor": "Borrar: {email}"
     },
     "companies": {
       "title": "Empresas",
@@ -1279,7 +1281,8 @@
     "companySuspended": "Empresa suspendida.",
     "companyRestored": "Empresa reactivada.",
     "userSuspended": "Cuenta suspendida.",
-    "userRestored": "Cuenta reactivada."
+    "userRestored": "Cuenta reactivada.",
+    "accountRemoved": "Cuenta borrada, con todos sus datos."
   },
   "Saved": {
     "metaTitle": "Guardados",
@@ -1838,6 +1841,11 @@
     "suspendUser": {
       "title": "¿Suspender la cuenta de {name}?",
       "description": "No va a poder ingresar ni usar Pistaklero hasta que la reactives."
+    },
+    "deleteAccount": "Borrar cuenta",
+    "deleteUser": {
+      "title": "¿Borrar la cuenta de {name}?",
+      "description": "Se borran para siempre su perfil, sus postulaciones, sus publicaciones y sus mensajes. Si solo querés frenarla, suspendela."
     }
   }
 }

@@ -8,6 +8,7 @@ import {
   onboardAsCandidate,
   publishJobFor,
   reportJobAs,
+  seedCandidate,
   seedCompanyWithJobs,
   signIn,
   signInAsAdmin,
@@ -164,4 +165,41 @@ test("el admin modera desde cada página: oferta, publicación, empresa y perfil
   await expect(candidate.getByRole("alert").filter({ hasText: "Tu cuenta está suspendida" })).toBeVisible();
   await bar.getByRole("button", { name: "Reactivar" }).click();
   await expectToast(page, "Cuenta reactivada.");
+});
+
+test("el admin borra cuentas desde el perfil o desde el panel, pero no la de otro admin", async ({ page, browser }) => {
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const candidate = await (await browser.newContext()).newPage();
+  const candidateId = await signInAsReadyCandidate(candidate, `Bruna Borrable${run}`);
+  const candidateEmail = await emailOf(candidateId);
+  const { data: profile } = await admin.from("candidates").select("slug").eq("user_id", candidateId).single();
+  const otherEmail = uniqueEmail("borrable");
+  const otherId = await seedCandidate(otherEmail, `Otra Borrable${run}`);
+  const otherAdmin = await (await browser.newContext()).newPage();
+  const { email: otherAdminEmail } = await signInAsAdmin(otherAdmin);
+
+  await signInAsAdmin(page);
+
+  // Desde el perfil: la cuenta se borra con todos sus datos y vuelve al panel.
+  await page.goto(`/es/p/${profile!.slug}`);
+  await page.getByRole("region", { name: "Moderación" }).getByRole("button", { name: "Borrar cuenta" }).click();
+  await confirmDialog(page, "Sí, borrar");
+  await page.waitForURL(/\/es\/admin$/);
+  await expectToast(page, "Cuenta borrada, con todos sus datos.");
+  expect((await admin.auth.admin.getUserById(candidateId)).data.user).toBeNull();
+  expect((await admin.from("candidates").select("user_id").eq("user_id", candidateId)).data).toEqual([]);
+  const { data: audit } = await admin.from("audit_log").select("action, metadata").eq("target_id", candidateId);
+  expect(audit).toEqual([{ action: "user.deleted", metadata: { email: candidateEmail, role: "candidate" } }]);
+
+  // Desde el panel.
+  await page.goto(`/es/admin?cuenta=${encodeURIComponent(otherEmail)}`);
+  await page.getByRole("button", { name: `Borrar: ${otherEmail}` }).click();
+  await confirmDialog(page, "Sí, borrar");
+  await expectToast(page, "Cuenta borrada, con todos sus datos.");
+  expect((await admin.auth.admin.getUserById(otherId)).data.user).toBeNull();
+
+  // A otro admin no se lo borra (se lo suspende, si hace falta).
+  await page.goto(`/es/admin?cuenta=${encodeURIComponent(otherAdminEmail)}`);
+  await expect(page.getByText(otherAdminEmail)).toBeVisible();
+  await expect(page.getByRole("button", { name: `Borrar: ${otherAdminEmail}` })).toHaveCount(0);
 });

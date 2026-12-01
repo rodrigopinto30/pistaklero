@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { getCurrentProfile, signedInRecently } from "@/lib/auth/session";
 import { errorState, type FormState, successState } from "@/lib/forms";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { deleteAccountAndData } from "@/lib/account/delete.server";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "@/i18n/navigation";
 import { parseLocale } from "@/i18n/locale";
@@ -46,18 +46,7 @@ export async function deleteAccount(_prev: DeleteState, formData: FormData): Pro
   if (formData.get("confirm") !== "on") return { status: "error", code: "confirm" };
   if (!(await signedInRecently(10))) return { status: "error", code: "reauth" };
 
-  const admin = createAdminClient();
-  await admin.from("audit_log").insert({ actor_id: profile.id, action: "account.deleted", target_type: "user", target_id: profile.id });
-  // Los archivos de la persona (foto de perfil y vistas previas de proyectos) se borran con la cuenta.
-  await Promise.all(
-    ["avatars", "project-previews"].map(async (bucket) => {
-      const { data: files } = await admin.storage.from(bucket).list(profile.id, { limit: 1000 });
-      if (files?.length) await admin.storage.from(bucket).remove(files.map((f) => `${profile.id}/${f.name}`));
-    })
-  );
-  const { error } = await admin.auth.admin.deleteUser(profile.id);
-  if (error) {
-    console.error("No se pudo borrar la cuenta", { message: error.message });
+  if (!(await deleteAccountAndData(profile.id, { actorId: profile.id, action: "account.deleted" }))) {
     return { status: "error", code: "unknown" };
   }
 
