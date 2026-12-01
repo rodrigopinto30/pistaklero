@@ -1,20 +1,25 @@
 // Da rol de admin a una cuenta nueva (ingresó una vez, sin elegir rol). Sirve para el primer admin;
 // los siguientes se nombran desde el panel (/admin → Admins).
 //
-//   ./run.sh pnpm admin:grant persona@ejemplo.com                                   # local (.env.local)
-//   ./run.sh pnpm admin:grant persona@ejemplo.com --env-file .env.production.local  # producción
+//   ./run.sh pnpm admin:grant persona@ejemplo.com                              # local (.env.local)
+//   ./run.sh pnpm admin:grant persona@ejemplo.com --env .env.production.local  # producción
 //
 // Usa la clave secreta de Supabase del archivo de entorno: solo para quien administra el sistema.
 // El archivo de producción no se versiona (.env* está en .gitignore).
-import { readFileSync } from "node:fs";
+// La opción es --env y no --env-file: esa la intercepta Node aunque vaya después del script.
+import { existsSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
 const args = process.argv.slice(2);
-const envFlag = args.indexOf("--env-file");
+const envFlag = args.indexOf("--env");
 const envFile = envFlag >= 0 ? args[envFlag + 1] : ".env.local";
 const email = args.find((arg, i) => !arg.startsWith("--") && (envFlag < 0 || i !== envFlag + 1))?.trim().toLowerCase();
 if (!email || !envFile) {
-  console.error("Uso: pnpm admin:grant <email> [--env-file .env.production.local]");
+  console.error("Uso: pnpm admin:grant <email> [--env .env.production.local]");
+  process.exit(1);
+}
+if (!existsSync(envFile)) {
+  console.error(`No existe ${envFile}. Para producción, primero hay que crear el proyecto de Supabase en la nube y ese archivo con sus claves.`);
   process.exit(1);
 }
 
