@@ -529,7 +529,7 @@
     "production": {
       "project_id": "bpbsqxttcnqcypuydeci",
       "auth": {
-        "site_url": "https://pistaklero.vercel.app",
+        "site_url": "https://pistaklero.com",
         "additional_redirect_urls": [
           "https://pistaklero.vercel.app/api/auth/**",
           "https://pistaklero.com/api/auth/**"
