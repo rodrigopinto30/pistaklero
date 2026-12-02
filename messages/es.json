@@ -1117,7 +1117,7 @@
       "sections": {
         "data": {
           "title": "Qué datos guardamos",
-          "body": "Tu email y, según tu rol, los datos de tu perfil o de tu empresa, tus postulaciones y su historial. No pedimos DNI, fecha de nacimiento, género, estado civil ni foto."
+          "body": "Tu email y, según tu rol, los datos de tu perfil o de tu empresa, tus postulaciones y su historial. No pedimos DNI, fecha de nacimiento, género, estado civil ni foto. Si entrás con Google, Google nos pasa tu nombre, tu email y tu foto de perfil: los usamos solo para completar tu perfil, y los podés cambiar o borrar."
         },
         "purpose": {
           "title": "Para qué los usamos",
@@ -1133,7 +1133,7 @@
         },
         "providers": {
           "title": "Proveedores",
-          "body": "Los datos se alojan en Supabase y el sitio en Vercel. Los emails se envían con Resend. Para cargar ofertas de otros sitios usamos Claude (Anthropic) solo con el texto de esas ofertas, nunca con datos de candidatas o candidatos."
+          "body": "Los datos se alojan en Supabase y el sitio en Vercel. Los emails se envían con Resend. Si elegís entrar con Google, Google confirma tu identidad; no recibimos tu contraseña ni nada más de tu cuenta de Google. Para cargar ofertas de otros sitios usamos Claude (Anthropic) solo con el texto de esas ofertas, nunca con datos de candidatas o candidatos."
         },
         "rights": {
           "title": "Tus derechos",

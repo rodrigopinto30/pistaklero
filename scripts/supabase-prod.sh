@@ -7,7 +7,8 @@
 #   ./run.sh pnpm prod:supabase --estado   # solo muestra qué migraciones faltan subir
 #
 # Lee .env.production.local (no se versiona): SUPABASE_PROJECT_REF, SUPABASE_ACCESS_TOKEN,
-# SUPABASE_DB_PASSWORD y RESEND_API_KEY (el SMTP del login). Al terminar desvincula el proyecto,
+# SUPABASE_DB_PASSWORD, RESEND_API_KEY (el SMTP del login) y las credenciales de Google
+# (SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID y _SECRET). Al terminar desvincula el proyecto,
 # así ningún comando de desarrollo apunta a producción por error.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -29,7 +30,7 @@ while IFS= read -r line || [ -n "$line" ]; do
 done < "$ENV_FILE"
 
 required="SUPABASE_PROJECT_REF SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD"
-[ "${1:-}" = "--estado" ] || required="$required RESEND_API_KEY"
+[ "${1:-}" = "--estado" ] || required="$required RESEND_API_KEY SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET"
 for name in $required; do
   if [ -z "${!name:-}" ]; then
     echo "Falta $name en $ENV_FILE." >&2
