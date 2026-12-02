@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import type { OnboardingField } from "@/lib/validation/onboarding";
 import { splitFullName } from "@/lib/validation/person";
 import type { SignUpRole } from "@/lib/auth/sign-up";
+import type { ProviderPhoto } from "@/lib/auth/provider-photo";
 import { Link } from "@/i18n/navigation";
 import { completeOnboarding, type OnboardingState } from "./actions";
 
@@ -18,13 +19,27 @@ const initialState: OnboardingState = { status: "idle" };
  * Los campos de cada rol se muestran solo con CSS (`:has(:checked)`), así el formulario
  * funciona igual sin JavaScript. Lo oculto con display:none tampoco lo leen los lectores de pantalla.
  */
-export function WelcomeForm({ locale, defaultName, presetRole, next }: { locale: string; defaultName: string; presetRole: SignUpRole | null; next?: string }) {
+export function WelcomeForm({
+  locale,
+  defaultName,
+  providerPhoto,
+  presetRole,
+  next,
+}: {
+  locale: string;
+  defaultName: string;
+  /** La foto de la cuenta de Google o GitHub con la que entró, si hay. */
+  providerPhoto: ProviderPhoto | null;
+  presetRole: SignUpRole | null;
+  next?: string;
+}) {
   const t = useTranslations("Welcome");
   const [state, formAction, pending] = useActionState(completeOnboarding, initialState);
   const formRef = useRef<HTMLFormElement>(null);
 
   const errors = state.status === "error" ? state.fieldErrors : {};
   const values = state.status === "error" ? state.values : {};
+  const usePhoto = state.status === "error" ? state.usePhoto : false;
   const formError = state.status === "error" ? state.formError : undefined;
   // Con Google o GitHub ya tenemos el nombre: se precarga, separado en nombre y apellido.
   const suggested = splitFullName(defaultName);
@@ -144,6 +159,38 @@ export function WelcomeForm({ locale, defaultName, presetRole, next }: { locale:
           <span id="welcome-lastName-hint" hidden />
           {error("lastName")}
         </div>
+
+        {/* La foto del proveedor solo se usa si la elige: no pedimos foto (ver la política de privacidad). */}
+        {providerPhoto && (
+          <div className="flex items-center gap-4 rounded-xl bg-card p-4 shadow-soft">
+            {/* Decorativa: la casilla ya dice de qué foto se trata. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- imagen externa y chica, solo para elegir */}
+            <img
+              src={providerPhoto.url}
+              alt=""
+              width={56}
+              height={56}
+              referrerPolicy="no-referrer"
+              className="size-14 shrink-0 rounded-full object-cover"
+            />
+            <div className="flex flex-1 flex-col gap-1">
+              <label className="flex cursor-pointer items-center gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  name="useProviderPhoto"
+                  value="1"
+                  defaultChecked={usePhoto}
+                  aria-describedby="welcome-photo-hint"
+                  className="size-4 shrink-0 accent-primary"
+                />
+                {t("providerPhoto", { provider: providerPhoto.provider })}
+              </label>
+              <p id="welcome-photo-hint" className="text-sm text-muted-foreground">
+                {t("providerPhotoHint")}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="hidden flex-col gap-4 group-has-[#role-candidate:checked]:flex">

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SignUpSteps } from "@/components/auth/sign-up-steps";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
+import { getEnabledOAuthProviders, OAUTH_PROVIDER_NAMES } from "@/lib/auth/providers";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { parseSignUpRole } from "@/lib/auth/sign-up";
@@ -37,6 +38,10 @@ export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/
   const returnTo = params.next ? safeNextPath(params.next, "") || undefined : undefined;
 
   if (!role) {
+    // Google (o GitHub) aparece en el paso 2, con el rol ya elegido: acá solo se avisa que viene.
+    const providers = new Intl.ListFormat(locale, { type: "disjunction" }).format(
+      getEnabledOAuthProviders().map((provider) => OAUTH_PROVIDER_NAMES[provider])
+    );
     const options = [
       { role: "candidate", icon: Search, title: t("candidate"), hint: t("candidateHint") },
       { role: "recruiter", icon: Briefcase, title: t("recruiter"), hint: t("recruiterHint") },
@@ -69,6 +74,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/
             ))}
           </ul>
           <p className="text-sm text-muted-foreground">{t("roleNote")}</p>
+          {providers && <p className="text-sm text-muted-foreground">{t("oauthNote", { providers })}</p>}
           <p className="text-sm">
             {t("haveAccount")}{" "}
             <Link href="/sign-in" className="font-medium text-primary underline underline-offset-4">

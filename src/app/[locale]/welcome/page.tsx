@@ -5,6 +5,7 @@ import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { parseSignUpRole } from "@/lib/auth/sign-up";
 import { getPathname, redirect } from "@/i18n/navigation";
 import { safeNextPath } from "@/lib/auth/redirect";
+import { providerPhotoFrom } from "@/lib/auth/provider-photo";
 import { WelcomeForm } from "./welcome-form";
 import { Emoji } from "@/components/emoji";
 
@@ -28,6 +29,8 @@ export default async function WelcomePage({ searchParams }: PageProps<"/[locale]
   const presetRole = parseSignUpRole(params.role);
   // Adónde seguir al terminar (por ejemplo, la oferta a la que se quería postular). Solo rutas propias.
   const next = params.next ? safeNextPath(params.next, "") || undefined : undefined;
+  // Si entró con Google o GitHub, se muestra su foto para que elija si la usa (no se usa sola).
+  const providerPhoto = providerPhotoFrom(user?.avatarUrl);
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-8 px-4 py-12">
@@ -36,7 +39,13 @@ export default async function WelcomePage({ searchParams }: PageProps<"/[locale]
         <h1 className="text-2xl font-semibold tracking-tight">{presetRole ? t("detailsTitle") : t("title")} <Emoji symbol="🎉" /></h1>
         <p className="text-muted-foreground">{presetRole ? t("detailsSubtitle") : t("subtitle")}</p>
       </div>
-      <WelcomeForm locale={locale} defaultName={user?.name ?? ""} presetRole={presetRole} next={next} />
+      <WelcomeForm
+        locale={locale}
+        defaultName={user?.name ?? ""}
+        providerPhoto={providerPhoto}
+        presetRole={presetRole}
+        next={next}
+      />
     </div>
   );
 }

@@ -76,6 +76,8 @@
     "companyName": "Nombre de la empresa",
     "websiteUrl": "Sitio web de la empresa",
     "websiteHint": "Si entraste con un email de ese dominio, la empresa queda verificada.",
+    "providerPhoto": "Usar mi foto de {provider} como foto de perfil",
+    "providerPhotoHint": "Es opcional: no la usamos si no marcás la casilla. Después la podés cambiar o borrar desde tu perfil.",
     "required": "(obligatorio)",
     "optional": "(opcional)",
     "submit": "Continuar",
@@ -1117,7 +1119,7 @@
       "sections": {
         "data": {
           "title": "Qué datos guardamos",
-          "body": "Tu email y, según tu rol, los datos de tu perfil o de tu empresa, tus postulaciones y su historial. No pedimos DNI, fecha de nacimiento, género, estado civil ni foto. Si entrás con Google, Google nos pasa tu nombre, tu email y tu foto de perfil: los usamos solo para completar tu perfil, y los podés cambiar o borrar."
+          "body": "Tu email y, según tu rol, los datos de tu perfil o de tu empresa, tus postulaciones y su historial. No pedimos DNI, fecha de nacimiento, género, estado civil ni foto. Si entrás con Google, Google nos pasa tu nombre, tu email y tu foto de perfil. El nombre lo usamos para completar tu perfil y lo podés cambiar; la foto, solo si elegís usarla al registrarte."
         },
         "purpose": {
           "title": "Para qué los usamos",
@@ -1219,6 +1221,7 @@
     "recruiter": "Busco talento",
     "recruiterHint": "Publicá ofertas para tu empresa y recibí postulaciones ordenadas.",
     "roleNote": "Una cuenta es para buscar trabajo o para buscar talento, no las dos cosas.",
+    "oauthNote": "En el paso siguiente podés registrarte con {providers} o con tu email.",
     "emailTitle": "Tu cuenta",
     "chosen": "Te registrás para: {role}.",
     "change": "Cambiar",

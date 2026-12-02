@@ -1,4 +1,4 @@
-import { expect, fillPersonName, openAccountMenu, signIn, test, uniqueEmail } from "./support/fixtures";
+import { admin, expect, expectNoA11yViolations, fillPersonName, openAccountMenu, signIn, test, uniqueEmail } from "./support/fixtures";
 
 test("una candidata elige su rol y queda registrada", async ({ page }) => {
   await signIn(page, uniqueEmail("candidata"));
@@ -45,4 +45,35 @@ test("una empresa con email de su dominio, y el mismo dominio no se repite", asy
   await second.getByLabel(/Sitio web/).fill(`https://www.${domain}`);
   await second.getByRole("button", { name: "Continuar" }).click();
   await expect(second.getByText("Esa empresa ya está en Pistaklero")).toBeVisible();
+});
+
+test("quien entra con Google ve su nombre precargado y elige si usa su foto", async ({ page }) => {
+  // Una cuenta como las que crea el ingreso con Google: nombre y foto en los metadatos.
+  const email = uniqueEmail("google");
+  const { error } = await admin.auth.admin.createUser({
+    email,
+    email_confirm: true,
+    user_metadata: { full_name: "Gabriela Gómez", avatar_url: "https://lh3.googleusercontent.com/a/foto-de-prueba" },
+  });
+  if (error) throw error;
+  // La foto la sirve Google: en el test, una imagen local.
+  await page.route("https://lh3.googleusercontent.com/**", (route) =>
+    route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect width="56" height="56" fill="#888"/></svg>' })
+  );
+
+  const userId = await signIn(page, email, "/es/bienvenida?role=candidate");
+  await page.waitForURL(/\/es\/bienvenida/);
+
+  await expect(page.getByLabel(/^Nombre(?! de)/)).toHaveValue("Gabriela");
+  await expect(page.getByLabel(/^Apellido/)).toHaveValue("Gómez");
+  // La foto no se usa sola: la casilla viene desmarcada.
+  const usePhoto = page.getByRole("checkbox", { name: "Usar mi foto de Google como foto de perfil" });
+  await expect(usePhoto).not.toBeChecked();
+  await expect(page.locator('img[src^="https://lh3.googleusercontent.com/"]')).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.waitForURL("/es/perfil");
+  const { data: person } = await admin.from("people").select("avatar_path").eq("user_id", userId).single();
+  expect(person?.avatar_path).toBeNull();
 });

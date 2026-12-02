@@ -76,6 +76,8 @@
     "companyName": "Company name",
     "websiteUrl": "Company website",
     "websiteHint": "If you signed in with an email from that domain, the company is verified.",
+    "providerPhoto": "Use my {provider} photo as my profile photo",
+    "providerPhotoHint": "Optional: we don't use it unless you tick the box. You can change or remove it later from your profile.",
     "required": "(required)",
     "optional": "(optional)",
     "submit": "Continue",
@@ -1117,7 +1119,7 @@
       "sections": {
         "data": {
           "title": "What data we store",
-          "body": "Your email and, depending on your role, your profile or company data, your applications and their history. We don't ask for ID numbers, date of birth, gender, marital status or photos. If you sign in with Google, Google shares your name, email and profile photo with us: we only use them to fill in your profile, and you can change or remove them."
+          "body": "Your email and, depending on your role, your profile or company data, your applications and their history. We don't ask for ID numbers, date of birth, gender, marital status or photos. If you sign in with Google, Google shares your name, email and profile photo with us. We use your name to fill in your profile, and you can change it; your photo, only if you choose to use it when you sign up."
         },
         "purpose": {
           "title": "What we use it for",
@@ -1219,6 +1221,7 @@
     "recruiter": "I'm looking for talent",
     "recruiterHint": "Post jobs for your company and get organized applications.",
     "roleNote": "An account is either for finding a job or for finding talent, not both.",
+    "oauthNote": "In the next step you can sign up with {providers} or with your email.",
     "emailTitle": "Your account",
     "chosen": "You're signing up for: {role}.",
     "change": "Change",
