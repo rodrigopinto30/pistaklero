@@ -125,6 +125,8 @@ NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 SUPABASE_SECRET_KEY=sb_secret_...
 RESEND_API_KEY=re_...                # Resend: SMTP del login de Supabase (solo envío, solo pistaklero.com)
+SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=....apps.googleusercontent.com   # ingreso con Google
+SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=GOCSPX-...
 NEXT_PUBLIC_SITE_URL=https://pistaklero.com
 ```
 
@@ -136,6 +138,12 @@ NEXT_PUBLIC_SITE_URL=https://pistaklero.com
 `prod:supabase` sube las migraciones pendientes y la configuración de `supabase/config.jsonc`,
 con lo que cambia en producción en `remotes.production` (URLs, SMTP). Al terminar, desvincula el
 proyecto para que ningún comando de desarrollo apunte a producción.
+
+Ingreso con Google en producción: el cliente OAuth de Google Cloud (tipo "Aplicación web") lleva
+como URI de redireccionamiento `https://<ref>.supabase.co/auth/v1/callback`; sus credenciales van en
+`.env.production.local` (las sube `prod:supabase`) y en Vercel `AUTH_OAUTH_PROVIDERS=google` muestra
+el botón. La pantalla de consentimiento tiene que estar publicada ("En producción"), sin logo para no
+pedir verificación de marca.
 
 Las tablas nuevas no reciben permisos automáticos, ni en local ni en la nube: cada migración da los
 suyos con `grant`, también a `service_role`. El test de la base 39 avisa si falta alguno.

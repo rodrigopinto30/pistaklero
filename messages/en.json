@@ -1117,7 +1117,7 @@
       "sections": {
         "data": {
           "title": "What data we store",
-          "body": "Your email and, depending on your role, your profile or company data, your applications and their history. We don't ask for ID numbers, date of birth, gender, marital status or photos."
+          "body": "Your email and, depending on your role, your profile or company data, your applications and their history. We don't ask for ID numbers, date of birth, gender, marital status or photos. If you sign in with Google, Google shares your name, email and profile photo with us: we only use them to fill in your profile, and you can change or remove them."
         },
         "purpose": {
           "title": "What we use it for",
@@ -1133,7 +1133,7 @@
         },
         "providers": {
           "title": "Providers",
-          "body": "Data is hosted on Supabase and the site on Vercel. Emails are sent with Resend. To import jobs from other sites we use Claude (Anthropic) only with the text of those jobs, never with candidates' data."
+          "body": "Data is hosted on Supabase and the site on Vercel. Emails are sent with Resend. If you choose to sign in with Google, Google confirms your identity; we never receive your password or anything else from your Google account. To import jobs from other sites we use Claude (Anthropic) only with the text of those jobs, never with candidates' data."
         },
         "rights": {
           "title": "Your rights",

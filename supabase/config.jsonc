@@ -552,6 +552,12 @@
             "admin_email": "hola@pistaklero.com",
             "sender_name": "Pistaklero"
           }
+        },
+        // Ingreso con Google: client_id y secret salen de .env.production.local (ver el bloque local).
+        "external": {
+          "google": {
+            "enabled": true
+          }
         }
       }
     }
