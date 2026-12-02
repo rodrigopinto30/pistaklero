@@ -8,6 +8,7 @@ import { refresh } from "next/cache";
 import { after } from "next/server";
 import { importAvatarFromProvider } from "@/lib/account/avatar";
 import { getCurrentUser } from "@/lib/auth/session";
+import { providerPhotoFrom } from "@/lib/auth/provider-photo";
 import { redirect } from "@/i18n/navigation";
 import { parseLocale } from "@/i18n/locale";
 import { createClient } from "@/lib/supabase/server";
@@ -22,6 +23,8 @@ export type OnboardingState =
       fieldErrors: Partial<Record<OnboardingField, true>>;
       formError?: "company_exists" | "company_unclaimed" | "unknown";
       values: FormValues;
+      /** Si había marcado "Usar mi foto de Google/GitHub" (se conserva después de un error). */
+      usePhoto: boolean;
     };
 
 const FIELDS: OnboardingField[] = ["role", "firstName", "middleName", "lastName", "headline", "companyName", "websiteUrl"];
@@ -34,6 +37,7 @@ export async function completeOnboarding(
   const values: FormValues = Object.fromEntries(
     FIELDS.map((field) => [field, String(formData.get(field) ?? "")])
   );
+  const usePhoto = formData.get("useProviderPhoto") === "1";
 
   const parsed = onboardingSchema.safeParse(values);
   if (!parsed.success) {
@@ -46,7 +50,7 @@ export async function completeOnboarding(
     }
     // Sin rol elegido, el error es del rol.
     if (!values.role) fieldErrors.role = true;
-    return { status: "error", fieldErrors, values };
+    return { status: "error", fieldErrors, values, usePhoto };
   }
 
   const supabase = await createClient();
@@ -72,17 +76,19 @@ export async function completeOnboarding(
   if (error) {
     if (error.message === "already_onboarded") return redirect({ href: "/", locale });
     if (error.message === "company_exists" || error.message === "company_unclaimed") {
-      return { status: "error", fieldErrors: { websiteUrl: true }, formError: error.message, values };
+      return { status: "error", fieldErrors: { websiteUrl: true }, formError: error.message, values, usePhoto };
     }
     console.error("La bienvenida falló", { code: error.code, message: error.message });
-    return { status: "error", fieldErrors: {}, formError: "unknown", values };
+    return { status: "error", fieldErrors: {}, formError: "unknown", values, usePhoto };
   }
 
-  // Si entró con Google o GitHub, su foto queda como foto de perfil (después de responder).
-  const user = await getCurrentUser();
-  if (user?.avatarUrl) {
-    const { id, avatarUrl } = user;
-    after(() => importAvatarFromProvider(id, avatarUrl));
+  // Si entró con Google o GitHub y eligió usar esa foto, queda como foto de perfil (después de responder).
+  // Es la misma foto que vio en el formulario (solo de Google o GitHub).
+  const user = usePhoto ? await getCurrentUser() : null;
+  const photo = providerPhotoFrom(user?.avatarUrl);
+  if (user && photo) {
+    const { id } = user;
+    after(() => importAvatarFromProvider(id, photo.url));
   }
 
   await flash("welcome");

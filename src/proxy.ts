@@ -3,6 +3,7 @@ import createMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
 import { getPublicEnv } from "./lib/env";
 import { buildContentSecurityPolicy, createNonce } from "./lib/security/headers";
+import { PROVIDER_PHOTO_ORIGINS } from "./lib/auth/provider-photo";
 import { refreshSession } from "./lib/supabase/proxy";
 
 /*
@@ -19,7 +20,8 @@ export default async function proxy(request: NextRequest) {
     isDev: process.env.NODE_ENV === "development",
     connectSrc: [supabaseOrigin],
     // Logos, fotos de perfil y vistas previas se sirven desde nuestro Storage; los GIFs, desde GIPHY.
-    imgSrc: [supabaseOrigin, "https://media.giphy.com", "https://*.giphy.com"],
+    // La foto de Google o GitHub solo se ve en la bienvenida, para elegir si usarla.
+    imgSrc: [supabaseOrigin, "https://media.giphy.com", "https://*.giphy.com", ...Object.keys(PROVIDER_PHOTO_ORIGINS)],
   });
 
   // 1. Renueva la sesión antes de renderizar (actualiza las cookies del pedido).
