@@ -73,8 +73,8 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   const tImages = await getTranslations("Images");
   const format = await getFormatter();
   const supabase = await createClient();
-  const [{ data: skills }, { data: posters }] = await Promise.all([
-    supabase.from("job_skills").select("skills(name_es, name_en)").eq("job_id", job.id),
+  const [{ data: requirements }, { data: posters }] = await Promise.all([
+    supabase.from("job_requirements").select("name, years").eq("job_id", job.id).order("position"),
     supabase.rpc("job_poster", { p_job_id: job.id }),
   ]);
   const poster = posters?.[0] ?? null;
@@ -228,15 +228,16 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
           </p>
           {isOpen && (await getCurrentUser()) && <ReportForm jobId={job.id} />}
         </div>
-        {(skills ?? []).length > 0 && (
+        {(requirements ?? []).length > 0 && (
           <section aria-labelledby="job-skills" className="flex flex-col gap-3 rounded-2xl bg-card shadow-soft p-5">
             <h2 id="job-skills" className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
               {t("detail.skills")}
             </h2>
-            <ul className="flex flex-wrap gap-2">
-              {skills!.map((s, i) => (
+            <ul className="flex flex-wrap gap-2" lang={job.language}>
+              {requirements!.map((r, i) => (
                 <li key={i} className="rounded-full bg-secondary px-3 py-1 text-sm">
-                  {(locale === "en" ? s.skills?.name_en : s.skills?.name_es) ?? ""}
+                  {r.name}
+                  {r.years && <span className="text-muted-foreground"> · {t("requirements.years_count", { years: r.years })}</span>}
                 </li>
               ))}
             </ul>

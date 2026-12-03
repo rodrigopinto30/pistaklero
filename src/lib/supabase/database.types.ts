@@ -601,29 +601,23 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"job_skills": {
+                },"job_requirements": {
                   Row: {
-                    "job_id": string,"skill_id": string
+                    "job_id": string,"name": string,"position": number,"years": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "job_id": string,"skill_id": string
+                    "job_id": string,"name": string,"position": number,"years"?: number | null
                   }
                   Update: {
-                    "job_id"?: string,"skill_id"?: string
+                    "job_id"?: string,"name"?: string,"position"?: number,"years"?: number | null
                   }
                   Relationships: [
                     {
-      foreignKeyName: "job_skills_job_id_fkey"
+      foreignKeyName: "job_requirements_job_id_fkey"
       columns: ["job_id"]
 isOneToOne: false
       referencedRelation: "jobs"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "job_skills_skill_id_fkey"
-      columns: ["skill_id"]
-isOneToOne: false
-      referencedRelation: "skills"
       referencedColumns: ["id"]
     }
                   ]
@@ -1189,7 +1183,7 @@ isOneToOne: false
                            },
 "company_job_cards":
 { Args: { "p_company_id": string }; Returns: {
-              "city": string,"company_badge": Database["public"]['Enums']["response_badge"],"company_logo_path": string,"company_name": string,"company_slug": string,"company_verified": boolean,"countries": (string)[],"employment_type": Database["public"]['Enums']["employment_type"],"external_apply": boolean,"id": string,"is_global": boolean,"language": Database["public"]['Enums']["app_locale"],"published_at": string,"salary_basis": Database["public"]['Enums']["salary_basis"],"salary_currency": Database["public"]['Enums']["currency"],"salary_max": number,"salary_min": number,"salary_negotiable": boolean,"salary_period": Database["public"]['Enums']["salary_period"],"seniority": Database["public"]['Enums']["seniority"],"skills": Json,"slug": string,"source": Database["public"]['Enums']["job_source"],"title": string,"total_count": number,"work_mode": Database["public"]['Enums']["work_mode"]
+              "city": string,"company_badge": Database["public"]['Enums']["response_badge"],"company_logo_path": string,"company_name": string,"company_slug": string,"company_verified": boolean,"countries": (string)[],"employment_type": Database["public"]['Enums']["employment_type"],"external_apply": boolean,"id": string,"is_global": boolean,"language": Database["public"]['Enums']["app_locale"],"published_at": string,"requirements": Json,"salary_basis": Database["public"]['Enums']["salary_basis"],"salary_currency": Database["public"]['Enums']["currency"],"salary_max": number,"salary_min": number,"salary_negotiable": boolean,"salary_period": Database["public"]['Enums']["salary_period"],"seniority": Database["public"]['Enums']["seniority"],"slug": string,"source": Database["public"]['Enums']["job_source"],"title": string,"total_count": number,"work_mode": Database["public"]['Enums']["work_mode"]
             }[]
                            },
 "company_job_daily":
@@ -1397,12 +1391,12 @@ isOneToOne: false
                            },
 "saved_job_cards":
 { Args: Record<PropertyKey, never>; Returns: {
-              "city": string,"company_badge": Database["public"]['Enums']["response_badge"],"company_logo_path": string,"company_name": string,"company_slug": string,"company_verified": boolean,"countries": (string)[],"employment_type": Database["public"]['Enums']["employment_type"],"external_apply": boolean,"id": string,"is_global": boolean,"language": Database["public"]['Enums']["app_locale"],"published_at": string,"salary_basis": Database["public"]['Enums']["salary_basis"],"salary_currency": Database["public"]['Enums']["currency"],"salary_max": number,"salary_min": number,"salary_negotiable": boolean,"salary_period": Database["public"]['Enums']["salary_period"],"seniority": Database["public"]['Enums']["seniority"],"skills": Json,"slug": string,"source": Database["public"]['Enums']["job_source"],"title": string,"total_count": number,"work_mode": Database["public"]['Enums']["work_mode"]
+              "city": string,"company_badge": Database["public"]['Enums']["response_badge"],"company_logo_path": string,"company_name": string,"company_slug": string,"company_verified": boolean,"countries": (string)[],"employment_type": Database["public"]['Enums']["employment_type"],"external_apply": boolean,"id": string,"is_global": boolean,"language": Database["public"]['Enums']["app_locale"],"published_at": string,"requirements": Json,"salary_basis": Database["public"]['Enums']["salary_basis"],"salary_currency": Database["public"]['Enums']["currency"],"salary_max": number,"salary_min": number,"salary_negotiable": boolean,"salary_period": Database["public"]['Enums']["salary_period"],"seniority": Database["public"]['Enums']["seniority"],"slug": string,"source": Database["public"]['Enums']["job_source"],"title": string,"total_count": number,"work_mode": Database["public"]['Enums']["work_mode"]
             }[]
                            },
 "search_jobs":
 { Args: { "p_country"?: string,"p_currency"?: Database["public"]['Enums']["currency"],"p_employment_types"?: (Database["public"]['Enums']["employment_type"])[],"p_language"?: Database["public"]['Enums']["app_locale"],"p_limit"?: number,"p_offset"?: number,"p_query"?: string,"p_salary_visible"?: boolean,"p_seniorities"?: (Database["public"]['Enums']["seniority"])[],"p_work_modes"?: (Database["public"]['Enums']["work_mode"])[] }; Returns: {
-              "city": string,"company_badge": Database["public"]['Enums']["response_badge"],"company_logo_path": string,"company_name": string,"company_slug": string,"company_verified": boolean,"countries": (string)[],"employment_type": Database["public"]['Enums']["employment_type"],"external_apply": boolean,"id": string,"is_global": boolean,"language": Database["public"]['Enums']["app_locale"],"published_at": string,"salary_basis": Database["public"]['Enums']["salary_basis"],"salary_currency": Database["public"]['Enums']["currency"],"salary_max": number,"salary_min": number,"salary_negotiable": boolean,"salary_period": Database["public"]['Enums']["salary_period"],"seniority": Database["public"]['Enums']["seniority"],"skills": Json,"slug": string,"source": Database["public"]['Enums']["job_source"],"title": string,"total_count": number,"work_mode": Database["public"]['Enums']["work_mode"]
+              "city": string,"company_badge": Database["public"]['Enums']["response_badge"],"company_logo_path": string,"company_name": string,"company_slug": string,"company_verified": boolean,"countries": (string)[],"employment_type": Database["public"]['Enums']["employment_type"],"external_apply": boolean,"id": string,"is_global": boolean,"language": Database["public"]['Enums']["app_locale"],"published_at": string,"requirements": Json,"salary_basis": Database["public"]['Enums']["salary_basis"],"salary_currency": Database["public"]['Enums']["currency"],"salary_max": number,"salary_min": number,"salary_negotiable": boolean,"salary_period": Database["public"]['Enums']["salary_period"],"seniority": Database["public"]['Enums']["seniority"],"slug": string,"source": Database["public"]['Enums']["job_source"],"title": string,"total_count": number,"work_mode": Database["public"]['Enums']["work_mode"]
             }[]
                            },
 "set_company_cover":

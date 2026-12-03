@@ -140,7 +140,8 @@
       "amount_positive": "Escribí un monto mayor a 0, solo con números.",
       "too_many_gifs": "Hasta 3 GIFs por texto: sacá alguno.",
       "countries_required": "Elegí al menos un país, o marcá «Sin especificar» o «Global».",
-      "salary_both": "Completá el mínimo y el máximo, o dejá los dos vacíos."
+      "salary_both": "Completá el mínimo y el máximo, o dejá los dos vacíos.",
+      "requirement_name": "Cada requisito necesita un nombre: los años solos no alcanzan."
     },
     "noChanges": "No hay cambios para guardar"
   },
@@ -499,14 +500,14 @@
       "basics": "La oferta",
       "conditions": "Condiciones",
       "salary": "Salario",
-      "skills": "Tecnologías",
       "questions": "Preguntas filtro",
-      "apply": "¿Dónde se postulan?"
+      "apply": "¿Dónde se postulan?",
+      "requirements": "Requisitos"
     },
     "title": "Puesto",
     "titleHint": "Por ejemplo: Frontend Junior (React)",
     "description": "Descripción",
-    "descriptionHint": "Qué va a hacer la persona, qué buscan y cómo trabajan. Podés usar Markdown: **negrita**, listas con -, enlaces.",
+    "descriptionHint": "Acá va todo lo que no entra en un requisito: tareas, herramientas, forma de trabajo, beneficios. Podés darle formato con la barra.",
     "language": "Idioma de la oferta",
     "seniority": "Seniority",
     "employmentType": "Tipo de contrato",
@@ -522,7 +523,6 @@
     "salaryPeriod": "Período",
     "salaryBasis": "Bruto o neto",
     "salaryHint": "Opcional. Si no lo cargás, la oferta dice «Salario a convenir». Si lo cargás, el máximo puede ser hasta 3 veces el mínimo.",
-    "skillsHint": "Hasta 10.",
     "questionsHint": "Hasta 2 preguntas cortas para filtrar sin pedir carta de presentación.",
     "questionN": "Pregunta {n}",
     "questionType": "Tipo",
@@ -587,7 +587,7 @@
       "validThrough": "Vence el {date}",
       "apply": "Postularme",
       "about": "Sobre la oferta",
-      "skills": "Tecnologías",
+      "skills": "Requisitos",
       "company": "La empresa",
       "salaryNotInformed": "Salario a convenir",
       "applyExternal": "Postularme",
@@ -652,7 +652,21 @@
     "countriesHint": "Uno o varios. Para habilitarlo, marcá «Elegir países».",
     "salaryNegotiable": "Es un salario aproximado",
     "salaryNegotiableHint": "El rango es una referencia y se puede negociar.",
-    "salaryApprox": "aprox."
+    "salaryApprox": "aprox.",
+    "descriptionPlaceholder": "Contá qué va a hacer la persona, con qué herramientas o tecnologías, cómo trabajan en el equipo y qué ofrecen.",
+    "requirements": {
+      "hint": "Lo que tiene que saber o haber hecho la persona. Los años son opcionales: «Python» con 8 se muestra como «Python · 8+ años»; «RAG», sin años.",
+      "name": "Requisito",
+      "years": "Años (opcional)",
+      "nameOf": "Requisito {n}",
+      "yearsOf": "Años de experiencia para el requisito {n} (opcional)",
+      "namePlaceholder": "Ej.: Python, Liderazgo de equipos, Atención al cliente",
+      "yearsPlaceholder": "Años",
+      "remove": "Quitar el requisito {n}",
+      "add": "Agregar requisito",
+      "full": "Llegaste al máximo de {max} requisitos",
+      "years_count": "{years}+ años"
+    }
   },
   "Search": {
     "submit": "Buscar",

@@ -21,6 +21,13 @@ const optionalAmount = z.preprocess(
   z.coerce.number({ error: "amount_positive" }).positive({ error: "amount_positive" }).max(1_000_000_000).optional()
 );
 
+/** Un requisito: "Python" con 8 años, "RAG" sin años. Los años son opcionales. */
+const requirement = z.object({
+  name: z.string().trim().min(1, { error: "requirement_name" }).max(60),
+  years: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(40).optional()),
+});
+export const MAX_REQUIREMENTS = 15;
+
 /** Una pregunta filtro: sin tipo = no hay pregunta. Las opciones van una por línea. */
 const question = z
   .object({
@@ -54,7 +61,7 @@ export const jobSchema = z
     salaryPeriod: z.enum(SALARY_PERIODS),
     salaryBasis: z.enum(SALARY_BASES),
     validDays: z.enum(VALID_DAYS),
-    skills: z.array(z.uuid()).max(10),
+    requirements: z.array(requirement).max(MAX_REQUIREMENTS),
     question1: question,
     question2: question,
     applyMode: z.enum(APPLY_MODES),
@@ -93,6 +100,15 @@ export const jobSchema = z
 
 export type JobInput = z.infer<typeof jobSchema>;
 
+/** Los requisitos del formulario (nombre y años, fila por fila); se ignoran las filas vacías. */
+export function requirementsFromForm(formData: FormData) {
+  const names = formData.getAll("requirementName").map(String);
+  const years = formData.getAll("requirementYears").map(String);
+  return names
+    .map((name, index) => ({ name, years: years[index] ?? "" }))
+    .filter((row) => row.name.trim() !== "" || row.years.trim() !== "");
+}
+
 /** Arma el objeto a validar a partir del FormData (campos planos y listas). */
 export function jobInputFromForm(formData: FormData) {
   const text = (name: string) => String(formData.get(name) ?? "");
@@ -113,7 +129,7 @@ export function jobInputFromForm(formData: FormData) {
     salaryBasis: text("salaryBasis"),
     salaryNegotiable: formData.get("salaryNegotiable") === "on",
     validDays: text("validDays"),
-    skills: formData.getAll("skills").map(String),
+    requirements: requirementsFromForm(formData),
     question1: { type: text("question1Type") || "none", prompt: text("question1Prompt"), options: text("question1Options") },
     question2: { type: text("question2Type") || "none", prompt: text("question2Prompt"), options: text("question2Options") },
     applyMode: text("applyMode") || "pistaklero",

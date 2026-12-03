@@ -18,7 +18,7 @@ const valid = {
   salaryPeriod: "month",
   salaryBasis: "gross",
   validDays: "30",
-  skills: [],
+  requirements: [],
   question1: { type: "none", prompt: "", options: "" },
   question2: { type: "none", prompt: "", options: "" },
   applyMode: "pistaklero",
@@ -55,7 +55,7 @@ describe("jobSchema", () => {
     expect(errorPaths({ ...valid, salaryMin, salaryMax })).toContain("salaryMax");
   });
 
-  it("exige salario", () => {
+  it("con un solo monto, pide el otro", () => {
     expect(errorPaths({ ...valid, salaryMin: "" })).toContain("salaryMin");
   });
 
@@ -70,9 +70,16 @@ describe("jobSchema", () => {
     expect(errorPaths({ ...valid, question2: { type: "short_text", prompt: "", options: "" } })).toContain("question2Prompt");
   });
 
-  it("acepta hasta 10 tecnologías", () => {
-    const skills = Array.from({ length: 11 }, () => crypto.randomUUID());
-    expect(errorPaths({ ...valid, skills })).toContain("skills");
+  it("acepta hasta 15 requisitos, con años opcionales", () => {
+    const job = jobSchema.parse({ ...valid, requirements: [{ name: " Python ", years: "8" }, { name: "RAG", years: "" }] });
+    expect(job.requirements).toEqual([{ name: "Python", years: 8 }, { name: "RAG", years: undefined }]);
+    const many = Array.from({ length: 16 }, (_, i) => ({ name: `Requisito ${i}`, years: "" }));
+    expect(errorPaths({ ...valid, requirements: many })).toContain("requirements");
+  });
+
+  it("un requisito necesita nombre y años razonables", () => {
+    expect(errorPaths({ ...valid, requirements: [{ name: "", years: "3" }] })).toContain("requirements.0.name");
+    expect(errorPaths({ ...valid, requirements: [{ name: "Go", years: "99" }] })).toContain("requirements.0.years");
   });
 
   it("postular en otro sitio pide el link (y lo pasa a https)", () => {

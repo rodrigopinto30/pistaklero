@@ -26,8 +26,8 @@ export default async function EditJobPage({ params }: PageProps<"/[locale]/dashb
   const { data: job } = await supabase.from("jobs").select("*").eq("id", id).eq("company_id", company.id).maybeSingle();
   if (!job) notFound();
 
-  const [{ data: skills }, { data: questions }, options] = await Promise.all([
-    supabase.from("job_skills").select("skill_id").eq("job_id", id),
+  const [{ data: requirements }, { data: questions }, options] = await Promise.all([
+    supabase.from("job_requirements").select("name, years").eq("job_id", id).order("position"),
     supabase.from("job_questions").select("*").eq("job_id", id).order("position"),
     loadJobFormOptions(locale),
   ]);
@@ -44,7 +44,6 @@ export default async function EditJobPage({ params }: PageProps<"/[locale]/dashb
         jobId={job.id}
         mode={job.status === "draft" ? "draft" : "live"}
         countries={options.countries}
-        skillGroups={options.skillGroups}
         saved={{
           title: job.title,
           description: job.description,
@@ -62,7 +61,7 @@ export default async function EditJobPage({ params }: PageProps<"/[locale]/dashb
           salaryBasis: job.salary_basis ?? "gross",
           salaryNegotiable: job.salary_negotiable ? "on" : "",
           validDays,
-          skills: (skills ?? []).map((s) => s.skill_id).join(","),
+          requirements: JSON.stringify((requirements ?? []).map((r) => ({ name: r.name, years: r.years ? String(r.years) : "" }))),
           question1Type: question(1)?.type ?? "none",
           question1Prompt: question(1)?.prompt ?? "",
           question1Options: (question(1)?.options ?? []).join("\n"),

@@ -1,5 +1,5 @@
 /*
- * Plantillas de roles: completan puesto, descripción base, seniority y tecnologías del formulario de ofertas.
+ * Plantillas de roles: completan puesto, descripción base, seniority y requisitos del formulario de ofertas.
  * Son contenido del producto (no datos de usuarios): viven en el código, traducidas, y se revisan en cada PR.
  */
 type Seniority = "trainee" | "junior" | "semi_senior" | "senior" | "lead";
@@ -8,17 +8,20 @@ type Copy = { title: string; description: string };
 export type JobTemplate = {
   slug: string;
   seniority: Seniority;
-  /** Slugs de la tabla skills. */
-  skills: string[];
+  /** Requisitos sugeridos (sin años: la empresa los ajusta). */
+  requirements: { es: string; en: string }[];
   es: Copy;
   en: Copy;
 };
+
+/** Un requisito con el mismo nombre en los dos idiomas (o con su traducción). */
+const r = (es: string, en = es) => ({ es, en });
 
 export const JOB_TEMPLATES: JobTemplate[] = [
   {
     slug: "frontend-junior",
     seniority: "junior",
-    skills: ["javascript", "typescript", "react", "html", "css", "git"],
+    requirements: [r("JavaScript"), r("TypeScript"), r("React"), r("HTML"), r("CSS"), r("Git")],
     es: {
       title: "Desarrollador/a Frontend Junior",
       description: `## Qué vas a hacer
@@ -61,7 +64,7 @@ export const JOB_TEMPLATES: JobTemplate[] = [
   {
     slug: "backend-junior",
     seniority: "junior",
-    skills: ["nodejs", "sql", "postgresql", "rest-apis", "git", "docker"],
+    requirements: [r("Node.js"), r("SQL"), r("PostgreSQL"), r("APIs REST", "REST APIs"), r("Git"), r("Docker")],
     es: {
       title: "Desarrollador/a Backend Junior",
       description: `## Qué vas a hacer
@@ -104,7 +107,7 @@ export const JOB_TEMPLATES: JobTemplate[] = [
   {
     slug: "community-manager",
     seniority: "junior",
-    skills: ["community-management", "content-marketing", "copywriting", "meta-ads", "canva"],
+    requirements: [r("Community management"), r("Marketing de contenidos", "Content marketing"), r("Copywriting"), r("Meta Ads"), r("Canva")],
     es: {
       title: "Community Manager",
       description: `## Qué vas a hacer
@@ -147,7 +150,7 @@ export const JOB_TEMPLATES: JobTemplate[] = [
   {
     slug: "ux-ui",
     seniority: "junior",
-    skills: ["figma", "ui-design", "ux-research", "prototyping", "design-systems", "web-accessibility"],
+    requirements: [r("Figma"), r("Diseño UI", "UI design"), r("Investigación UX", "UX research"), r("Prototipado", "Prototyping"), r("Sistemas de diseño", "Design systems"), r("Accesibilidad web", "Web accessibility")],
     es: {
       title: "Diseñador/a UX/UI",
       description: `## Qué vas a hacer
@@ -190,7 +193,7 @@ export const JOB_TEMPLATES: JobTemplate[] = [
   {
     slug: "sdr",
     seniority: "junior",
-    skills: ["sales-prospecting", "hubspot", "salesforce", "communication", "english"],
+    requirements: [r("Prospección comercial", "Sales prospecting"), r("HubSpot"), r("Salesforce"), r("Comunicación", "Communication"), r("Inglés", "English")],
     es: {
       title: "SDR (Sales Development Representative)",
       description: `## Qué vas a hacer
@@ -233,7 +236,7 @@ export const JOB_TEMPLATES: JobTemplate[] = [
   {
     slug: "data-analyst-jr",
     seniority: "junior",
-    skills: ["sql", "excel", "power-bi", "python", "data-analysis"],
+    requirements: [r("SQL"), r("Excel"), r("Power BI"), r("Python"), r("Análisis de datos", "Data analysis")],
     es: {
       title: "Data Analyst Jr",
       description: `## Qué vas a hacer
