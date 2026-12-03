@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { parseLanguages } from "@/lib/languages";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Download, Eye, FileText } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -95,7 +96,7 @@ export default async function ProfilePage() {
     bio: c.bio,
     country: c.country ?? "",
     city: c.city ?? "",
-    languages: c.languages,
+    languages: JSON.stringify(parseLanguages(c.languages)),
     githubUrl: c.github_url ?? "",
     linkedinUrl: c.linkedin_url ?? "",
     websiteUrl: c.website_url ?? "",
@@ -171,7 +172,7 @@ export default async function ProfilePage() {
                 bio: c.bio,
                 country: c.country ?? "",
                 city: c.city ?? "",
-                languages: c.languages,
+                languages: JSON.stringify(parseLanguages(c.languages)),
                 githubUrl: c.github_url ?? "",
                 linkedinUrl: c.linkedin_url ?? "",
                 websiteUrl: c.website_url ?? "",

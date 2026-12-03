@@ -87,7 +87,6 @@ export function CandidateSetupForm({
         <div className="flex flex-col gap-4">
           <BasicsFields
             idPrefix="setup"
-            saved={saved}
             countries={countries}
             languages={languages}
             errors={errors}

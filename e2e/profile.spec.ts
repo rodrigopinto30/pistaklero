@@ -10,7 +10,15 @@ test.describe("perfil del candidato", () => {
     const basics = page.getByRole("region", { name: "Datos básicos" });
     await basics.getByLabel(/Titular/).fill("Frontend Junior · React");
     await basics.getByRole("textbox", { name: /Sobre mí/ }).fill("Me encanta hacer interfaces accesibles.");
-    await basics.getByLabel("Español").check();
+    // Idiomas con nivel: se busca el idioma, se elige el nivel y se agregan los que hagan falta.
+    await basics.getByRole("combobox", { name: "Idioma 1", exact: true }).fill("espa");
+    await basics.getByRole("combobox", { name: "Idioma 1", exact: true }).press("Enter");
+    await basics.getByLabel("Nivel del idioma 1").selectOption({ label: "Nativo o bilingüe" });
+    await basics.getByRole("button", { name: "Agregar idioma" }).click();
+    await expect(basics.getByRole("combobox", { name: "Idioma 2", exact: true })).toBeFocused();
+    await page.keyboard.type("ingl");
+    await page.keyboard.press("Enter");
+    await basics.getByLabel("Nivel del idioma 2").selectOption({ label: "Profesional completo" });
     // El país, con el teclado: se escribe, se baja con la flecha y se elige con Enter.
     const country = basics.getByRole("combobox", { name: /País/ });
     await country.fill("uru");
@@ -22,6 +30,8 @@ test.describe("perfil del candidato", () => {
     await page.reload();
     await expect(page.getByRole("region", { name: "Datos básicos" }).getByLabel(/Titular/)).toHaveValue("Frontend Junior · React");
     await expect(page.getByRole("region", { name: "Datos básicos" }).getByRole("combobox", { name: /País/ })).toHaveValue("Uruguay");
+    await expect(basics.getByRole("combobox", { name: "Idioma 2", exact: true })).toHaveValue("Inglés");
+    await expect(basics.getByLabel("Nivel del idioma 2")).toHaveValue("full_professional");
 
     // Habilidades
     const skills = page.getByRole("region", { name: "Habilidades" });
@@ -95,6 +105,7 @@ test.describe("perfil del candidato", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Ana Pérez" })).toBeVisible();
     await expect(page.getByText("Frontend Junior · React", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Clon accesible de un todo-list" })).toBeVisible();
+    await expect(page.getByText("Español (Nativo o bilingüe) · Inglés (Profesional completo)")).toBeVisible();
     await expect(page.getByText("1200")).toBeHidden();
     await expectNoA11yViolations(page);
   });

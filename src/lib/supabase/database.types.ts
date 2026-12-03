@@ -279,14 +279,14 @@ isOneToOne: false
                   ]
                 },"candidates": {
                   Row: {
-                    "availability": Database["public"]['Enums']["availability"],"bio": string,"city": string | null,"country": string | null,"created_at": string,"github_url": string | null,"headline": string,"languages": (string)[],"linkedin_url": string | null,"setup_completed_at": string | null,"slug": string,"updated_at": string,"user_id": string,"visibility": Database["public"]['Enums']["profile_visibility"],"website_url": string | null
+                    "availability": Database["public"]['Enums']["availability"],"bio": string,"city": string | null,"country": string | null,"created_at": string,"github_url": string | null,"headline": string,"languages": NonNullable<Json>,"linkedin_url": string | null,"setup_completed_at": string | null,"slug": string,"updated_at": string,"user_id": string,"visibility": Database["public"]['Enums']["profile_visibility"],"website_url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "availability"?: Database["public"]['Enums']["availability"],"bio"?: string,"city"?: string | null,"country"?: string | null,"created_at"?: string,"github_url"?: string | null,"headline"?: string,"languages"?: (string)[],"linkedin_url"?: string | null,"setup_completed_at"?: string | null,"slug": string,"updated_at"?: string,"user_id": string,"visibility"?: Database["public"]['Enums']["profile_visibility"],"website_url"?: string | null
+                    "availability"?: Database["public"]['Enums']["availability"],"bio"?: string,"city"?: string | null,"country"?: string | null,"created_at"?: string,"github_url"?: string | null,"headline"?: string,"languages"?: NonNullable<Json>,"linkedin_url"?: string | null,"setup_completed_at"?: string | null,"slug": string,"updated_at"?: string,"user_id": string,"visibility"?: Database["public"]['Enums']["profile_visibility"],"website_url"?: string | null
                   }
                   Update: {
-                    "availability"?: Database["public"]['Enums']["availability"],"bio"?: string,"city"?: string | null,"country"?: string | null,"created_at"?: string,"github_url"?: string | null,"headline"?: string,"languages"?: (string)[],"linkedin_url"?: string | null,"setup_completed_at"?: string | null,"slug"?: string,"updated_at"?: string,"user_id"?: string,"visibility"?: Database["public"]['Enums']["profile_visibility"],"website_url"?: string | null
+                    "availability"?: Database["public"]['Enums']["availability"],"bio"?: string,"city"?: string | null,"country"?: string | null,"created_at"?: string,"github_url"?: string | null,"headline"?: string,"languages"?: NonNullable<Json>,"linkedin_url"?: string | null,"setup_completed_at"?: string | null,"slug"?: string,"updated_at"?: string,"user_id"?: string,"visibility"?: Database["public"]['Enums']["profile_visibility"],"website_url"?: string | null
                   }
                   Relationships: [
                     {
@@ -1278,6 +1278,9 @@ isOneToOne: false
 { Args: { "p_job_id": string }; Returns: {
               "avatar_path": string,"full_name": string,"job_title": string,"user_id": string
             }[]
+                           },
+"languages_valid":
+{ Args: { "p_languages": Json }; Returns: boolean
                            },
 "like_needle":
 { Args: { "p_query": string }; Returns: string
