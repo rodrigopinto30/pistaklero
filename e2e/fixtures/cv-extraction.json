@@ -1,0 +1,32 @@
+{
+  "isCv": true,
+  "headline": "Desarrolladora Full Stack · React y Node.js",
+  "bio": "Desarrolladora con 6 años de experiencia en productos web. Me gusta el código prolijo y accesible.",
+  "country": "AR",
+  "city": "Rosario",
+  "githubUrl": "github.com/cvprueba",
+  "linkedinUrl": "https://www.linkedin.com/in/cvprueba",
+  "websiteUrl": null,
+  "languages": [
+    { "code": "es", "level": "native" },
+    { "code": "en", "level": "full_professional" },
+    { "code": "pt", "level": null }
+  ],
+  "skills": ["React", "TypeScript", "Cobol antiguo"],
+  "experiences": [
+    { "title": "Desarrolladora Full Stack", "company": "Nube Uno", "startDate": "2023-04", "endDate": null, "current": true, "description": "- Lideré la migración a Next.js\n- Bajé el tiempo de carga un 40%" },
+    { "title": "Desarrolladora Frontend", "company": "Tienda Dos", "startDate": "2021-02", "endDate": "2023-03", "current": false, "description": "- Armé el diseño de componentes" },
+    { "title": "Desarrolladora Junior", "company": "Agencia Tres", "startDate": "2020", "endDate": "2021-01", "current": false, "description": null },
+    { "title": "Pasante de sistemas", "company": "Municipio Cuatro", "startDate": "2019-03", "endDate": "2019-12", "current": false, "description": null }
+  ],
+  "education": [
+    { "degree": "Ingeniería en Sistemas", "institution": "UTN Rosario", "startDate": "2014-03", "endDate": "2019-12", "current": false },
+    { "degree": "Curso de accesibilidad web", "institution": "Escuela Cinco", "startDate": null, "endDate": null, "current": false }
+  ],
+  "certifications": [
+    { "name": "AWS Cloud Practitioner", "issuer": "Amazon Web Services", "issuedOn": "2022-06", "credentialUrl": null }
+  ],
+  "projects": [
+    { "title": "Lector de recetas", "description": "App que lee recetas en voz alta.", "url": "recetas.example.com", "repoUrl": null }
+  ]
+}

@@ -481,6 +481,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"cv_imports": {
+                  Row: {
+                    "created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"email_outbox": {
                   Row: {
                     "attempts": number,"created_at": string,"dedupe_key": string | null,"id": number,"last_error": string | null,"locale": Database["public"]['Enums']["app_locale"],"next_attempt_at": string,"payload": NonNullable<Json>,"sent_at": string | null,"status": Database["public"]['Enums']["email_status"],"template": string,"to_email": string,"to_user_id": string | null
@@ -1425,6 +1439,9 @@ isOneToOne: false
                            },
 "sync_import_source":
 { Args: { "p_jobs": Json,"p_skipped"?: number,"p_source_id": string }; Returns: Json
+                           },
+"take_cv_import_slot":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "talent_cards":
 { Args: { "p_availability"?: Database["public"]['Enums']["availability"],"p_country"?: string,"p_limit"?: number,"p_offset"?: number,"p_query"?: string,"p_skill"?: string }; Returns: {

@@ -304,7 +304,8 @@
       "removeItem": "Quitar",
       "salary": "Expectativa salarial (opcional)",
       "submit": "Finalizar registro",
-      "submitting": "Guardando…"
+      "submitting": "Guardando…",
+      "certificationHint": "Cursos y certificados que sumen a tu perfil."
     }
   },
   "PublicProfile": {
@@ -1187,7 +1188,7 @@
         },
         "providers": {
           "title": "Proveedores",
-          "body": "Los datos se alojan en Supabase y el sitio en Vercel. Los emails se envían con Resend. Si elegís entrar con Google, Google confirma tu identidad; no recibimos tu contraseña ni nada más de tu cuenta de Google. Para cargar ofertas de otros sitios usamos Claude (Anthropic) solo con el texto de esas ofertas, nunca con datos de candidatas o candidatos."
+          "body": "Los datos se alojan en Supabase y el sitio en Vercel. Los emails se envían con Resend. Si elegís entrar con Google, Google confirma tu identidad; no recibimos tu contraseña ni nada más de tu cuenta de Google. Para cargar ofertas de otros sitios usamos Claude (Anthropic) solo con el texto de esas ofertas, nunca con datos de candidatas o candidatos. Si usás «Completar con mi CV», el PDF se envía a Anthropic (Claude) solo para leerlo; no lo guardamos."
         },
         "rights": {
           "title": "Tus derechos",
@@ -1402,7 +1403,9 @@
     "accountRemoved": "Cuenta borrada, con todos sus datos.",
     "jobShown": "La oferta se ve de nuevo.",
     "jobDeleted": "Eliminamos la oferta y avisamos a quienes se postularon.",
-    "jobPaused": "Ocultamos la oferta y avisamos a quienes se postularon."
+    "jobPaused": "Ocultamos la oferta y avisamos a quienes se postularon.",
+    "cvAdded": "Agregamos lo de tu CV a tu perfil ✨",
+    "cvAddedPartly": "Agregamos lo de tu CV. Algunos datos no se pudieron cargar: revisalos a mano."
   },
   "Saved": {
     "metaTitle": "Guardados",
@@ -2022,5 +2025,51 @@
     "full": "Llegaste al máximo de {max} idiomas",
     "remove": "Quitar el idioma {n}",
     "hint": "Agregá todos los que hables, cada uno con su nivel."
+  },
+  "CvImport": {
+    "title": "Completá con tu CV",
+    "introSetup": "Subí tu CV en PDF y completamos los campos por vos: experiencias, formación, idiomas, habilidades y más. Después revisás todo antes de finalizar. Lo que ya escribiste en el formulario se reemplaza.",
+    "introProfile": "Subí tu CV en PDF y te mostramos lo que todavía no está en tu perfil, para que elijas qué agregar. No cambiamos nada de lo que ya cargaste.",
+    "file": "Tu CV en PDF (hasta 5 MB)",
+    "button": "Completar con mi CV",
+    "reading": "Leyendo tu CV… (puede tardar hasta un minuto)",
+    "privacy": "Para leerlo, tu CV se envía a Claude, el asistente de Anthropic. No lo guardamos. Más detalles en <link>Privacidad</link>.",
+    "filled": "¡Listo! Completamos el formulario con tu CV. Revisá cada dato antes de finalizar.",
+    "errors": {
+      "disabled": "Esta función no está disponible por ahora.",
+      "no_file": "Elegí el PDF de tu CV.",
+      "not_pdf": "El archivo tiene que ser un PDF.",
+      "too_large": "El PDF pesa más de 5 MB. Probá exportarlo de nuevo, sin imágenes pesadas.",
+      "limit": "Ya leímos 5 CV hoy. Probá de nuevo mañana.",
+      "refused": "No pudimos leer ese archivo. Probá con otro PDF.",
+      "not_a_cv": "Ese PDF no parece un CV. Probá con otro archivo.",
+      "failed": "No pudimos leer tu CV. Probá de nuevo en un rato.",
+      "nothing_new": "Tu perfil ya tiene todo lo que está en el CV. 🙌"
+    },
+    "review": {
+      "title": "Esto encontramos en tu CV",
+      "hint": "Destildá lo que no quieras agregar. Los datos que ya tenías no cambian.",
+      "basics": "Datos básicos",
+      "languages": "Idiomas",
+      "skills": "Habilidades",
+      "experience": "Experiencia",
+      "education": "Formación",
+      "certification": "Certificaciones",
+      "project": "Proyectos",
+      "fields": {
+        "headline": "Titular",
+        "bio": "Sobre mí",
+        "country": "País",
+        "city": "Ciudad",
+        "githubUrl": "GitHub",
+        "linkedinUrl": "LinkedIn",
+        "websiteUrl": "Sitio web"
+      },
+      "present": "actualidad",
+      "noStart": "Sin fecha de inicio en el CV: cargala a mano.",
+      "add": "Agregar al perfil",
+      "discard": "Descartar",
+      "error": "No pudimos agregarlo. Probá de nuevo."
+    }
   }
 }

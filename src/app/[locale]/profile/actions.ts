@@ -18,6 +18,7 @@ import {
 } from "@/lib/forms";
 import { refreshProjectPreview, removeProjectPreview } from "@/lib/projects/preview";
 import { createClient } from "@/lib/supabase/server";
+import { writeEntry } from "@/lib/profile/write-entry";
 import { storeAvatar } from "@/lib/account/avatar-store";
 import { processAvatar } from "@/lib/images";
 import { redirect } from "@/i18n/navigation";
@@ -190,41 +191,6 @@ export async function removeSkill(formData: FormData) {
 
 const blockSchema = z.enum(ENTRY_BLOCKS as [EntryBlock, ...EntryBlock[]]);
 
-type Supabase = Awaited<ReturnType<typeof createClient>>;
-
-/** Guarda (crea o edita) una fila del bloque. Cada tabla tiene sus columnas. */
-async function writeEntry(supabase: Supabase, userId: string, block: EntryBlock, id: string | null, values: Record<string, string>) {
-  switch (block) {
-    case "experience": {
-      const d = entrySchemas.experience.parse(values);
-      const row = { company_name: d.companyName, title: d.title, start_date: d.startDate, end_date: d.endDate ?? null, description: d.description };
-      return id
-        ? supabase.from("candidate_experiences").update(row).eq("id", id)
-        : supabase.from("candidate_experiences").insert({ ...row, candidate_id: userId });
-    }
-    case "education": {
-      const d = entrySchemas.education.parse(values);
-      const row = { institution: d.institution, degree: d.degree, start_date: d.startDate, end_date: d.endDate ?? null };
-      return id
-        ? supabase.from("candidate_education").update(row).eq("id", id)
-        : supabase.from("candidate_education").insert({ ...row, candidate_id: userId });
-    }
-    case "certification": {
-      const d = entrySchemas.certification.parse(values);
-      const row = { name: d.name, issuer: d.issuer, issued_on: d.issuedOn ?? null, credential_url: d.credentialUrl ?? null };
-      return id
-        ? supabase.from("candidate_certifications").update(row).eq("id", id)
-        : supabase.from("candidate_certifications").insert({ ...row, candidate_id: userId });
-    }
-    case "project": {
-      const d = entrySchemas.project.parse(values);
-      const row = { title: d.title, description: d.description, url: d.url ?? null, repo_url: d.repoUrl ?? null };
-      return id
-        ? supabase.from("candidate_projects").update(row).eq("id", id).select("id").single()
-        : supabase.from("candidate_projects").insert({ ...row, candidate_id: userId }).select("id").single();
-    }
-  }
-}
 
 const ENTRY_TABLES = {
   experience: "candidate_experiences",
@@ -327,14 +293,14 @@ export async function unblockCompany(formData: FormData) {
 // Alta en un paso: todo el perfil en un solo envío ("Finalizar registro")
 // ---------------------------------------------------------------------------
 
-type SetupBlock = "experience" | "education" | "project";
+type SetupBlock = "experience" | "education" | "certification" | "project";
 const hasFile = (value: FormDataEntryValue | null): value is File => value instanceof File && value.size > 0;
 
 /** Los grupos repetibles llegan como "experience.3.title": se juntan por bloque y por número. */
 function setupGroups(formData: FormData) {
   const groups = new Map<string, { block: SetupBlock; key: string; values: Record<string, string> }>();
   for (const [name, value] of formData.entries()) {
-    const match = /^(experience|education|project)\.(\d{1,4})\.(\w+)$/.exec(name);
+    const match = /^(experience|education|certification|project)\.(\d{1,4})\.(\w+)$/.exec(name);
     if (!match || typeof value !== "string") continue;
     const [, block, key, field] = match as unknown as [string, SetupBlock, string, string];
     const id = `${block}.${key}`;
