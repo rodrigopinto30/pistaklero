@@ -30,7 +30,6 @@ export default async function SettingsPage() {
   const tPerson = await getTranslations("Person");
   // La candidata edita su nombre en su perfil, junto al resto de su portfolio.
   const person = profile!.role === "candidate" ? null : await getCurrentPerson();
-  const reauthHref = `${getPathname({ locale, href: "/sign-in" })}?${new URLSearchParams({ reauth: "1", next: here })}`;
   const user = await getCurrentUser();
 
   return (
@@ -68,7 +67,7 @@ export default async function SettingsPage() {
       </SectionCard>
 
       <SectionCard id="delete" title={t("delete.title")} description={t("delete.hint")} className="border-destructive/40">
-        <DeleteAccountForm locale={locale} reauthHref={reauthHref} />
+        <DeleteAccountForm locale={locale} />
       </SectionCard>
     </div>
   );

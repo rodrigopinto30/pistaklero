@@ -4,7 +4,6 @@ import {
   expect,
   expectNoA11yViolations,
   onboardAsCandidate,
-  signIn,
   signOutFromMenu,
   test,
   uniqueEmail,
@@ -145,14 +144,4 @@ test("un link ya usado o inventado lleva al ingreso con un aviso", async ({ page
   await page.goto("/api/auth/confirm?token_hash=inventado&next=/es");
   await expect(page).toHaveURL(/\/es\/ingresar\?error=link_expired/);
   await expect(page.getByRole("alert").filter({ hasText: "venció o ya se usó" })).toBeVisible();
-});
-
-test("para borrar la cuenta, con sesión vieja se pide la contraseña de nuevo", async ({ page }) => {
-  await signIn(page, uniqueEmail("reauth"));
-  await page.goto("/es/ingresar?reauth=1&next=/es/ajustes");
-  await expect(page.getByRole("heading", { level: 1, name: "Confirmá que sos vos" })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Email" })).toHaveAttribute("readonly", "");
-  // Sin reauth=1, con sesión no se muestra el ingreso.
-  await page.goto("/es/ingresar");
-  await expect(page).not.toHaveURL(/ingresar/);
 });

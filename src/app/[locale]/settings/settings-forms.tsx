@@ -7,9 +7,8 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { idleState } from "@/lib/forms";
-import { Link } from "@/i18n/navigation";
 import { type DeleteState, deleteAccount, updateAccountPreferences } from "./actions";
-import { TypeToConfirmButton } from "@/components/account/type-to-confirm-button";
+import { PasswordConfirmButton } from "@/components/account/password-confirm-button";
 
 export function PreferencesForm({ emailLocale, emailNotifications }: { emailLocale: string; emailNotifications: boolean }) {
   const t = useTranslations("Settings.preferences");
@@ -42,34 +41,28 @@ export function PreferencesForm({ emailLocale, emailNotifications }: { emailLoca
   );
 }
 
-export function DeleteAccountForm({ locale, reauthHref }: { locale: string; reauthHref: string }) {
+export function DeleteAccountForm({ locale }: { locale: string }) {
   const t = useTranslations("Settings.delete");
   const [state, action] = useActionState<DeleteState, FormData>(deleteAccount, { status: "idle" });
+  const error =
+    state.status !== "error"
+      ? undefined
+      : state.code === "rate_limited"
+        ? t("errors.rate_limited", { minutes: state.minutes })
+        : t(`errors.${state.code}`);
 
   return (
     <form action={action} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="locale" value={locale} />
-      <TypeToConfirmButton
-        name="confirmWord"
-        word={t("word")}
+      <PasswordConfirmButton
         title={t("dialogTitle")}
         description={t("hint")}
         confirmLabel={t("confirmButton")}
+        error={error}
+        attempt={state.status === "error" ? state.attempt : undefined}
       >
         {t("button")}
-      </TypeToConfirmButton>
-      <p role="status" className="text-sm empty:hidden">
-        {state.status === "error" && state.code === "reauth" ? (
-          <span className="text-destructive">
-            {t("errors.reauth")}{" "}
-            <Link href={reauthHref as "/"} className="underline underline-offset-4">
-              {t("reauthLink")}
-            </Link>
-          </span>
-        ) : state.status === "error" ? (
-          <span className="text-destructive">{t(`errors.${state.code}`)}</span>
-        ) : null}
-      </p>
+      </PasswordConfirmButton>
     </form>
   );
 }

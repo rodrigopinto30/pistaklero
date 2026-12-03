@@ -44,8 +44,6 @@
     "forgot": "Forgot your password?",
     "submit": "Sign in",
     "submitting": "Signing in…",
-    "reauthTitle": "Confirm it's you",
-    "reauthSubtitle": "For your security, enter your password again.",
     "errors": {
       "invalid_email": "Enter a valid email, for example ana@company.com.",
       "rate_limited": "Too many attempts in a row. Wait {minutes, plural, one {# minute} other {# minutes}} and try again, or reset your password.",
@@ -1112,15 +1110,14 @@
     "delete": {
       "title": "Delete my account",
       "hint": "Your profile, your applications and all your data are deleted. This can't be undone.",
-      "confirm": "I understand everything is deleted and this can't be undone.",
       "button": "Delete my account forever",
-      "word": "DELETE",
       "dialogTitle": "Delete your account forever?",
       "confirmButton": "Delete my account",
-      "reauthLink": "Confirm my password",
       "errors": {
-        "reauth": "For security, confirm your password before deleting your account (valid for 10 minutes).",
-        "confirm": "Type DELETE to confirm.",
+        "missing_password": "Enter your password to confirm.",
+        "wrong_password": "That password isn't correct.",
+        "no_password": "Your account has no password (you sign in with Google or GitHub). Create one with “Forgot your password?” and come back.",
+        "rate_limited": "Too many attempts. Wait {minutes, plural, one {# minute} other {# minutes}} and try again.",
         "unknown": "We couldn't delete the account. Please try again."
       }
     }
@@ -1558,7 +1555,6 @@
   },
   "Confirm": {
     "cancel": "Cancel",
-    "typeToConfirm": "To confirm, type <strong>{word}</strong>",
     "delete": "Yes, delete",
     "remove": "Yes, remove",
     "withdraw": {
@@ -1620,7 +1616,9 @@
     "blockUser": {
       "title": "Block {name}?",
       "description": "They won't be able to message you or see this conversation. You can unblock them anytime."
-    }
+    },
+    "passwordToConfirm": "To confirm, enter your password",
+    "forgotPassword": "Forgot your password?"
   },
   "Industries": {
     "software": "Software & technology",

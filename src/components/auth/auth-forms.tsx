@@ -74,7 +74,7 @@ function useFocusInvalid(state: { status: string }) {
 
 // ─── Ingresar ────────────────────────────────────────────────────────────────
 
-export function SignInForm({ locale, next, fixedEmail }: { locale: string; next: string; fixedEmail?: string }) {
+export function SignInForm({ locale, next }: { locale: string; next: string }) {
   const t = useTranslations("Auth");
   const [state, action, pending] = useActionState<SignInState, FormData>(signInWithPassword, { status: "idle" });
   const formRef = useFocusInvalid(state);
@@ -104,8 +104,7 @@ export function SignInForm({ locale, next, fixedEmail }: { locale: string; next:
             autoComplete="username"
             inputMode="email"
             required
-            readOnly={Boolean(fixedEmail)}
-            defaultValue={fixedEmail ?? error?.email}
+            defaultValue={error?.email}
           />
         )}
       </AuthField>

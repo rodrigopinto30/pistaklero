@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { emailOf, expect, expectNoA11yViolations, onboardAsCandidate, onboardAsCompany, signIn, test, uniqueEmail, expectToast, openAccountMenu } from "./support/fixtures";
+import { admin, emailOf, expect, expectNoA11yViolations, onboardAsCandidate, onboardAsCompany, signIn, test, uniqueEmail, expectToast, openAccountMenu } from "./support/fixtures";
 
 test("las páginas legales están enlazadas desde el pie y existen en los dos idiomas", async ({ page }) => {
   await page.goto("/es");
@@ -50,26 +50,40 @@ test("ajustes: idioma de los emails y descarga de los datos", async ({ page }) =
   expect(data.profile.locale).toBe("en");
 });
 
-test("eliminar la cuenta borra todo", async ({ page }) => {
+test("eliminar la cuenta pide la contraseña y borra todo", async ({ page }) => {
   const email = uniqueEmail("borrar");
-  await signIn(page, email);
+  const userId = await signIn(page, email);
   await onboardAsCandidate(page, "Eli Borrada");
   await page.goto("/es/ajustes");
 
   const danger = page.getByRole("region", { name: "Eliminar mi cuenta" });
-  // Como en GitHub: hay que escribir ELIMINAR para habilitar el botón.
-  await danger.getByRole("button", { name: "Eliminar mi cuenta para siempre" }).click();
+  const openDialog = () => danger.getByRole("button", { name: "Eliminar mi cuenta para siempre" }).click();
   const dialog = page.getByRole("alertdialog", { name: "¿Eliminar tu cuenta para siempre?" });
+  const password = dialog.getByLabel("Para confirmar, escribí tu contraseña");
   const confirm = dialog.getByRole("button", { name: "Eliminar mi cuenta" });
+
+  // Sin escribir la contraseña, el botón no se habilita.
+  await openDialog();
+  await expect(password).toBeFocused();
   await expect(confirm).toBeDisabled();
   await expectNoA11yViolations(page);
-  await dialog.getByLabel(/Para confirmar, escribí/).fill("eliminar");
-  await expect(confirm).toBeDisabled();
   // Cancelar cierra sin hacer nada.
   await dialog.getByRole("button", { name: "Cancelar" }).click();
   await expect(dialog).toBeHidden();
-  await danger.getByRole("button", { name: "Eliminar mi cuenta para siempre" }).click();
-  await dialog.getByLabel(/Para confirmar, escribí/).fill("ELIMINAR");
+
+  // Si no es la correcta, el diálogo sigue abierto, avisa y deja reintentar. (Las cuentas sin
+  // contraseña, las de Google o GitHub, las cubre el test de la base.)
+  await openDialog();
+  const secret = "Clave-segura-2026";
+  const { error } = await admin.auth.admin.updateUserById(userId, { password: secret });
+  if (error) throw error;
+  await password.fill("Otra-clave-2026");
+  await confirm.click();
+  await expect(dialog.getByRole("alert")).toHaveText("La contraseña no es correcta.");
+  await expect(password).toHaveValue("");
+  await expect(password).toBeFocused();
+  await expectNoA11yViolations(page);
+  await password.fill(secret);
   await confirm.click();
   await page.waitForURL("/es");
   await expect(page.getByRole("link", { name: "Ingresar" })).toBeVisible();
