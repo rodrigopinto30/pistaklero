@@ -56,7 +56,7 @@ export default async function JobSummaryPage({ params }: PageProps<"/[locale]/da
           .join(" · ")}
       </p>
 
-      <StatusControls jobId={job.id} status={job.status} locale={locale} canDuplicate={job.source === "native"} />
+      <StatusControls jobId={job.id} title={job.title} status={job.status} locale={locale} canDuplicate={job.source === "native"} />
 
       <section aria-labelledby="numbers-title" className="flex flex-col gap-3">
         <h2 id="numbers-title" className="text-lg font-semibold">

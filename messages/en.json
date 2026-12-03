@@ -536,16 +536,17 @@
     "saveDraft": "Save draft",
     "publish": "Publish",
     "saveChanges": "Save changes",
-    "close": "Close job",
+    "close": "Pause job",
     "reopen": "Publish again",
     "deleteDraft": "Delete draft",
     "viewPublic": "View published job",
     "status": {
       "draft": "Draft",
       "published": "Published",
-      "closed": "Closed",
+      "closed": "Paused",
       "hidden": "Hidden by moderation",
-      "expired": "Expired"
+      "expired": "Expired",
+      "ended": "Search ended"
     },
     "seniorityOptions": {
       "trainee": "Trainee",
@@ -602,7 +603,8 @@
         "role": "{title} at {company}"
       },
       "global": "Global",
-      "salaryNegotiable": "approximate, negotiable"
+      "salaryNegotiable": "approximate, negotiable",
+      "ended": "The search has ended: this job no longer takes applications."
     },
     "viewApplicants": "View applicants",
     "templates": {
@@ -685,9 +687,22 @@
       },
       "delete": {
         "title": "Delete “{title}”?",
-        "description": "It disappears from the site for good. Applicants keep their application and get a notice. This can't be undone.",
+        "description": "It disappears from the site for good and the search ends: applications still open are closed and we let each person know. This can't be undone.",
         "confirm": "Yes, delete"
-      }
+      },
+      "endItem": "End search"
+    },
+    "endSearch": {
+      "button": "End search",
+      "item": "End search",
+      "title": "End the search for “{title}”?",
+      "description": "This is final: the job stops receiving applications and can't be published again (you can duplicate it). Applications still open move to “Search ended” and we let each person know. If you just want to stop it for a while, pause it.",
+      "reasonLegend": "How did it end?",
+      "reasons": {
+        "filled": "We filled the position",
+        "cancelled": "We cancelled the search"
+      },
+      "confirm": "End search"
     }
   },
   "Search": {
@@ -792,7 +807,8 @@
       "hired": "Hired",
       "rejected": "Not selected",
       "no_response": "No response",
-      "withdrawn": "Withdrawn"
+      "withdrawn": "Withdrawn",
+      "job_closed": "Search ended"
     },
     "external": {
       "title": "On other sites",
@@ -817,6 +833,10 @@
       "location": "The location or work mode doesn't match.",
       "salary": "Salary expectations don't match.",
       "filled": "The position has already been filled."
+    },
+    "endReasons": {
+      "filled": "The company filled the position.",
+      "cancelled": "The company cancelled the search."
     }
   },
   "Applicants": {
@@ -1427,7 +1447,8 @@
     "jobDeleted": "We deleted the job and let the applicants know.",
     "jobPaused": "We hid the job and let the applicants know.",
     "cvAdded": "We added your CV to your profile ✨",
-    "cvAddedPartly": "We added your CV. Some items couldn't be loaded: review them by hand."
+    "cvAddedPartly": "We added your CV. Some items couldn't be loaded: review them by hand.",
+    "jobEnded": "You ended the search. We let everyone still in the running know."
   },
   "Saved": {
     "metaTitle": "Saved",
@@ -1788,8 +1809,9 @@
       "active": "Active",
       "expired": "Expired",
       "draft": "Drafts",
-      "closed": "Closed",
-      "hidden": "Hidden by moderation"
+      "closed": "Paused",
+      "hidden": "Hidden by moderation",
+      "ended": "Ended"
     },
     "creator": "Posted by",
     "creatorAll": "Whole team",

@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const PAGE_SIZE = 20;
-const STATUSES = ["active", "expired", "draft", "closed", "hidden"] as const;
+const STATUSES = ["active", "expired", "draft", "closed", "ended", "hidden"] as const;
 const SORTS = ["recent", "applications"] as const;
 const MODES = Constants.public.Enums.work_mode;
 

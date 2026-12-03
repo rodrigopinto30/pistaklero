@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import type { ApplicationStatus } from "./status-badge";
 
 const MAIN = ["received", "viewed", "shortlisted", "interview", "hired"] as const;
-const TERMINAL: ApplicationStatus[] = ["rejected", "no_response", "withdrawn"];
+const TERMINAL: ApplicationStatus[] = ["rejected", "no_response", "withdrawn", "job_closed"];
 type Event = { to_status: ApplicationStatus; created_at: string };
 
 /** "En revisión" (de antes) cuenta como "Vista". */

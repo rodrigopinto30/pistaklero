@@ -3,6 +3,7 @@
 import { flash } from "@/lib/flash.server";
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { scheduleOutboxFlush } from "@/lib/email/outbox";
 import { getCurrentRecruiter } from "@/lib/auth/recruiter";
 import { dbErrorCode, errorState, type FormErrorCode, type FormState, formValues, successState, zodFieldErrors } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
@@ -200,6 +201,23 @@ export async function deleteDraft(formData: FormData) {
   redirect({ href: "/dashboard/jobs", locale });
 }
 
+/**
+ * Finalizar la búsqueda (definitivo): cubrimos el puesto o la cancelamos. La base cierra las
+ * postulaciones abiertas como "Búsqueda finalizada" y le avisa a cada persona (campana y email).
+ */
+export async function endJobSearch(formData: FormData) {
+  const member = await requireMember();
+  const jobId = z.uuid().safeParse(formData.get("jobId"));
+  const reason = z.enum(["filled", "cancelled"]).safeParse(formData.get("reason"));
+  if (!member || !jobId.success || !reason.success) return;
+  const { error } = await member.supabase.rpc("end_job_search", { p_job_id: jobId.data, p_reason: reason.data });
+  if (!error) {
+    scheduleOutboxFlush();
+    await flash("jobEnded");
+  }
+  refresh();
+}
+
 /** Ocultar (pausar) o volver a mostrar una oferta desde el menú ⋮ de su tarjeta. Ocultarla avisa a los postulantes. */
 export async function setJobVisibilityFromCard(formData: FormData) {
   const member = await requireMember();
@@ -221,6 +239,9 @@ export async function deleteJobFromCard(formData: FormData) {
   const jobId = z.uuid().safeParse(formData.get("jobId"));
   if (!member || !jobId.success) return;
   const { error } = await member.supabase.rpc("delete_my_job", { p_job_id: jobId.data });
-  if (!error) await flash("jobDeleted");
+  if (!error) {
+    scheduleOutboxFlush();
+    await flash("jobDeleted");
+  }
   refresh();
 }
