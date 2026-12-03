@@ -1912,5 +1912,12 @@
       "title": "¿Borrar la cuenta de {name}?",
       "description": "Se borran para siempre su perfil, sus postulaciones, sus publicaciones y sus mensajes. Si solo querés frenarla, suspendela."
     }
+  },
+  "Images": {
+    "photoOf": "Foto de perfil de {name}",
+    "logoOf": "Logo de {name}",
+    "coverOf": "Portada de {name}",
+    "previewOf": "Vista previa de {title}",
+    "providerPhoto": "Tu foto de {provider}"
   }
 }

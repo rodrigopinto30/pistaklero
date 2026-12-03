@@ -34,7 +34,7 @@ export async function PostCard({ post, locale, signedIn }: { post: PostCardData;
   return (
     <article aria-labelledby={`post-${post.id}`} className="relative flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-soft transition-shadow hover:shadow-soft-lg">
       <div className="flex items-center gap-2.5">
-        <Avatar path={post.author_avatar} name={post.author_name} size="sm" />
+        <Avatar path={post.author_avatar} name={post.author_name} size="sm" inCard />
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-medium">{post.author_name}</span>
           <span className="truncate text-xs text-muted-foreground">
@@ -44,7 +44,7 @@ export async function PostCard({ post, locale, signedIn }: { post: PostCardData;
       </div>
       <h3 id={`post-${post.id}`} lang={post.language} className="text-lg leading-snug font-bold">
         {/* El enlace cubre toda la tarjeta con ::after, pero su nombre accesible es solo el título. */}
-        <Link href={href} className="after:absolute after:inset-0 after:rounded-2xl">
+        <Link href={href} data-card-link className="after:absolute after:inset-0 after:rounded-2xl">
           <InlineMarkdown>{post.title}</InlineMarkdown>
         </Link>
       </h3>

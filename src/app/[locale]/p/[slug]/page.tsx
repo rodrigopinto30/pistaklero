@@ -1,4 +1,5 @@
 import { ExternalLink, MapPin } from "lucide-react";
+import { ImageTooltip } from "@/components/image-tooltip";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -81,6 +82,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
 
   const locale = await getLocale();
   const t = await getTranslations("PublicProfile");
+  const tImages = await getTranslations("Images");
   const tp = await getTranslations("Profile");
   const supabase = await createClient();
   const id = candidate.user_id;
@@ -196,15 +198,10 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
               <li key={p.id} className="flex flex-col gap-2 overflow-hidden rounded-xl bg-muted/60 p-4">
                 {p.preview_path && (
                   // Decorativa: el título y el enlace dicen de qué se trata. WebP 1200×630 ya optimizado.
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={projectPreviewUrl(p.preview_path)!}
-                    alt=""
-                    width={1200}
-                    height={630}
-                    loading="lazy"
-                    className="-mx-4 -mt-4 mb-1 aspect-[1200/630] w-[calc(100%+2rem)] max-w-none object-cover"
-                  />
+                  <ImageTooltip label={tImages("previewOf", { title: p.title })} className="-mx-4 -mt-4 mb-1 flex w-[calc(100%+2rem)] max-w-none">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={projectPreviewUrl(p.preview_path)!} alt="" width={1200} height={630} loading="lazy" className="aspect-[1200/630] w-full object-cover" />
+                  </ImageTooltip>
                 )}
                 <h3 className="font-medium">{p.title}</h3>
                 {p.description && <div className="text-sm text-muted-foreground"><Markdown>{p.description}</Markdown></div>}

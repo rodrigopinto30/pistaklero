@@ -11,6 +11,7 @@ import { splitFullName } from "@/lib/validation/person";
 import type { SignUpRole } from "@/lib/auth/sign-up";
 import type { ProviderPhoto } from "@/lib/auth/provider-photo";
 import { Link } from "@/i18n/navigation";
+import { ImageTooltip } from "@/components/image-tooltip";
 import { completeOnboarding, type OnboardingState } from "./actions";
 
 const initialState: OnboardingState = { status: "idle" };
@@ -34,6 +35,7 @@ export function WelcomeForm({
   next?: string;
 }) {
   const t = useTranslations("Welcome");
+  const tImages = useTranslations("Images");
   const [state, formAction, pending] = useActionState(completeOnboarding, initialState);
   const formRef = useRef<HTMLFormElement>(null);
   const submitted = useRef(false);
@@ -175,15 +177,10 @@ export function WelcomeForm({
         {providerPhoto && (
           <div className="flex items-center gap-4 rounded-xl bg-card p-4 shadow-soft">
             {/* Decorativa: la casilla ya dice de qué foto se trata. */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- imagen externa y chica, solo para elegir */}
-            <img
-              src={providerPhoto.url}
-              alt=""
-              width={56}
-              height={56}
-              referrerPolicy="no-referrer"
-              className="size-14 shrink-0 rounded-full object-cover"
-            />
+            <ImageTooltip label={tImages("providerPhoto", { provider: providerPhoto.provider })}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- imagen externa y chica, solo para elegir */}
+              <img src={providerPhoto.url} alt="" width={56} height={56} referrerPolicy="no-referrer" className="size-14 shrink-0 rounded-full object-cover" />
+            </ImageTooltip>
             <div className="flex flex-1 flex-col gap-1">
               <label className="flex cursor-pointer items-center gap-2 font-medium">
                 <input

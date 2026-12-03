@@ -1912,5 +1912,12 @@
       "title": "Delete {name}'s account?",
       "description": "Their profile, applications, posts and messages are deleted forever. If you only want to stop them, suspend the account."
     }
+  },
+  "Images": {
+    "photoOf": "{name}'s profile photo",
+    "logoOf": "{name} logo",
+    "coverOf": "{name} cover image",
+    "previewOf": "Preview of {title}",
+    "providerPhoto": "Your {provider} photo"
   }
 }

@@ -1,4 +1,5 @@
 import { Building2, ExternalLink, Laptop, MapPin, Signal } from "lucide-react";
+import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { getTranslations } from "next-intl/server";
 import { countryName } from "@/lib/geo";
@@ -74,6 +75,7 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
 
 export async function JobCard({ job, locale, index, viewer }: { job: JobCardData; locale: string; index?: number; viewer?: JobViewer }) {
   const t = await getTranslations("Jobs");
+  const tImages = await getTranslations("Images");
   const salary = formatSalaryRange(job, locale);
   const logo = companyLogoUrl(job.company_logo_path);
   const skills = (job.skills as { es: string; en: string }[]).map((s) => (locale === "en" ? s.en : s.es));
@@ -83,8 +85,10 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
     <article id={index ? `resultado-${index}` : undefined} aria-labelledby={`job-${job.id}`} className="relative flex h-full flex-col gap-3 rounded-2xl bg-card shadow-soft p-5 transition-shadow hover:shadow-soft-lg">
       <div className="flex items-center gap-3">
         {logo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- WebP de 256 px ya optimizado, desde nuestro Storage.
-          <img src={logo} alt="" width={40} height={40} className="size-10 rounded-lg bg-muted object-contain" />
+          <ImageTooltip label={tImages("logoOf", { name: job.company_name })} inCard>
+            {/* eslint-disable-next-line @next/next/no-img-element -- WebP de 256 px ya optimizado, desde nuestro Storage. */}
+            <img src={logo} alt="" width={40} height={40} className="size-10 rounded-lg bg-muted object-contain" />
+          </ImageTooltip>
         ) : (
           <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-lg bg-muted">
             <Building2 className="size-5 text-muted-foreground" />
@@ -106,7 +110,7 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
       </div>
       <h3 id={`job-${job.id}`} lang={job.language} className="text-lg leading-snug font-semibold">
         {/* El enlace cubre toda la tarjeta con ::after, pero su nombre accesible es solo el puesto. */}
-        <Link href={{ pathname: "/jobs/[slug]", params: { slug: job.slug } }} className="after:absolute after:inset-0 after:rounded-2xl">
+        <Link href={{ pathname: "/jobs/[slug]", params: { slug: job.slug } }} data-card-link className="after:absolute after:inset-0 after:rounded-2xl">
           {job.title}
         </Link>
       </h3>
