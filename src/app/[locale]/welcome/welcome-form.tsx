@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +36,7 @@ export function WelcomeForm({
   const t = useTranslations("Welcome");
   const [state, formAction, pending] = useActionState(completeOnboarding, initialState);
   const formRef = useRef<HTMLFormElement>(null);
+  const submitted = useRef(false);
 
   const errors = state.status === "error" ? state.fieldErrors : {};
   const values = state.status === "error" ? state.values : {};
@@ -43,6 +44,16 @@ export function WelcomeForm({
   const formError = state.status === "error" ? state.formError : undefined;
   // Con Google o GitHub ya tenemos el nombre: se precarga, separado en nombre y apellido.
   const suggested = splitFullName(defaultName);
+
+  // Al terminar, el perfil (o el panel) se abre arriba. Next.js solo sube si la página nueva no
+  // queda a la vista, y después de un formulario largo a veces la dejaba en el pie. El cleanup de
+  // un layout effect corre al desmontar, antes de que se pinte la página nueva.
+  useLayoutEffect(
+    () => () => {
+      if (submitted.current) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    },
+    []
+  );
 
   // Después de un error, el foco va al primer campo con problemas (WCAG 3.3.1).
   useEffect(() => {
@@ -70,7 +81,7 @@ export function WelcomeForm({
     ) : null;
 
   return (
-    <form ref={formRef} action={formAction} noValidate className="group flex flex-col gap-6">
+    <form ref={formRef} action={formAction} onSubmit={() => (submitted.current = true)} noValidate className="group flex flex-col gap-6">
       <input type="hidden" name="locale" value={locale} />
       {next && <input type="hidden" name="next" value={next} />}
 
