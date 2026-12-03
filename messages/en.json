@@ -325,7 +325,8 @@
       "title": "You've reached today's profile limit",
       "body": "To protect people looking for work, each recruiter can view up to 200 profiles per day. Profiles of people who applied to your jobs are always visible. It resets tomorrow."
     },
-    "posts": "Posts"
+    "posts": "Posts",
+    "website": "Website"
   },
   "Company": {
     "metaTitle": "Company page",
@@ -2032,7 +2033,7 @@
     "introProfile": "Upload your CV as a PDF and we'll show you what's not in your profile yet, so you can choose what to add. Nothing you already have changes.",
     "file": "Your CV as a PDF (up to 5 MB and 10 pages)",
     "button": "Fill in with my CV",
-    "reading": "Reading your CV… (it can take up to a minute)",
+    "reading": "Analyzing your CV…",
     "privacy": "We only use your CV to fill in the fields, and we don't store it. More in <link>Privacy</link>.",
     "filled": "Done! We filled in the form with your CV. Review every field before finishing.",
     "errors": {
