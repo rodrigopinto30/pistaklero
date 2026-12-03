@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { JobCard } from "@/components/jobs/job-card";
@@ -8,6 +9,13 @@ import { createClient } from "@/lib/supabase/server";
 import { nextPageQuery, PAGE_SIZE, parseSearchParams, toSearchArgs } from "@/lib/validation/search";
 import { Link } from "@/i18n/navigation";
 import { Emoji } from "@/components/emoji";
+
+// La portada es la sección Empleos: "Pistaklero - Empleos". El template del layout no se aplica a la
+// página de su mismo segmento, así que el título va completo.
+export async function generateMetadata(): Promise<Metadata> {
+  const site = (await getTranslations("Metadata"))("title");
+  return { title: { absolute: `${site} - ${(await getTranslations("Header"))("tabs.jobs")}` } };
+}
 
 export default async function Home({ searchParams }: PageProps<"/[locale]">) {
   // Los resultados (y "hace 2 días") dependen del momento del pedido.

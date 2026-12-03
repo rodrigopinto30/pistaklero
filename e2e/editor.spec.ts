@@ -108,7 +108,7 @@ test("el título de una publicación admite negrita, color y emojis, y se busca 
   const heading = page.getByRole("heading", { level: 1 });
   await expect(heading.locator("strong", { hasText: "primer" })).toBeVisible();
   await expect(heading.locator('span[data-color="green"]', { hasText: "trabajo" })).toBeVisible();
-  await expect(page).toHaveTitle(new RegExp(`^Mi primer trabajo ${run}`));
+  await expect(page).toHaveTitle(new RegExp(`^Pistaklero - Mi primer trabajo ${run}`));
   await expectNoA11yViolations(page);
 
   // La búsqueda lo encuentra sin mirar el formato; la tarjeta también lo muestra con formato.

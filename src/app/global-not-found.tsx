@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const locale = await resolveLocale();
   const t = await getTranslations({ locale, namespace: "NotFound" });
   const tMeta = await getTranslations({ locale, namespace: "Metadata" });
-  return { title: `${t("title")} · ${tMeta("title")}` };
+  return { title: `${tMeta("title")} - ${t("title")}` };
 }
 
 export default async function GlobalNotFound() {
