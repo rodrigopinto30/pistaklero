@@ -14,6 +14,19 @@ export async function recordExternalApplication(jobId: string): Promise<{ ok: bo
   return { ok: !error };
 }
 
+const EXTERNAL_STAGES = ["applied", "contacted", "interview", "offer", "hired", "rejected", "no_response"] as const;
+
+/** La persona actualiza cómo va su postulación en otro sitio (es su registro: puede corregirlo). */
+export async function setExternalStage(formData: FormData) {
+  const id = z.uuid().safeParse(formData.get("jobId"));
+  const stage = z.enum(EXTERNAL_STAGES).safeParse(formData.get("stage"));
+  if (!id.success || !stage.success) return;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_external_stage", { p_job_id: id.data, p_stage: stage.data });
+  if (!error) await flash("externalUpdated");
+  refresh();
+}
+
 /** Quitar de la lista una postulación hecha en otro sitio (no la retira de ese sitio). */
 export async function removeExternalApplication(formData: FormData) {
   const id = z.uuid().safeParse(formData.get("jobId"));

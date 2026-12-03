@@ -1,6 +1,7 @@
-import { expect, expectToast, onboardAsCompany, publishJobFor, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
+import { admin, expect, expectNoA11yViolations, expectToast, onboardAsCompany, publishJobFor, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
 
 test("una oferta propia puede recibir las postulaciones en otro sitio y la candidata lleva el registro", async ({ page, browser }) => {
+  test.slow();
   const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const companyName = `Portal ${run}`;
   const domain = `portal-${run}.com`;
@@ -24,7 +25,7 @@ test("una oferta propia puede recibir las postulaciones en otro sitio y la candi
 
   // La candidata ve "Postularme" (afuera) en vez de la postulación rápida.
   const candidate = await (await browser.newContext()).newPage();
-  await signInAsReadyCandidate(candidate, "Eli Externa");
+  const candidateId = await signInAsReadyCandidate(candidate, "Eli Externa");
   await candidate.goto(`/es?q=${encodeURIComponent(title)}`);
   const card = candidate.getByRole("article").filter({ hasText: title });
   await expect(card.getByRole("link", { name: `Postularme a ${title} en el sitio de la empresa (se abre en una pestaña nueva)` })).toBeVisible();
@@ -53,4 +54,25 @@ test("una oferta propia puede recibir las postulaciones en otro sitio y la candi
   const elsewhere = candidate.getByRole("region", { name: "En otros sitios" });
   await expect(elsewhere.getByRole("link", { name: title })).toBeVisible();
   await expect(elsewhere).toContainText(companyName);
+
+  // Lleva su propio seguimiento: marca la etapa y la ve en la línea de tiempo.
+  const item = elsewhere.getByRole("listitem").filter({ hasText: title }).first();
+  await expect(item.getByText("Me postulé", { exact: true }).first()).toBeVisible();
+  await item.getByLabel(/¿Cómo va\?/).selectOption("interview");
+  await item.getByRole("button", { name: "Actualizar" }).click();
+  await expectToast(candidate, "Actualizamos tu postulación.");
+  const steps = item.getByRole("list", { name: "Recorrido de la postulación" }).getByRole("listitem");
+  await expect(steps).toHaveText([/^Me postulé/, /^Me contactaron.*salteada/i, /^Entrevista/, /^Me hicieron una oferta/, /^¡Quedé!/]);
+  await expect(item.locator('[aria-current="step"]')).toContainText("Entrevista");
+  await expectNoA11yViolations(candidate);
+
+  // Pasado un mes sin novedades en "Me postulé", le sugerimos marcarla "Sin respuesta" con un clic.
+  const old = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
+  await admin.from("external_applications").update({ stage: "applied", stage_changed_at: old }).eq("candidate_id", candidateId).eq("job_id", job.id);
+  await candidate.reload();
+  await expect(item.getByText(/Pasó más de un mes sin novedades/)).toBeVisible();
+  await item.getByRole("button", { name: /^Marcar sin respuesta\s*:/ }).click();
+  await expectToast(candidate, "Actualizamos tu postulación.");
+  await expect(item.getByText("Sin respuesta", { exact: true }).first()).toBeVisible();
+  await expect(item.getByText(/Pasó más de un mes sin novedades/)).toHaveCount(0);
 });

@@ -812,12 +812,25 @@
     },
     "external": {
       "title": "On other sites",
-      "hint": "The ones you told us you made on each company's site. Check their status there.",
+      "hint": "The ones you made on each company's site. They don't tell us how it's going: mark it yourself and keep track here (it's private, the company doesn't see it).",
       "appliedOn": "applied on {date}",
       "remove": "Remove from list",
       "removeFrom": "Remove from list: {job}",
       "removeTitle": "Remove “{job}” from your list?",
-      "removeHint": "It's only removed here: your application on the company's site stays the same."
+      "removeHint": "It's only removed here: your application on the company's site stays the same.",
+      "stages": {
+        "applied": "Applied",
+        "contacted": "They contacted me",
+        "interview": "Interview",
+        "offer": "Got an offer",
+        "hired": "I got it!",
+        "rejected": "Not selected",
+        "no_response": "No response"
+      },
+      "howIsItGoing": "How is it going?",
+      "update": "Update",
+      "staleHint": "It's been over a month with no news. Mark it as “No response”? That way you know which searches are still alive.",
+      "markNoResponse": "Mark as no response"
     },
     "timeline": {
       "label": "Application journey",
@@ -1448,7 +1461,8 @@
     "jobPaused": "We hid the job and let the applicants know.",
     "cvAdded": "We added your CV to your profile ✨",
     "cvAddedPartly": "We added your CV. Some items couldn't be loaded: review them by hand.",
-    "jobEnded": "You ended the search. We let everyone still in the running know."
+    "jobEnded": "You ended the search. We let everyone still in the running know.",
+    "externalUpdated": "We updated your application."
   },
   "Saved": {
     "metaTitle": "Saved",
@@ -1735,7 +1749,9 @@
       "member_joined": "{email} joined the team.",
       "role_changed": "You're now {role} of the {company} team.",
       "job_paused": "{company} paused the job “{job}”. Your application is still saved.",
-      "job_removed": "{company} deleted the job “{job}”. Your application stays in your history."
+      "job_removed": "{company} deleted the job “{job}”. Your application stays in your history.",
+      "external_followup": "Any news about “{job}”? Tell us how it's going in My applications.",
+      "external_stale": "A month with no news about “{job}”. Mark it as “No response”?"
     }
   },
   "Editor": {
