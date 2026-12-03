@@ -23,6 +23,8 @@ type Props = {
   placeholder?: React.ReactNode;
   /** Para quitar la imagen ya guardada (con confirmación). Sin esto, "Quitar" solo descarta la elegida. */
   removeSaved?: { action: (formData: FormData) => void | Promise<void>; title: string; description: string };
+  /** Cómo va a quedar la imagen elegida en el sitio (por ejemplo, la foto de perfil en publicaciones y en el menú). */
+  contextPreview?: (url: string) => React.ReactNode;
 };
 
 /**
@@ -30,7 +32,7 @@ type Props = {
  * "Quitar" la descarta (o, si ya estaba guardada, la borra después de confirmar).
  * El input de archivo es real (funciona sin JavaScript y con teclado); el rótulo hace de botón.
  */
-export function ImagePicker({ name, label, hint, currentUrl, shape, maxBytes, error, placeholder, removeSaved }: Props) {
+export function ImagePicker({ name, label, hint, currentUrl, shape, maxBytes, error, placeholder, removeSaved, contextPreview }: Props) {
   const t = useTranslations("ImagePicker");
   const tConfirm = useTranslations("Confirm");
   const id = useId();
@@ -139,6 +141,7 @@ export function ImagePicker({ name, label, hint, currentUrl, shape, maxBytes, er
           )}
         </div>
       </div>
+      {preview && contextPreview?.(preview)}
       {hint && (
         <p id={`${id}-hint`} className="text-sm text-muted-foreground">
           {hint}

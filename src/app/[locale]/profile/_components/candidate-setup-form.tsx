@@ -4,6 +4,7 @@ import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, startTransition, useActionState, useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { AvatarPreview } from "@/components/account/avatar-preview";
 import { Emoji } from "@/components/emoji";
 import { FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
 import { ImagePicker } from "@/components/forms/image-picker";
@@ -78,6 +79,7 @@ export function CandidateSetupForm({
           maxBytes={COVER_MAX_BYTES}
           placeholder={<Avatar path={null} name={name} size="xl" />}
           error={errors.avatar ? tSetup("imageError") : null}
+          contextPreview={(url) => <AvatarPreview url={url} name={name} />}
         />
       </SectionCard>
 

@@ -10,7 +10,13 @@ test("el alta de la candidata es un solo formulario con 'Finalizar registro'", a
   await expectNoA11yViolations(page);
 
   // Foto, datos, habilidades.
-  await page.getByRole("region", { name: "Tu foto" }).getByLabel(/^Foto de perfil/).setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG });
+  const photo = page.getByRole("region", { name: "Tu foto" });
+  await photo.getByLabel(/^Foto de perfil/).setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG });
+  // Antes de guardar se ve cómo va a quedar: en el perfil, en publicaciones y en el menú.
+  const preview = photo.getByRole("figure", { name: "Así se va a ver" });
+  await expect(preview.getByText("En publicaciones y mensajes")).toBeVisible();
+  await expect(preview.getByText("Cata Completa")).toBeVisible();
+  await expectNoA11yViolations(page);
   await page.getByRole("region", { name: "Datos básicos" }).getByLabel(/Titular/).fill("Frontend Trainee");
   const skills = page.getByRole("region", { name: "Habilidades" });
   await skills.getByLabel("Habilidad").selectOption({ label: "React" });

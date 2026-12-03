@@ -1209,7 +1209,12 @@
       "file": "Profile photo",
       "hint": "JPG, PNG or WebP up to 4 MB. We crop it into a circle.",
       "upload": "Save photo",
-      "remove": "Remove photo"
+      "remove": "Remove photo",
+      "previewTitle": "How it will look",
+      "previewPosts": "In posts and messages",
+      "previewMenu": "In your account menu",
+      "previewName": "Your name",
+      "previewNow": "now"
     }
   },
   "SignUp": {
