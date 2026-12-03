@@ -38,21 +38,24 @@ export async function SiteHeader() {
   const unreadMessages = profile ? ((await (await createClient()).rpc("check_messages")).data ?? 0) : 0;
 
   // Accesos de la cuenta (menú) según el rol. La búsqueda rápida (Ctrl+K) suma las secciones.
+  // El admin tiene todo lo de una empresa (la oficial, Pistaklero) además del panel de moderación.
+  const actsAsCompany = profile?.role === "recruiter" || profile?.role === "admin";
   const entries: MenuEntry[] = [];
   if (profile?.role === "candidate") {
     entries.push(
       { href: "/profile", label: t("myProfile"), icon: "profile" },
       { href: "/my-applications", label: t("myApplications"), icon: "applications" }
     );
-  } else if (profile?.role === "recruiter") {
+  } else if (actsAsCompany) {
+    if (profile?.role === "admin") {
+      entries.push({ href: "/admin", label: t("admin"), icon: "admin" }, { href: "/admin/import", label: tPalette("import"), icon: "import" });
+    }
     entries.push(
       { href: "/dashboard", label: t("dashboard"), icon: "dashboard" },
       { href: "/dashboard/jobs", label: t("myJobs"), icon: "jobs" },
       { href: "/dashboard/company", label: t("myCompany"), icon: "company" },
       { href: "/dashboard/team", label: tPalette("team"), icon: "team" }
     );
-  } else if (profile?.role === "admin") {
-    entries.push({ href: "/admin", label: t("admin"), icon: "admin" }, { href: "/admin/import", label: tPalette("import"), icon: "import" });
   }
   if (profile) {
     entries.push(
@@ -67,7 +70,7 @@ export async function SiteHeader() {
     { href: "/companies", label: t("companies") },
     { href: "/posts", label: t("posts") },
     ...entries.map(({ href, label }) => ({ href, label })),
-    ...(profile?.role === "recruiter" ? [{ href: "/dashboard/jobs/new" as const, label: tPalette("newJob") }, { href: "/talent" as const, label: t("talent") }] : []),
+    ...(actsAsCompany ? [{ href: "/dashboard/jobs/new" as const, label: tPalette("newJob") }, { href: "/talent" as const, label: t("talent") }] : []),
   ];
   if (!user) paletteLinks.push({ href: "/sign-in", label: tAuth("signIn") }, { href: "/sign-up", label: tAuth("createAccount") });
 
@@ -89,14 +92,14 @@ export async function SiteHeader() {
               Pista<span className="text-primary">klero</span>
             </span>
           </Link>
-          <SectionTabs className="hidden lg:block" showTalent={profile?.role === "recruiter"} />
+          <SectionTabs className="hidden lg:block" showTalent={actsAsCompany} />
           <div className="ml-auto flex items-center gap-2 justify-self-end">
             {user && !profile && (
               <Link href="/welcome" className={buttonVariants({ className: "rounded-full" })}>
                 {tAuth("completeSignUp")}
               </Link>
             )}
-            {profile?.role === "recruiter" && (
+            {actsAsCompany && (
               // El atajo de las empresas, siempre a la vista (como "Hazte anfitrión" en Airbnb).
               // Entre 1024 y 1279 px las pestañas ocupan el centro: ahí (y en el celular) queda solo el "+".
               <Tip label={t("newJob")}>
@@ -131,7 +134,7 @@ export async function SiteHeader() {
         </div>
         {/* Sin Suspense a propósito: el buscador tiene que llegar en el HTML inicial (funciona sin JavaScript). */}
         <SearchBar countries={countryOptions(locale)} />
-        <SectionTabs className="-mx-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:hidden" showTalent={profile?.role === "recruiter"} />
+        <SectionTabs className="-mx-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:hidden" showTalent={actsAsCompany} />
       </div>
       <CommandPalette links={paletteLinks} />
     </header>

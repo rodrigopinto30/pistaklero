@@ -110,7 +110,8 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
       <BackLink fallback="/companies" />
-      {(await isActiveAdmin()) && <CompanyModeration company={company} />}
+      {/* La empresa oficial (la del equipo de admins) no se suspende. */}
+      {!company.is_official && (await isActiveAdmin()) && <CompanyModeration company={company} />}
       {/* Portada, logo y datos principales */}
       <header className="overflow-hidden rounded-3xl bg-card shadow-soft">
         <CompanyCover name={company.name} coverPath={company.cover_path} logoPath={company.logo_path} className="aspect-[3/1] max-h-72 w-full" tooltip={tImages("coverOf", { name: company.name })} />

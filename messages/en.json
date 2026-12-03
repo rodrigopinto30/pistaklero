@@ -471,6 +471,7 @@
     "revoke": "Revoke",
     "revokeOf": "Revoke the invitation for {email}",
     "onlyOwners": "Only owners can invite or remove members.",
+    "officialTeam": "The Pistaklero team is the admins. To add someone, make them an admin from the <link>Admin panel</link>.",
     "jobTitle": "Your role at the company",
     "jobTitleHint": "Shown on the jobs you post. For example: Talent Acquisition, CTO.",
     "jobTitleSection": "Your role",

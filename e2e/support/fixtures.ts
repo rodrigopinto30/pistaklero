@@ -94,11 +94,12 @@ export async function publishJobFor(companyName: string, title: string, { create
   return job!;
 }
 
-/** Cuenta de admin nueva (el rol se asigna directo en la base, como hace pnpm admin:grant). */
+/** Cuenta de admin nueva, nombrada como lo hace pnpm admin:grant (entra al equipo de la empresa oficial). */
 export async function signInAsAdmin(page: Page) {
   const email = uniqueEmail("admin");
   const userId = await signIn(page, email);
-  await admin.from("profiles").insert({ id: userId, role: "admin" });
+  const { error } = await admin.rpc("make_admin", { p_email: email });
+  if (error) throw error;
   return { userId, email };
 }
 
