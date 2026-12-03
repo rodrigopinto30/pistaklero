@@ -28,7 +28,7 @@ export async function PostCard({ post, locale, signedIn }: { post: PostCardData;
   const tTags = await getTranslations("Posts.tags");
   // Sin sesión, "me gusta" y "guardar" quedan pendientes y se vuelve al listado (con JavaScript, a la página exacta).
   const guestReturnTo = signedIn ? undefined : getPathname({ locale: locale as AppLocale, href: "/posts" });
-  // Cada tarjeta muestra entre ~30 y ~120 palabras (fijo por publicación): la grilla queda intercalada.
+  // Cada tarjeta muestra entre 30 y 120 palabras (fijo por publicación, cortando en una frase si se puede).
   const excerpt = cardExcerpt(post.excerpt, post.id);
 
   return (
@@ -50,7 +50,7 @@ export async function PostCard({ post, locale, signedIn }: { post: PostCardData;
       </h3>
       <p lang={post.language} className="text-sm leading-relaxed text-muted-foreground">
         {excerpt.text}
-        {excerpt.truncated && "…"}
+        {excerpt.ellipsis && "…"}
       </p>
       <PostTags tags={post.tags ?? []} label={tTags("label")} />
       <PostActions postId={post.id} title={plainInline(post.title)} liked={post.liked} saved={post.saved} likes={post.likes_count} guestReturnTo={guestReturnTo} />

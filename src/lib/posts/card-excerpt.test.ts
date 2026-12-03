@@ -14,7 +14,13 @@ describe("cardWordCount", () => {
       expect(count).toBeGreaterThanOrEqual(30);
       expect(count).toBeLessThanOrEqual(120);
     }
-    expect(counts.size).toBeGreaterThanOrEqual(5);
+    // No 7 largos fijos: casi cualquier valor del rango, sin un patrón a la vista.
+    expect(counts.size).toBeGreaterThanOrEqual(60);
+  });
+
+  it("ids creados seguidos no dan largos parecidos", () => {
+    const jumps = ids.slice(1).map((id, i) => Math.abs(cardWordCount(id) - cardWordCount(ids[i])));
+    expect(jumps.filter((jump) => jump >= 10).length).toBeGreaterThan(ids.length * 0.6);
   });
 });
 
@@ -27,8 +33,23 @@ describe("cardExcerpt", () => {
     expect(truncated).toBe(true);
   });
 
+  it("si una frase termina cerca del límite, corta ahí y sin «…»", () => {
+    const limit = cardWordCount(ids[0]);
+    const words = Array.from({ length: 200 }, (_, i) => (i === limit - 3 ? "fin." : `palabra${i}`));
+    const result = cardExcerpt(words.join(" "), ids[0]);
+    expect(result.text.endsWith("fin.")).toBe(true);
+    expect(result).toMatchObject({ truncated: true, ellipsis: false });
+  });
+
+  it("si la frase terminaría muy temprano, corta en el límite con «…»", () => {
+    const words = Array.from({ length: 200 }, (_, i) => (i === 2 ? "fin." : `palabra${i}`));
+    const result = cardExcerpt(words.join(" "), ids[0]);
+    expect(result.text.split(" ")).toHaveLength(cardWordCount(ids[0]));
+    expect(result.ellipsis).toBe(true);
+  });
+
   it("un texto corto queda entero", () => {
-    expect(cardExcerpt("Hola mundo", ids[0])).toEqual({ text: "Hola mundo", truncated: false });
+    expect(cardExcerpt("Hola mundo", ids[0])).toEqual({ text: "Hola mundo", truncated: false, ellipsis: false });
   });
 
   it("si el resumen guardado llegó al tope, también sigue", () => {
