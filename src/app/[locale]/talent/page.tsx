@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CountryPicker } from "@/components/forms/country-picker";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Emoji } from "@/components/emoji";
@@ -84,14 +85,7 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="talent-country">{t("country")}</Label>
-          <NativeSelect id="talent-country" name="country" defaultValue={country}>
-            <option value="">{t("any")}</option>
-            {countryOptions(locale).map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name}
-              </option>
-            ))}
-          </NativeSelect>
+          <CountryPicker id="talent-country" name="country" options={countryOptions(locale)} defaultValue={country ?? ""} emptyLabel={t("any")} />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="talent-availability">{t("availability")}</Label>

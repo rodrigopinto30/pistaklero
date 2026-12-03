@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { CountryPicker } from "@/components/forms/country-picker";
 import { useActionState } from "react";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -62,14 +63,7 @@ export function DetailsForm({ saved, countries }: { saved: CompanyDetailsValues;
       <FieldGrid className="sm:grid-cols-2">
         <Field id="company-country" name="country" label={t("country")} error={errors.country}>
           {(p) => (
-            <NativeSelect {...p} defaultValue={v("country")}>
-              <option value="">{t("noValue")}</option>
-              {countries.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </NativeSelect>
+            <CountryPicker {...p} options={countries} defaultValue={v("country")} emptyLabel={t("noValue")} />
           )}
         </Field>
         <Field id="company-city" name="city" label={t("city")} error={errors.city}>

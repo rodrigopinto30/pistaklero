@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { CountryPicker } from "@/components/forms/country-picker";
 import { type FormEvent, startTransition, useActionState } from "react";
 import { Emoji } from "@/components/emoji";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
@@ -92,14 +93,7 @@ export function CompanySetupForm({ locale, saved, countries, catalog }: Props) {
             </Field>
             <Field id="setup-country" name="country" label={td("country")} error={errors.country}>
               {(p) => (
-                <NativeSelect {...p} defaultValue={v("country")}>
-                  <option value="">{td("noValue")}</option>
-                  {countries.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
-                  ))}
-                </NativeSelect>
+                <CountryPicker {...p} options={countries} defaultValue={v("country")} emptyLabel={td("noValue")} />
               )}
             </Field>
             <Field id="setup-city" name="city" label={td("city")} error={errors.city}>
