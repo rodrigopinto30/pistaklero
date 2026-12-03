@@ -3,9 +3,6 @@ import { type CandidateLanguage, LANGUAGE_LEVELS, MAX_LANGUAGES } from "@/lib/la
 import { optionalHttpsUrl } from "@/lib/validation/onboarding";
 import type { ExtractedCv } from "./schema";
 
-/** Tope del PDF: un CV pesa mucho menos; más grande suele ser un escaneo enorme. */
-export const CV_MAX_BYTES = 5 * 1024 * 1024;
-
 /** Cuántos de cada cosa admite el perfil (los mismos topes que la base). */
 export const CV_LIMITS = { experience: 20, education: 10, certification: 20, project: 12, skills: 30 } as const;
 

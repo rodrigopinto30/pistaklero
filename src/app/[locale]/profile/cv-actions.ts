@@ -5,10 +5,10 @@ import { z } from "zod";
 import { parseLocale } from "@/i18n/locale";
 import { extractCv, isCvImportEnabled } from "@/lib/ai/extract-cv";
 import { getCurrentProfile } from "@/lib/auth/session";
-import { CV_MAX_BYTES, type CvPrefill, hasAnything, missingFromProfile, normalizeCv } from "@/lib/cv-import/normalize";
+import { type CvPrefill, hasAnything, missingFromProfile, normalizeCv } from "@/lib/cv-import/normalize";
 import { flash } from "@/lib/flash.server";
 import { LANGUAGE_LEVELS, MAX_LANGUAGES, parseLanguages } from "@/lib/languages";
-import { CV_MAX_PAGES, pdfPageCount } from "@/lib/cv-import/pdf";
+import { checkCvFile } from "@/lib/cv-import/file";
 import { writeEntry } from "@/lib/profile/write-entry";
 import { createClient } from "@/lib/supabase/server";
 import { basicsSchema, type EntryBlock } from "@/lib/validation/profile";
@@ -37,14 +37,10 @@ export async function readCv(mode: "setup" | "profile", _prev: ReadCvState, form
 
   const file = formData.get("cv");
   if (!(file instanceof File) || file.size === 0) return fail("no_file");
-  if (file.size > CV_MAX_BYTES) return fail("too_large");
+  // Lo mismo que revisa el navegador antes de habilitar el botón, otra vez acá por si lo saltean.
+  const check = await checkCvFile(file);
+  if (check !== "ok") return fail(check);
   const pdf = Buffer.from(await file.arrayBuffer());
-  // Por el contenido, no por el nombre ni el tipo que manda el navegador.
-  if (pdf.subarray(0, 5).toString("latin1") !== "%PDF-") return fail("not_pdf");
-  // Cada página cuesta al leerla: un "CV" de 100 páginas no es un CV.
-  const pages = await pdfPageCount(pdf);
-  if (pages === null) return fail("not_pdf");
-  if (pages > CV_MAX_PAGES) return fail("too_many_pages");
 
   // 5 por persona y 200 en todo el sitio por día: el gasto en la API tiene techo.
   const { data: slot, error: slotError } = await auth.supabase.rpc("take_cv_import_slot");

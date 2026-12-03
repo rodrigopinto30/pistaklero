@@ -2030,10 +2030,10 @@
     "title": "Completá con tu CV",
     "introSetup": "Subí tu CV en PDF y completamos los campos por vos: experiencias, formación, idiomas, habilidades y más. Después revisás todo antes de finalizar. Lo que ya escribiste en el formulario se reemplaza.",
     "introProfile": "Subí tu CV en PDF y te mostramos lo que todavía no está en tu perfil, para que elijas qué agregar. No cambiamos nada de lo que ya cargaste.",
-    "file": "Tu CV en PDF (hasta 5 MB)",
+    "file": "Tu CV en PDF (hasta 5 MB y 10 páginas)",
     "button": "Completar con mi CV",
     "reading": "Leyendo tu CV… (puede tardar hasta un minuto)",
-    "privacy": "Para leerlo, tu CV se envía a Claude, el asistente de Anthropic. No lo guardamos. Más detalles en <link>Privacidad</link>.",
+    "privacy": "Usamos tu CV solo para completar los campos y no lo guardamos. Más detalles en <link>Privacidad</link>.",
     "filled": "¡Listo! Completamos el formulario con tu CV. Revisá cada dato antes de finalizar.",
     "errors": {
       "disabled": "Esta función no está disponible por ahora.",
@@ -2072,6 +2072,7 @@
       "add": "Agregar al perfil",
       "discard": "Descartar",
       "error": "No pudimos agregarlo. Probá de nuevo."
-    }
+    },
+    "checking": "Revisando el archivo…"
   }
 }
