@@ -1,19 +1,21 @@
 "use client";
 
-import { Eye, EyeOff, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Flag, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
-import { deleteJobFromCard, setJobVisibilityFromCard } from "@/app/[locale]/dashboard/jobs/actions";
+import { deleteJobFromCard, endJobSearch, setJobVisibilityFromCard } from "@/app/[locale]/dashboard/jobs/actions";
+import type { JobStatus } from "@/components/jobs/job-status-badge";
+import { EndSearchReasons } from "./end-search-reasons";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
-type Confirm = "hide" | "show" | "delete";
+type Confirm = "hide" | "show" | "end" | "delete";
 
 /**
  * Menú ⋮ de una oferta propia (en las tarjetas de Empleos, de la página de la empresa y de Mis ofertas):
- * Editar, Ocultar (o Mostrar de nuevo) y Eliminar. Ocultar y eliminar piden confirmación y avisan a
- * quienes se postularon.
+ * Editar, Ocultar (o Mostrar de nuevo), Finalizar búsqueda y Eliminar. Todo lo que no es editar pide
+ * confirmación; finalizar pide además cómo terminó, y cierra las postulaciones abiertas con aviso.
  * - Patrón "menu button" de WAI-ARIA: flechas para moverse, Esc para cerrar, el foco vuelve al botón.
  * - Va por encima del enlace que cubre la tarjeta (z-10): abrir el menú no abre la oferta.
  */
@@ -25,13 +27,14 @@ export function JobOwnerMenu({
 }: {
   jobId: string;
   title: string;
-  /** Publicada se puede ocultar; cerrada, volver a mostrar. Un borrador (o lo que ocultó la moderación) no ofrece ninguna de las dos. */
-  status: "draft" | "published" | "closed" | "hidden";
+  /** Publicada se puede ocultar; cerrada, volver a mostrar. Un borrador, una búsqueda finalizada (o lo que ocultó la moderación) no ofrece ninguna de las dos. */
+  status: JobStatus;
   className?: string;
 }) {
   const hidden = status === "closed";
   const t = useTranslations("Jobs.ownerMenu");
   const tConfirm = useTranslations("Confirm");
+  const tEnd = useTranslations("Jobs.endSearch");
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -113,6 +116,12 @@ export function JobOwnerMenu({
               {hidden ? t("showItem") : t("hideItem")}
             </button>
           )}
+          {(status === "published" || status === "closed") && (
+            <button role="menuitem" tabIndex={-1} type="button" onClick={() => ask("end")} className={item}>
+              <Flag aria-hidden="true" className="size-4 text-muted-foreground" />
+              {t("endItem")}
+            </button>
+          )}
           <button role="menuitem" tabIndex={-1} type="button" onClick={() => ask("delete")} className={cn(item, "text-destructive hover:bg-destructive/10 focus-visible:bg-destructive/10")}>
             <Trash2 aria-hidden="true" className="size-4" />
             {t("deleteItem")}
@@ -132,15 +141,16 @@ export function JobOwnerMenu({
           }}
           className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl bg-card p-6 text-foreground shadow-soft-lg backdrop:bg-black/50"
         >
-          <form action={confirm === "delete" ? deleteJobFromCard : setJobVisibilityFromCard} onSubmit={() => dialog.current?.close()}>
+          <form action={confirm === "delete" ? deleteJobFromCard : confirm === "end" ? endJobSearch : setJobVisibilityFromCard} onSubmit={() => dialog.current?.close()}>
             <input type="hidden" name="jobId" value={jobId} />
             <input type="hidden" name="visibility" value={confirm === "show" ? "published" : "closed"} />
             <h2 id={`${id}-title`} className="text-lg font-semibold">
-              {t(`${confirm}.title`, { title })}
+              {confirm === "end" ? tEnd("title", { title }) : t(`${confirm}.title`, { title })}
             </h2>
             <p id={`${id}-description`} className="mt-2 text-sm text-muted-foreground">
-              {t(`${confirm}.description`)}
+              {confirm === "end" ? tEnd("description") : t(`${confirm}.description`)}
             </p>
+            {confirm === "end" && <EndSearchReasons />}
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               {/* El foco arranca en "Cancelar": un Enter apurado no oculta ni borra nada. */}
               <button type="button" autoFocus onClick={() => dialog.current?.close()} className={buttonVariants({ variant: "ghost" })}>
@@ -153,7 +163,7 @@ export function JobOwnerMenu({
                   confirm === "delete" && "bg-destructive text-white hover:bg-destructive/90"
                 )}
               >
-                {t(`${confirm}.confirm`)}
+                {confirm === "end" ? tEnd("confirm") : t(`${confirm}.confirm`)}
               </button>
             </div>
           </form>

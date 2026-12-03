@@ -185,7 +185,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
       <aside className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 rounded-2xl bg-card shadow-soft p-5 lg:sticky lg:top-44">
           {!isOpen ? (
-            <p className="text-sm text-muted-foreground">{t("detail.closed")}</p>
+            <p className="text-sm text-muted-foreground">{t(job.status === "ended" ? "detail.ended" : "detail.closed")}</p>
           ) : job.external_url ? (
             // Pasa por nuestra ruta para contar el interés (la URL de destino sale de la base). Al volver,
             // a las candidatas se les pregunta si se postularon.

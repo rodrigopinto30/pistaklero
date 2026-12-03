@@ -1,14 +1,14 @@
 import { ExternalLink } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { BackLink } from "@/components/back-link";
-import { JobStatusBadge } from "@/components/jobs/job-status-badge";
+import { JobStatusBadge, type JobStatus } from "@/components/jobs/job-status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { isExpired } from "@/lib/jobs/format";
 import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
 
 type Tab = "summary" | "applicants" | "edit";
-type JobHead = { id: string; title: string; slug: string; status: "draft" | "published" | "closed" | "hidden"; valid_through: string };
+type JobHead = { id: string; title: string; slug: string; status: JobStatus; valid_through: string };
 
 /**
  * Encabezado de cada oferta en el panel: volver a "Mis ofertas", el puesto con su estado, el aviso

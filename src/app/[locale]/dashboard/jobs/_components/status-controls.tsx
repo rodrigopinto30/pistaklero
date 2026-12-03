@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { idleState } from "@/lib/forms";
 import { deleteDraft, duplicateJob, setJobStatus } from "../actions";
 import { ConfirmButton } from "@/components/confirm-button";
+import { EndSearchButton } from "./end-search-button";
 
-export function StatusControls({ jobId, status, locale, canDuplicate = false }: { jobId: string; status: string; locale: string; canDuplicate?: boolean }) {
+export function StatusControls({ jobId, title, status, locale, canDuplicate = false }: { jobId: string; title: string; status: string; locale: string; canDuplicate?: boolean }) {
   const tMy = useTranslations("MyJobs.actions");
   const t = useTranslations("Jobs");
   const tConfirm = useTranslations("Confirm");
@@ -36,6 +37,8 @@ export function StatusControls({ jobId, status, locale, canDuplicate = false }: 
             </Button>
           </form>
         )}
+        {/* Finalizar es definitivo (pausar no): cierra las postulaciones abiertas con aviso. */}
+        {(status === "published" || status === "closed") && <EndSearchButton jobId={jobId} title={title} />}
         {canDuplicate && (
           <form action={duplicateJob}>
             <input type="hidden" name="jobId" value={jobId} />

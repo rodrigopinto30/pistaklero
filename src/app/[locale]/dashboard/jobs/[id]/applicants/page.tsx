@@ -19,7 +19,7 @@ const TABS = {
   viewed: ["viewed", "in_review"],
   shortlisted: ["shortlisted"],
   interview: ["interview"],
-  closed: ["hired", "rejected", "no_response", "withdrawn"],
+  closed: ["hired", "rejected", "no_response", "withdrawn", "job_closed"],
 } as const satisfies Record<string, readonly ApplicationStatus[]>;
 type Tab = keyof typeof TABS;
 const OPEN = ["received", "viewed", "in_review", "shortlisted", "interview"] as const;

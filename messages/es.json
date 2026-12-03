@@ -536,16 +536,17 @@
     "saveDraft": "Guardar borrador",
     "publish": "Publicar",
     "saveChanges": "Guardar cambios",
-    "close": "Cerrar oferta",
+    "close": "Pausar oferta",
     "reopen": "Volver a publicar",
     "deleteDraft": "Eliminar borrador",
     "viewPublic": "Ver oferta publicada",
     "status": {
       "draft": "Borrador",
       "published": "Publicada",
-      "closed": "Cerrada",
+      "closed": "Pausada",
       "hidden": "Oculta por moderación",
-      "expired": "Vencida"
+      "expired": "Vencida",
+      "ended": "Búsqueda finalizada"
     },
     "seniorityOptions": {
       "trainee": "Trainee",
@@ -602,7 +603,8 @@
         "role": "{title} en {company}"
       },
       "global": "Global",
-      "salaryNegotiable": "aproximado, a negociar"
+      "salaryNegotiable": "aproximado, a negociar",
+      "ended": "La búsqueda finalizó: esta oferta ya no recibe postulaciones."
     },
     "viewApplicants": "Ver postulantes",
     "templates": {
@@ -685,9 +687,22 @@
       },
       "delete": {
         "title": "¿Eliminar «{title}»?",
-        "description": "Desaparece del sitio para siempre. Quienes se postularon conservan su postulación y reciben un aviso. No se puede deshacer.",
+        "description": "Desaparece del sitio para siempre y la búsqueda se da por finalizada: las postulaciones que seguían abiertas se cierran y le avisamos a cada persona. No se puede deshacer.",
         "confirm": "Sí, eliminar"
-      }
+      },
+      "endItem": "Finalizar búsqueda"
+    },
+    "endSearch": {
+      "button": "Finalizar búsqueda",
+      "item": "Finalizar búsqueda",
+      "title": "¿Finalizar la búsqueda de «{title}»?",
+      "description": "Es definitivo: la oferta deja de recibir postulaciones y no se puede volver a publicar (sí duplicar). Las postulaciones que siguen abiertas pasan a «Búsqueda finalizada» y le avisamos a cada persona. Si solo querés frenarla un tiempo, pausala.",
+      "reasonLegend": "¿Cómo terminó?",
+      "reasons": {
+        "filled": "Cubrimos el puesto",
+        "cancelled": "Cancelamos la búsqueda"
+      },
+      "confirm": "Finalizar búsqueda"
     }
   },
   "Search": {
@@ -792,7 +807,8 @@
       "hired": "Contratada",
       "rejected": "No seleccionada",
       "no_response": "Sin respuesta",
-      "withdrawn": "Retirada"
+      "withdrawn": "Retirada",
+      "job_closed": "Búsqueda finalizada"
     },
     "external": {
       "title": "En otros sitios",
@@ -817,6 +833,10 @@
       "location": "La ubicación o la modalidad no coinciden.",
       "salary": "Las expectativas salariales no coinciden.",
       "filled": "El puesto ya se cubrió."
+    },
+    "endReasons": {
+      "filled": "La empresa cubrió el puesto.",
+      "cancelled": "La empresa canceló la búsqueda."
     }
   },
   "Applicants": {
@@ -1427,7 +1447,8 @@
     "jobDeleted": "Eliminamos la oferta y avisamos a quienes se postularon.",
     "jobPaused": "Ocultamos la oferta y avisamos a quienes se postularon.",
     "cvAdded": "Agregamos lo de tu CV a tu perfil ✨",
-    "cvAddedPartly": "Agregamos lo de tu CV. Algunos datos no se pudieron cargar: revisalos a mano."
+    "cvAddedPartly": "Agregamos lo de tu CV. Algunos datos no se pudieron cargar: revisalos a mano.",
+    "jobEnded": "Finalizaste la búsqueda. Le avisamos a cada persona que seguía en carrera."
   },
   "Saved": {
     "metaTitle": "Guardados",
@@ -1788,8 +1809,9 @@
       "active": "Activas",
       "expired": "Vencidas",
       "draft": "Borradores",
-      "closed": "Cerradas",
-      "hidden": "Ocultas por moderación"
+      "closed": "Pausadas",
+      "hidden": "Ocultas por moderación",
+      "ended": "Finalizadas"
     },
     "creator": "Publicada por",
     "creatorAll": "Todo el equipo",

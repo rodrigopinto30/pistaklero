@@ -38,7 +38,7 @@ export default async function EditJobPage({ params }: PageProps<"/[locale]/dashb
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
       <JobManageHeader job={job} current="edit" />
-      <StatusControls jobId={job.id} status={job.status} locale={locale} />
+      <StatusControls jobId={job.id} title={job.title} status={job.status} locale={locale} />
       <JobForm
         locale={locale}
         jobId={job.id}

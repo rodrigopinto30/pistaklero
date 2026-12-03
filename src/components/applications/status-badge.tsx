@@ -1,4 +1,4 @@
-import { CalendarCheck, Circle, CircleCheck, CircleSlash, Clock, Eye, Star, Undo2 } from "lucide-react";
+import { CalendarCheck, Circle, CircleCheck, CircleSlash, Clock, Eye, Flag, Star, Undo2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -14,6 +14,7 @@ const ICONS = {
   rejected: CircleSlash,
   no_response: Clock,
   withdrawn: Undo2,
+  job_closed: Flag,
 } as const;
 
 /*
@@ -30,6 +31,7 @@ const TONES: Record<ApplicationStatus, string> = {
   rejected: "bg-destructive/10 text-destructive",
   no_response: "bg-muted text-muted-foreground",
   withdrawn: "bg-muted text-muted-foreground",
+  job_closed: "bg-muted text-muted-foreground",
 };
 
 export async function ApplicationStatusBadge({ status }: { status: ApplicationStatus }) {

@@ -7,7 +7,7 @@ type Status = Database["public"]["Enums"]["application_status"];
 type Stats = Database["public"]["Functions"]["company_job_stats"]["Returns"][number];
 
 /** Las etapas, en el orden en que avanza una postulación (las que la cierran, al final). */
-export const STAGE_ORDER: Status[] = ["received", "viewed", "shortlisted", "interview", "hired", "rejected", "no_response", "withdrawn"];
+export const STAGE_ORDER: Status[] = ["received", "viewed", "shortlisted", "interview", "hired", "rejected", "no_response", "withdrawn", "job_closed"];
 
 export function stageCounts(byStatus: unknown) {
   const raw = (byStatus ?? {}) as Partial<Record<Status, number>>;

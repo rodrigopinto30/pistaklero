@@ -95,10 +95,10 @@ test("una empresa publica una oferta y se ve en público, con Markdown seguro", 
   await page.goto("/es/panel");
   await expect(page.getByRole("link", { name: "Desarrolladora Frontend Junior" })).toBeVisible();
 
-  // Cerrarla: deja de ser pública
+  // Pausarla: deja de ser pública (se puede volver a publicar)
   await page.getByRole("link", { name: "Desarrolladora Frontend Junior" }).click();
-  await page.getByRole("button", { name: "Cerrar oferta" }).click();
-  await expect(page.getByText("Cerrada", { exact: true }).filter({ visible: true })).toBeVisible();
+  await page.getByRole("button", { name: "Pausar oferta" }).click();
+  await expect(page.getByText("Pausada", { exact: true }).filter({ visible: true })).toBeVisible();
   expect((await visitor.goto(publicHref!))?.status()).toBe(404);
 });
 

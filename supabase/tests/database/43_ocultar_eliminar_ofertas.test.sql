@@ -46,11 +46,11 @@ select is((select count(*)::int from public.company_job_stats()), 1, 'ni aparece
 select lives_ok(format('select public.delete_my_job(%L)', :'draft'), 'un borrador también se elimina');
 reset role;
 
-select is((select deleted_at is not null and status = 'closed' from public.jobs where id = :'job'), true, 'la oferta con postulaciones queda archivada');
+select is((select deleted_at is not null and status = 'ended' from public.jobs where id = :'job'), true, 'la oferta con postulaciones queda archivada (y su búsqueda, finalizada)');
 select is((select count(*)::int from public.jobs where id = :'draft'), 0, 'el borrador sin postulaciones se borra de verdad');
 select is(
-  (select data ->> 'company' from public.notifications where user_id = :'cata' and kind = 'job_removed'),
-  'Ocultar SA', 'al eliminarla también se avisa'
+  (select data ->> 'company' from public.notifications where user_id = :'cata' and kind = 'application_status' and data ->> 'status' = 'job_closed'),
+  'Ocultar SA', 'al eliminarla también se avisa: su postulación pasa a Búsqueda finalizada'
 );
 select is((select count(*)::int from public.applications where job_id = :'job' and candidate_id = :'cata'), 1, 'la postulación queda en su historial');
 

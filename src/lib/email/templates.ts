@@ -8,15 +8,29 @@ import { button, escapeHtml, layout, paragraph } from "./html";
 type Locale = "es" | "en";
 export type RenderedEmail = { subject: string; html: string; text: string };
 
-type ApplicationStatus = "in_review" | "shortlisted" | "interview" | "hired" | "rejected" | "no_response";
+type ApplicationStatus = "in_review" | "shortlisted" | "interview" | "hired" | "rejected" | "no_response" | "job_closed";
 
 export type EmailTemplates = {
   team_invitation: { companyName: string; inviterName: string; acceptUrl: string };
-  application_status: { jobTitle: string; companyName: string; status: ApplicationStatus; message?: string | null; reason?: RejectionReason | null };
+  application_status: {
+    jobTitle: string;
+    companyName: string;
+    status: ApplicationStatus;
+    message?: string | null;
+    reason?: RejectionReason | null;
+    /** Al finalizar la búsqueda: si se cubrió el puesto o se canceló. */
+    endReason?: "filled" | "cancelled" | null;
+  };
   application_slow: { jobTitle: string; companyName: string };
   recruiter_reminder: { companyName: string; pending: number };
   recruiter_digest: { companyName: string; total: number; jobs: { title: string; count: number }[] };
   new_message: { senderName: string; request: boolean };
+};
+
+/** Cómo terminó la búsqueda, para quien se había postulado. */
+const END_REASON_COPY: Record<Locale, Record<"filled" | "cancelled", string>> = {
+  es: { filled: "La empresa cubrió el puesto.", cancelled: "La empresa canceló la búsqueda." },
+  en: { filled: "The company filled the position.", cancelled: "The company cancelled the search." },
 };
 
 /** Cuántas ofertas se listan en el resumen; el resto se resume en "y N más". */
@@ -30,6 +44,7 @@ const STATUS_COPY: Record<Locale, Record<ApplicationStatus, string>> = {
     hired: "¡Felicitaciones! {company} te eligió para {job}.",
     rejected: "{company} cerró tu postulación a {job}: esta vez avanzan con otros perfiles.",
     no_response: "{company} no respondió tu postulación a {job} en 30 días, así que la cerramos para que no quedes esperando.",
+    job_closed: "{company} finalizó la búsqueda de {job}, así que tu postulación se cerró. ¡Gracias por postularte!",
   },
   en: {
     in_review: "{company} is reviewing your application to {job}.",
@@ -38,6 +53,7 @@ const STATUS_COPY: Record<Locale, Record<ApplicationStatus, string>> = {
     hired: "Congratulations! {company} chose you for {job}.",
     rejected: "{company} closed your application to {job}: this time they're moving forward with other profiles.",
     no_response: "{company} didn't reply to your application to {job} in 30 days, so we closed it so you're not left waiting.",
+    job_closed: "{company} ended the search for {job}, so your application was closed. Thanks for applying!",
   },
 };
 export type EmailTemplate = keyof EmailTemplates;
@@ -164,14 +180,19 @@ const renderers: { [K in EmailTemplate]: (locale: Locale, data: EmailTemplates[K
       text: [copy.intro, `${copy.cta}: ${url}`, copy.optOut].join("\n\n"),
     };
   },
-  application_status(locale, { jobTitle, companyName, status, message, reason }) {
+  application_status(locale, { jobTitle, companyName, status, message, reason, endReason }) {
     const intro = STATUS_COPY[locale][status].replace("{company}", companyName).replace("{job}", jobTitle);
     const subject = locale === "en" ? `Update on your application: ${jobTitle}` : `Novedades de tu postulación: ${jobTitle}`;
     const cta = locale === "en" ? "View my applications" : "Ver mis postulaciones";
     const messageLabel = locale === "en" ? `Message from ${companyName}:` : `Mensaje de ${companyName}:`;
     const url = applicationsUrl(locale);
     // El motivo (obligatorio al descartar): la devolución mínima, en palabras amables.
-    const reasonText = reason && REJECTION_REASON_COPY[locale][reason] ? `${locale === "en" ? "Reason" : "Motivo"}: ${REJECTION_REASON_COPY[locale][reason]}` : "";
+    const reasonText =
+      reason && REJECTION_REASON_COPY[locale][reason]
+        ? `${locale === "en" ? "Reason" : "Motivo"}: ${REJECTION_REASON_COPY[locale][reason]}`
+        : endReason && END_REASON_COPY[locale][endReason]
+          ? END_REASON_COPY[locale][endReason]
+          : "";
     const body = [paragraph(intro), reasonText ? paragraph(reasonText) : "", message ? paragraph(messageLabel, true) + paragraph(message) : "", button(url, cta)].join("");
     return {
       subject,
