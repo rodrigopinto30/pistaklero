@@ -11,9 +11,15 @@ test("una candidata elige su rol y queda registrada", async ({ page }) => {
   await expect(page.getByLabel(/Nombre de la empresa/)).toBeHidden();
   await fillPersonName(page, "Ana Pérez");
   await page.getByLabel(/Titular/).fill("Frontend Junior");
+  // Desde abajo del formulario: el perfil igual se abre arriba, no en el pie.
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.getByRole("button", { name: "Continuar" }).scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Continuar" }).click();
 
   await page.waitForURL("/es/perfil");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(page.getByRole("link", { name: "Completá tu registro" })).toBeHidden();
   const menu = await openAccountMenu(page);
   await expect(menu.getByRole("menuitem", { name: "Mi perfil" })).toBeVisible();
