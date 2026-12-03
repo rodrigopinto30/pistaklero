@@ -596,7 +596,6 @@
       "closed": "Esta oferta ya no recibe postulaciones.",
       "verified": "Empresa verificada",
       "newTab": "(en el sitio de la empresa, se abre en una pestaña nueva)",
-      "applyExternalHint": "Te lleva al sitio de la empresa. Al volver te preguntamos si te postulaste, para sumarla a Mis postulaciones.",
       "poster": {
         "title": "Publicada por",
         "fallbackRole": "Equipo de {company}",
@@ -703,6 +702,22 @@
         "cancelled": "Cancelamos la búsqueda"
       },
       "confirm": "Finalizar búsqueda"
+    },
+    "process": {
+      "title": "Cómo sigue",
+      "native": {
+        "apply": "Te postulás con tu perfil, en un clic.",
+        "review": "La empresa revisa tu perfil; ves cuándo lo abre.",
+        "reviewDays": "La empresa revisa tu perfil: suele responder en ~{days, plural, one {# día} other {# días}}.",
+        "reviewHours": "La empresa revisa tu perfil: suele responder en menos de un día.",
+        "interview": "Si avanzás: preselección y entrevista.",
+        "answer": "Siempre tenés una respuesta: si no llega en 30 días, la cerramos y te avisamos."
+      },
+      "external": {
+        "apply": "Te postulás en el sitio de la empresa.",
+        "confirm": "Al volver te preguntamos si te postulaste.",
+        "track": "Llevás el seguimiento en Mis postulaciones (entrevista, oferta…) y te recordamos actualizarlo."
+      }
     }
   },
   "Search": {

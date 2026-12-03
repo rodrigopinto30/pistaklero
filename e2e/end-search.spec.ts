@@ -1,4 +1,4 @@
-import { emailOf, expect, expectNoA11yViolations, expectToast, MAILPIT_URL, onboardAsCompany, publishJobFor, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
+import { admin, emailOf, expect, expectNoA11yViolations, expectToast, MAILPIT_URL, onboardAsCompany, publishJobFor, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
 
 async function lastEmailText(email: string) {
   let text = "";
@@ -26,6 +26,16 @@ test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona"
   const candidate = await (await browser.newContext()).newPage();
   const candidateId = await signInAsReadyCandidate(candidate, "Fede Final");
   await candidate.goto(`/es/empleos/${job.slug}`);
+  // Antes de postularse ve cómo sigue el proceso; sin historial, la empresa no promete tiempos.
+  const process = candidate.getByRole("region", { name: "Cómo sigue" });
+  await expect(process.getByRole("listitem")).toHaveCount(4);
+  await expect(process).toContainText("ves cuándo lo abre");
+  await expect(process).toContainText("si no llega en 30 días, la cerramos");
+  // Con historial, cuánto suele tardar en responder.
+  const { data: company } = await admin.from("companies").select("id").eq("name", companyName).single();
+  await admin.from("company_response_stats").upsert({ company_id: company!.id, window_applications: 10, median_first_response_hours: 60, responded_within_14d_pct: 0.9, badge: "medium" });
+  await candidate.reload();
+  await expect(process).toContainText("suele responder en ~3 días");
   await candidate.getByRole("button", { name: "Postularme rápidamente" }).click();
   await expect(candidate.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
 

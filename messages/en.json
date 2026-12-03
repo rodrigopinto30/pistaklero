@@ -596,7 +596,6 @@
       "closed": "This job no longer accepts applications.",
       "verified": "Verified company",
       "newTab": "(on the company site, opens in a new tab)",
-      "applyExternalHint": "Takes you to the company's site. When you're back we'll ask if you applied, to add it to My applications.",
       "poster": {
         "title": "Posted by",
         "fallbackRole": "{company} team",
@@ -703,6 +702,22 @@
         "cancelled": "We cancelled the search"
       },
       "confirm": "End search"
+    },
+    "process": {
+      "title": "What happens next",
+      "native": {
+        "apply": "You apply with your profile, in one click.",
+        "review": "The company reviews your profile; you see when they open it.",
+        "reviewDays": "The company reviews your profile: it usually replies in ~{days, plural, one {# day} other {# days}}.",
+        "reviewHours": "The company reviews your profile: it usually replies in less than a day.",
+        "interview": "If you move forward: shortlist and interview.",
+        "answer": "You always get an answer: if none arrives in 30 days, we close it and let you know."
+      },
+      "external": {
+        "apply": "You apply on the company's site.",
+        "confirm": "When you're back we ask whether you applied.",
+        "track": "You keep track in My applications (interview, offer…) and we remind you to update it."
+      }
     }
   },
   "Search": {
