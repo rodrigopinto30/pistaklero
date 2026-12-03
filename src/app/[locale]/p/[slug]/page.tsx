@@ -1,4 +1,5 @@
 import { ExternalLink, MapPin } from "lucide-react";
+import { describeLanguages } from "@/lib/languages";
 import { ImageTooltip } from "@/components/image-tooltip";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -10,7 +11,7 @@ import { PostCard } from "@/components/posts/post-card";
 import { getCurrentProfile, getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { SaveCandidateButton } from "@/components/talent/save-candidate-button";
 import { MessageButton } from "@/components/messages/message-button";
-import { countryName, formatMonth, languageOptions } from "@/lib/geo";
+import { countryName, formatMonth } from "@/lib/geo";
 import { projectPreviewUrl } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { Markdown } from "@/components/markdown";
@@ -109,7 +110,8 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
   const period = (start: string, end: string | null) =>
     `${formatMonth(start, locale)} – ${end ? formatMonth(end, locale) : tp("entries.present")}`;
   const location = [candidate.city, countryName(candidate.country, locale)].filter(Boolean).join(", ");
-  const languages = languageOptions(locale).filter((l) => candidate.languages.includes(l.code));
+  const tLevels = await getTranslations("Languages.levels");
+  const languages = describeLanguages(candidate.languages, locale, (level) => tLevels(level));
   const links = [
     candidate.github_url && { label: "GitHub", url: candidate.github_url },
     candidate.linkedin_url && { label: "LinkedIn", url: candidate.linkedin_url },
@@ -163,9 +165,9 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
           <p className="text-sm text-muted-foreground">
             {t("languages")}:{" "}
             {languages.map((l, i) => (
-              <span key={l.code} lang={l.code}>
-                {i > 0 && ", "}
-                {l.name}
+              <span key={l.code}>
+                {i > 0 && " · "}
+                {l.text}
               </span>
             ))}
           </p>

@@ -1996,5 +1996,31 @@
     "selected": "Países elegidos",
     "remove": "Quitar {name}",
     "noResults": "No hay países con ese nombre."
+  },
+  "LanguagePicker": {
+    "placeholder": "Buscá un idioma",
+    "addPlaceholder": "Buscá y agregá idiomas",
+    "list": "Idiomas",
+    "selected": "Idiomas elegidos",
+    "remove": "Quitar {name}",
+    "noResults": "No hay idiomas con ese nombre."
+  },
+  "Languages": {
+    "levels": {
+      "elementary": "Básico",
+      "limited_working": "Limitado para trabajar",
+      "professional_working": "Profesional",
+      "full_professional": "Profesional completo",
+      "native": "Nativo o bilingüe"
+    },
+    "language": "Idioma",
+    "level": "Nivel",
+    "languageOf": "Idioma {n}",
+    "levelOf": "Nivel del idioma {n}",
+    "noLevel": "Sin especificar",
+    "add": "Agregar idioma",
+    "full": "Llegaste al máximo de {max} idiomas",
+    "remove": "Quitar el idioma {n}",
+    "hint": "Agregá todos los que hables, cada uno con su nivel."
   }
 }

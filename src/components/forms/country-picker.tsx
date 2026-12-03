@@ -31,6 +31,7 @@ const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, 
  * - Se escribe para filtrar ("arg" → Argentina); flechas para moverse, Enter para elegir, Esc para cerrar.
  * - Con `multiple`, los elegidos se ven como chips (con su botón para quitarlos) y la lista queda abierta.
  * - El formulario recibe el código (o un campo por país, con `multiple`) en `name`.
+ * - Con `kind="language"` elige un idioma: mismo buscador, sin banderas y con sus propios textos.
  */
 export function CountryPicker({
   id,
@@ -41,6 +42,7 @@ export function CountryPicker({
   emptyLabel,
   disabled,
   onChange,
+  kind = "country",
   ...aria
 }: {
   id: string;
@@ -53,11 +55,15 @@ export function CountryPicker({
   disabled?: boolean;
   /** Después de elegir: recibe los códigos y el formulario (para enviarlo al toque, como en los filtros). */
   onChange?: (codes: string[], form: HTMLFormElement | null) => void;
+  kind?: "country" | "language";
   "aria-invalid"?: true;
   "aria-describedby"?: string;
   "aria-required"?: true;
 }) {
-  const t = useTranslations("CountryPicker");
+  const tCountry = useTranslations("CountryPicker");
+  const tLanguage = useTranslations("LanguagePicker");
+  const t = kind === "language" ? tLanguage : tCountry;
+  const flags = kind === "country";
   const initial = (Array.isArray(defaultValue) ? defaultValue : defaultValue ? [defaultValue] : []).filter((code) =>
     options.some((o) => o.code === code)
   );
@@ -148,7 +154,7 @@ export function CountryPicker({
         <ul className="mb-2 flex flex-wrap gap-1.5" aria-label={t("selected")}>
           {selected.map((code) => (
             <li key={code} className="inline-flex items-center gap-1.5 rounded-full bg-secondary py-1 pr-1 pl-2.5 text-sm text-secondary-foreground">
-              <Flag code={code} />
+              {flags && <Flag code={code} />}
               {nameOf(code)}
               <button
                 type="button"
@@ -164,7 +170,7 @@ export function CountryPicker({
         </ul>
       )}
       <div className="relative">
-        {single && query === null && <Flag code={single} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2" />}
+        {flags && single && query === null && <Flag code={single} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2" />}
         <input
           ref={input}
           id={id}
@@ -195,7 +201,7 @@ export function CountryPicker({
           }}
           className={cn(
             "h-10 w-full min-w-0 rounded-lg border border-input bg-field py-2 pr-9 text-base placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive md:text-sm",
-            single && query === null ? "pl-10" : "pl-3"
+            flags && single && query === null ? "pl-10" : "pl-3"
           )}
           {...aria}
         />
@@ -235,7 +241,7 @@ export function CountryPicker({
                 isSelected && "font-medium"
               )}
             >
-              {option ? <Flag code={option.code} /> : <span className="w-5" aria-hidden="true" />}
+              {flags && (option ? <Flag code={option.code} /> : <span className="w-5" aria-hidden="true" />)}
               <span className="flex-1">{option?.name ?? emptyLabel}</span>
               {isSelected && <Check className="size-4 text-primary" aria-hidden="true" />}
             </li>

@@ -1,6 +1,7 @@
 "use server";
 
 import { flash } from "@/lib/flash.server";
+import { languagesFromForm } from "@/lib/languages";
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
@@ -45,11 +46,13 @@ const unknownError = (values: Record<string, string>) => errorState(values, {}, 
 // ---------------------------------------------------------------------------
 
 export async function updateBasics(_prev: FormState, formData: FormData): Promise<FormState> {
-  const values = formValues(formData);
+  const languages = languagesFromForm(formData);
+  // Los idiomas son filas repetidas: vuelven como JSON para no perderlos si hay un error.
+  const values: Record<string, string> = { ...formValues(formData), languages: JSON.stringify(languages) };
   const auth = await requireCandidate();
   if (!auth) return unknownError(values);
 
-  const parsed = basicsSchema.safeParse({ ...values, languages: formData.getAll("languages") });
+  const parsed = basicsSchema.safeParse({ ...values, languages });
   if (!parsed.success) return errorState(values, zodFieldErrors(parsed.error));
 
   const d = parsed.data;
@@ -347,7 +350,8 @@ function setupGroups(formData: FormData) {
  * guarda nada (y el formulario conserva lo escrito). Después, cada sección se edita por separado.
  */
 export async function completeCandidateSetup(_prev: FormState, formData: FormData): Promise<FormState> {
-  const values = formValues(formData);
+  const languages = languagesFromForm(formData);
+  const values: Record<string, string> = { ...formValues(formData), languages: JSON.stringify(languages) };
   const auth = await requireCandidate();
   if (!auth) return unknownError(values);
   const locale = parseLocale(formData.get("locale"));
@@ -355,7 +359,7 @@ export async function completeCandidateSetup(_prev: FormState, formData: FormDat
   if (candidate?.setup_completed_at) return redirect({ href: "/profile", locale });
 
   const fieldErrors: Record<string, FieldError> = {};
-  const basics = basicsSchema.safeParse({ ...values, languages: formData.getAll("languages") });
+  const basics = basicsSchema.safeParse({ ...values, languages });
   if (!basics.success) Object.assign(fieldErrors, zodFieldErrors(basics.error));
   const preferences = preferencesSchema.safeParse(values);
   if (!preferences.success) Object.assign(fieldErrors, zodFieldErrors(preferences.error));

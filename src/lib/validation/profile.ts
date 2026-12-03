@@ -1,6 +1,7 @@
 import { richText } from "@/lib/editor/text";
 import { z } from "zod";
-import { COUNTRY_CODES, LANGUAGE_CODES } from "@/lib/geo";
+import { COUNTRY_CODES } from "@/lib/geo";
+import { languagesSchema } from "@/lib/languages";
 import { optionalHttpsUrl } from "./onboarding";
 
 const optionalText = (max: number) => z.string().trim().max(max);
@@ -19,7 +20,7 @@ export const basicsSchema = z.object({
   bio: richText(500),
   country: z.preprocess(emptyToUndefined, z.enum(COUNTRY_CODES).optional()),
   city: optionalText(80),
-  languages: z.array(z.enum(LANGUAGE_CODES)).max(10),
+  languages: languagesSchema,
   githubUrl: optionalHttpsUrl,
   linkedinUrl: optionalHttpsUrl,
   websiteUrl: optionalHttpsUrl,

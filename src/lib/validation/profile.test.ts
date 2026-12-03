@@ -5,7 +5,8 @@ const basics = { headline: "", bio: "", country: "", city: "", languages: [], gi
 
 describe("basicsSchema", () => {
   it("acepta datos mínimos y normaliza los enlaces", () => {
-    const result = basicsSchema.parse({ ...basics, country: "AR", languages: ["es", "en"], githubUrl: "github.com/ana" });
+    const result = basicsSchema.parse({ ...basics, country: "AR", languages: [{ code: "es", level: "native" }, { code: "en", level: "" }], githubUrl: "github.com/ana" });
+    expect(result.languages).toEqual([{ code: "es", level: "native" }, { code: "en", level: null }]);
     expect(result.country).toBe("AR");
     expect(result.githubUrl).toBe("https://github.com/ana");
     expect(result.linkedinUrl).toBeUndefined();

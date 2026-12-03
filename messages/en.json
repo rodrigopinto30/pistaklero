@@ -1996,5 +1996,31 @@
     "selected": "Selected countries",
     "remove": "Remove {name}",
     "noResults": "No countries match that name."
+  },
+  "LanguagePicker": {
+    "placeholder": "Search a language",
+    "addPlaceholder": "Search and add languages",
+    "list": "Languages",
+    "selected": "Chosen languages",
+    "remove": "Remove {name}",
+    "noResults": "No languages with that name."
+  },
+  "Languages": {
+    "levels": {
+      "elementary": "Elementary",
+      "limited_working": "Limited working",
+      "professional_working": "Professional working",
+      "full_professional": "Full professional",
+      "native": "Native or bilingual"
+    },
+    "language": "Language",
+    "level": "Level",
+    "languageOf": "Language {n}",
+    "levelOf": "Level of language {n}",
+    "noLevel": "Not specified",
+    "add": "Add language",
+    "full": "You reached the maximum of {max} languages",
+    "remove": "Remove language {n}",
+    "hint": "Add every language you speak, each with its level."
   }
 }

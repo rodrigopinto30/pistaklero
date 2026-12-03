@@ -1,6 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { LanguagesEditor } from "@/components/forms/languages-editor";
+import { parseLanguages } from "@/lib/languages";
 import { CountryPicker } from "@/components/forms/country-picker";
 import { useActionState } from "react";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
@@ -17,7 +19,8 @@ export type BasicsValues = {
   bio: string;
   country: string;
   city: string;
-  languages: string[];
+  /** JSON de [{ code, level }]: las filas de idiomas vuelven así si hay un error. */
+  languages: string;
   githubUrl: string;
   linkedinUrl: string;
   websiteUrl: string;
@@ -31,7 +34,7 @@ export function BasicsForm({ saved, countries, languages }: { saved: BasicsValue
 
   return (
     <form ref={formRef} action={action} noValidate className="flex flex-col gap-4">
-      <BasicsFields idPrefix="basics" saved={saved} countries={countries} languages={languages} errors={errors} value={v} />
+      <BasicsFields idPrefix="basics" countries={countries} languages={languages} errors={errors} value={v} />
       <SubmitButton />
       <FormMessage state={state} />
     </form>
@@ -41,20 +44,19 @@ export function BasicsForm({ saved, countries, languages }: { saved: BasicsValue
 /** Los campos de "Datos básicos" (también los usa el alta en un paso). */
 export function BasicsFields({
   idPrefix,
-  saved,
   countries,
   languages,
   errors,
   value,
 }: {
   idPrefix: string;
-  saved: BasicsValues;
   countries: Option[];
   languages: Option[];
   errors: Record<string, FieldError>;
   value: (name: keyof BasicsValues) => string;
 }) {
   const t = useTranslations("Profile.basics");
+  const tLanguages = useTranslations("Languages");
   const v = value;
   return (
     <>
@@ -75,25 +77,19 @@ export function BasicsFields({
         </Field>
       </FieldGrid>
 
-      <fieldset className="flex flex-col gap-2" aria-describedby={errors.languages ? `${idPrefix}-languages-error` : undefined}>
-        <legend className="mb-2 text-sm font-medium">{t("languages")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {languages.map((language) => (
-            <label
-              key={language.code}
-              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-3 text-sm has-checked:bg-primary/10 has-checked:text-primary"
-            >
-              <input
-                type="checkbox"
-                name="languages"
-                value={language.code}
-                defaultChecked={saved.languages.includes(language.code)}
-                className="size-4 shrink-0 accent-primary"
-              />
-              <span lang={language.code}>{language.name}</span>
-            </label>
-          ))}
-        </div>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-medium">{t("languages")}</legend>
+        <p id={`${idPrefix}-languages-hint`} className="text-sm text-muted-foreground">
+          {tLanguages("hint")}
+        </p>
+        {/* La key vuelve a armar las filas con lo enviado cuando el formulario vuelve con un error. */}
+        <LanguagesEditor
+          key={v("languages")}
+          idPrefix={idPrefix}
+          initial={parseLanguages(safeJson(v("languages")))}
+          options={languages}
+          invalid={Boolean(errors.languages)}
+        />
       </fieldset>
 
       {/* Uno debajo del otro: así se lee la dirección completa. */}
@@ -111,4 +107,12 @@ export function BasicsFields({
 
     </>
   );
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return [];
+  }
 }
