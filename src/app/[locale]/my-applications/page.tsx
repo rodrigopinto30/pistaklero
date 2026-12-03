@@ -136,7 +136,7 @@ export default async function MyApplicationsPage() {
                 </div>
                 <form action={removeExternalApplication}>
                   <input type="hidden" name="jobId" value={item.job_id} />
-                  <ConfirmButton variant="ghost" ariaLabel={t("external.removeFrom", { job: item.jobs?.title ?? "" })} title={t("external.removeTitle", { job: item.jobs?.title ?? "" })} description={t("external.removeHint")} confirmLabel={tConfirm("remove")}>
+                  <ConfirmButton variant="destructive" ariaLabel={t("external.removeFrom", { job: item.jobs?.title ?? "" })} title={t("external.removeTitle", { job: item.jobs?.title ?? "" })} description={t("external.removeHint")} confirmLabel={tConfirm("remove")}>
                     {t("external.remove")}
                   </ConfirmButton>
                 </form>

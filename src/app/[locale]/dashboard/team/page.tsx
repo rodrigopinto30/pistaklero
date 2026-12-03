@@ -107,7 +107,7 @@ export default async function TeamPage() {
                     </span>
                     <form action={revokeInvitation}>
                       <input type="hidden" name="invitationId" value={invitation.id} />
-                      <ConfirmButton variant="ghost" ariaLabel={t("revokeOf", { email: invitation.email })} title={tConfirm("revokeInvitation.title", { email: invitation.email })} description={tConfirm("revokeInvitation.description")} confirmLabel={tConfirm("remove")}>
+                      <ConfirmButton variant="destructive" ariaLabel={t("revokeOf", { email: invitation.email })} title={tConfirm("revokeInvitation.title", { email: invitation.email })} description={tConfirm("revokeInvitation.description")} confirmLabel={tConfirm("remove")}>
                         {t("revoke")}
                       </ConfirmButton>
                     </form>

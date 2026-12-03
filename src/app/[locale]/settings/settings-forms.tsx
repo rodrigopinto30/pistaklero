@@ -9,6 +9,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { idleState } from "@/lib/forms";
 import { Link } from "@/i18n/navigation";
 import { type DeleteState, deleteAccount, updateAccountPreferences } from "./actions";
+import { TypeToConfirmButton } from "@/components/account/type-to-confirm-button";
 
 export function PreferencesForm({ emailLocale, emailNotifications }: { emailLocale: string; emailNotifications: boolean }) {
   const t = useTranslations("Settings.preferences");
@@ -48,11 +49,15 @@ export function DeleteAccountForm({ locale, reauthHref }: { locale: string; reau
   return (
     <form action={action} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="locale" value={locale} />
-      <label className="flex min-h-10 cursor-pointer items-start gap-3">
-        <input type="checkbox" name="confirm" required className="mt-1 size-4 shrink-0 accent-primary" />
-        <span>{t("confirm")}</span>
-      </label>
-      <SubmitButton label={t("button")} variant="secondary" />
+      <TypeToConfirmButton
+        name="confirmWord"
+        word={t("word")}
+        title={t("dialogTitle")}
+        description={t("hint")}
+        confirmLabel={t("confirmButton")}
+      >
+        {t("button")}
+      </TypeToConfirmButton>
       <p role="status" className="text-sm empty:hidden">
         {state.status === "error" && state.code === "reauth" ? (
           <span className="text-destructive">

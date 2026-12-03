@@ -57,10 +57,20 @@ test("eliminar la cuenta borra todo", async ({ page }) => {
   await page.goto("/es/ajustes");
 
   const danger = page.getByRole("region", { name: "Eliminar mi cuenta" });
-  // Sin tildar la confirmación, el botón no hace nada.
-  await expect(danger.getByRole("button", { name: "Eliminar mi cuenta para siempre" })).toHaveAttribute("aria-disabled", "true");
-  await danger.getByLabel(/Entiendo que se borra todo/).check();
+  // Como en GitHub: hay que escribir ELIMINAR para habilitar el botón.
   await danger.getByRole("button", { name: "Eliminar mi cuenta para siempre" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "¿Eliminar tu cuenta para siempre?" });
+  const confirm = dialog.getByRole("button", { name: "Eliminar mi cuenta" });
+  await expect(confirm).toBeDisabled();
+  await expectNoA11yViolations(page);
+  await dialog.getByLabel(/Para confirmar, escribí/).fill("eliminar");
+  await expect(confirm).toBeDisabled();
+  // Cancelar cierra sin hacer nada.
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dialog).toBeHidden();
+  await danger.getByRole("button", { name: "Eliminar mi cuenta para siempre" }).click();
+  await dialog.getByLabel(/Para confirmar, escribí/).fill("ELIMINAR");
+  await confirm.click();
   await page.waitForURL("/es");
   await expect(page.getByRole("link", { name: "Ingresar" })).toBeVisible();
 

@@ -176,7 +176,7 @@ export function EntriesSection({ block, entries }: { block: EntryBlock; entries:
                 <form action={deleteEntry}>
                   <input type="hidden" name="block" value={block} />
                   <input type="hidden" name="id" value={entry.id} />
-                  <ConfirmButton variant="ghost" size="icon-sm" ariaLabel={t("deleteItem", { item: entry.heading })} title={tConfirm("deleteEntry.title", { item: entry.heading })} description={tConfirm("noUndo")} confirmLabel={tConfirm("delete")}>
+                  <ConfirmButton variant="destructive" size="icon-sm" ariaLabel={t("deleteItem", { item: entry.heading })} title={tConfirm("deleteEntry.title", { item: entry.heading })} description={tConfirm("noUndo")} confirmLabel={tConfirm("delete")}>
                     <Trash2 aria-hidden="true" />
                   </ConfirmButton>
                 </form>
