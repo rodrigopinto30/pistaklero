@@ -1,6 +1,7 @@
 "use client";
 
 import { Search, SlidersHorizontal, X } from "lucide-react";
+import { CountryPicker } from "@/components/forms/country-picker";
 import Form from "next/form";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -235,14 +236,7 @@ export function SearchBar({ countries }: { countries: Option[] }) {
                     <label htmlFor="header-country" className="text-sm font-medium">
                       {tj("country")}
                     </label>
-                    <NativeSelect id="header-country" name="country" defaultValue={filters.country} onChange={applyNow}>
-                      <option value="">{t("any")}</option>
-                      {countries.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </NativeSelect>
+                    <CountryPicker id="header-country" name="country" options={countries} defaultValue={filters.country} emptyLabel={t("any")} onChange={(_, form) => form?.requestSubmit()} />
                   </div>
                   <div className="flex flex-col gap-2">
                     <label htmlFor="header-lang" className="text-sm font-medium">

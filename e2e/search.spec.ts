@@ -123,8 +123,16 @@ test("los filtros quedan abiertos mientras se usan y se repliegan al tocar afuer
   await page.getByRole("group", { name: "Filtros rápidos" }).getByText("Remoto", { exact: true }).click();
   await expect(page).toHaveURL(/remote=1/);
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await page.getByRole("search").getByLabel("País").selectOption({ index: 1 });
-  await expect(page).toHaveURL(/country=/);
+  // El país se busca escribiendo y se elige con Enter; cada opción tiene su bandera.
+  const country = page.getByRole("search").getByRole("combobox", { name: "País" });
+  await country.fill("arg");
+  const options = page.getByRole("listbox", { name: "Países" });
+  await expect(options.getByRole("option")).toHaveCount(1);
+  await expect(options.getByRole("option", { name: "Argentina" }).locator("img[src='/flags/ar.svg']")).toBeVisible();
+  await expectNoA11yViolations(page);
+  await country.press("Enter");
+  await expect(page).toHaveURL(/country=AR/);
+  await expect(page.getByRole("search").locator("img[src='/flags/ar.svg']").filter({ visible: true })).toHaveCount(1);
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
 
   // Un clic afuera lo repliega.

@@ -1,10 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { CountryPicker } from "@/components/forms/country-picker";
 import { useActionState } from "react";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 import { type FieldError, idleState } from "@/lib/forms";
 import { updateBasics } from "../actions";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -67,14 +67,7 @@ export function BasicsFields({
       <FieldGrid>
         <Field id={`${idPrefix}-country`} name="country" label={t("country")} error={errors.country}>
           {(p) => (
-            <NativeSelect {...p} autoComplete="country" defaultValue={v("country")}>
-              <option value="">{t("noCountry")}</option>
-              {countries.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </NativeSelect>
+            <CountryPicker {...p} options={countries} defaultValue={v("country")} emptyLabel={t("noCountry")} />
           )}
         </Field>
         <Field id={`${idPrefix}-city`} name="city" label={t("city")} error={errors.city}>

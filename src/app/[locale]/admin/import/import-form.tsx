@@ -1,6 +1,7 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
+import { CountryPicker } from "@/components/forms/country-picker";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
@@ -82,14 +83,7 @@ function ReviewForm({ proposed, countries }: { proposed: Record<string, string>;
       <FieldGrid className="sm:grid-cols-3">
         <Field id="imp-country" name="country" label={tj("country")} error={errors.country}>
           {(p) => (
-            <NativeSelect {...p} defaultValue={v("country")}>
-              <option value="">{tj("noCountry")}</option>
-              {countries.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </NativeSelect>
+            <CountryPicker {...p} options={countries} defaultValue={v("country")} emptyLabel={tj("noCountry")} />
           )}
         </Field>
         <Field id="imp-city" name="city" label={tj("city")} error={errors.city}>

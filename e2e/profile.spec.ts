@@ -11,10 +11,17 @@ test.describe("perfil del candidato", () => {
     await basics.getByLabel(/Titular/).fill("Frontend Junior · React");
     await basics.getByRole("textbox", { name: /Sobre mí/ }).fill("Me encanta hacer interfaces accesibles.");
     await basics.getByLabel("Español").check();
+    // El país, con el teclado: se escribe, se baja con la flecha y se elige con Enter.
+    const country = basics.getByRole("combobox", { name: /País/ });
+    await country.fill("uru");
+    await country.press("ArrowDown");
+    await country.press("Enter");
+    await expect(country).toHaveValue("Uruguay");
     await basics.getByRole("button", { name: "Guardar" }).click();
     await expectToast(page, "Cambios guardados.");
     await page.reload();
     await expect(page.getByRole("region", { name: "Datos básicos" }).getByLabel(/Titular/)).toHaveValue("Frontend Junior · React");
+    await expect(page.getByRole("region", { name: "Datos básicos" }).getByRole("combobox", { name: /País/ })).toHaveValue("Uruguay");
 
     // Habilidades
     const skills = page.getByRole("region", { name: "Habilidades" });

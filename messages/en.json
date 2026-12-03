@@ -1933,5 +1933,13 @@
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "close": "Close"
+  },
+  "CountryPicker": {
+    "placeholder": "Search a country",
+    "addPlaceholder": "Search and add countries",
+    "list": "Countries",
+    "selected": "Selected countries",
+    "remove": "Remove {name}",
+    "noResults": "No countries match that name."
   }
 }
