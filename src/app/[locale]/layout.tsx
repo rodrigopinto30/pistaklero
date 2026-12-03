@@ -36,7 +36,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     // Base para las URLs absolutas (canonical, hreflang, Open Graph).
     metadataBase: new URL(getPublicEnv().NEXT_PUBLIC_SITE_URL),
-    title: { default: t("title"), template: `%s · ${t("title")}` },
+    // En la pestaña del navegador: "Pistaklero - Publicaciones", "Pistaklero - Mi perfil"…
+    title: { default: t("title"), template: `${t("title")} - %s` },
     description: t("description"),
     openGraph: { siteName: t("title"), type: "website", locale: locale === "en" ? "en_US" : "es_AR" },
   };

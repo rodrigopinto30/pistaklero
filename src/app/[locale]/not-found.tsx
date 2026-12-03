@@ -8,10 +8,11 @@ import { NotFoundContent } from "@/components/not-found-content";
 export default async function NotFound() {
   const locale = await getLocale();
   const t = await getTranslations("NotFound");
+  const tMeta = await getTranslations("Metadata");
 
   return (
     <>
-      <title>{t("title")}</title>
+      <title>{`${tMeta("title")} - ${t("title")}`}</title>
       <NotFoundContent locale={locale} />
     </>
   );
