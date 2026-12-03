@@ -725,12 +725,7 @@
     "onlyCandidates": "Solo las cuentas de candidato pueden postularse.",
     "alreadyApplied": "Ya te postulaste:",
     "viewApplications": "Ver mis postulaciones",
-    "incompleteTitle": "Para postularte, completá tu perfil:",
     "completeProfile": "Completar mi perfil",
-    "missing": {
-      "headline": "Un titular (por ejemplo: Frontend Junior · React)",
-      "experience": "Una experiencia, un proyecto o una formación"
-    },
     "errors": {
       "not_candidate": "Solo las cuentas de candidato pueden postularse.",
       "job_not_available": "Esta oferta ya no recibe postulaciones.",
@@ -743,10 +738,16 @@
       "unknown": "No pudimos enviar la postulación. Probá de nuevo."
     },
     "successToast": "¡Listo! Tu postulación fue enviada. 🚀",
-    "suggestSkillsTitle": "Tip:",
-    "suggestSkills": "sumá tus habilidades. No es obligatorio, pero las empresas las miran primero.",
-    "suggestSkillsLink": "Completar habilidades",
-    "applyExternal": "Postularme"
+    "applyExternal": "Postularme",
+    "tips": {
+      "title": "Tip: completá tu perfil para tener más chances",
+      "intro": "Podés postularte igual. Pero las empresas responden más a los perfiles completos. Te falta:",
+      "headline": "Un titular que diga qué hacés (por ejemplo: Frontend Junior · React)",
+      "experience": "Una experiencia, un proyecto o una formación",
+      "skills": "Tus habilidades: las empresas buscan por ellas",
+      "photo": "Una foto de perfil",
+      "bio": "Unas líneas sobre vos en «Sobre mí»"
+    }
   },
   "Applications": {
     "metaTitle": "Mis postulaciones",

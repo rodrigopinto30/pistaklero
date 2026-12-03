@@ -1139,9 +1139,6 @@ isOneToOne: false
 "candidate_card_visible":
 { Args: { "p_candidate_id": string }; Returns: boolean
                            },
-"candidate_missing_requirements":
-{ Args: { "p_candidate_id": string }; Returns: (string)[]
-                           },
 "candidate_suggestions":
 { Args: { "p_candidate_id": string }; Returns: (string)[]
                            },

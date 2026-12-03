@@ -5,9 +5,17 @@ import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
+import { Emoji } from "@/components/emoji";
 import { ApplyForm } from "./apply-form";
 
-const MISSING = ["headline", "experience"] as const;
+/** Lo que conviene completar para tener más chances, en orden de importancia (con su sección del perfil). */
+const SUGGESTIONS = [
+  { key: "headline", emoji: "✍️", hash: "basics-title" },
+  { key: "experience", emoji: "💼", hash: "experience-title" },
+  { key: "skills", emoji: "🛠️", hash: "skills-title" },
+  { key: "photo", emoji: "📸", hash: "person-title" },
+  { key: "bio", emoji: "🙋", hash: "basics-title" },
+] as const;
 
 /** Lo que ve cada persona en el lugar del botón "Postularme". */
 export async function ApplyPanel({ jobId, slug, autoOpen = false }: { jobId: string; slug: string; autoOpen?: boolean }) {
@@ -28,9 +36,8 @@ export async function ApplyPanel({ jobId, slug, autoOpen = false }: { jobId: str
   if (profile?.role !== "candidate") return <p className="text-sm text-muted-foreground">{t("onlyCandidates")}</p>;
 
   const supabase = await createClient();
-  const [{ data: existing }, { data: missing }, { data: suggestions }, { data: questions }] = await Promise.all([
+  const [{ data: existing }, { data: suggestions }, { data: questions }] = await Promise.all([
     supabase.from("applications").select("status").eq("job_id", jobId).eq("candidate_id", profile.id).maybeSingle(),
-    supabase.rpc("candidate_missing_requirements", { p_candidate_id: profile.id }),
     supabase.rpc("candidate_suggestions", { p_candidate_id: profile.id }),
     supabase.from("job_questions").select("id, type, prompt, options, required").eq("job_id", jobId).order("position"),
   ]);
@@ -48,34 +55,32 @@ export async function ApplyPanel({ jobId, slug, autoOpen = false }: { jobId: str
     );
   }
 
-  const pending = MISSING.filter((item) => missing?.includes(item));
-  if (pending.length > 0) {
-    return (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm">{t("incompleteTitle")}</p>
-        <ul className="ml-5 list-disc text-sm text-muted-foreground">
-          {pending.map((item) => (
-            <li key={item}>{t(`missing.${item}`)}</li>
-          ))}
-        </ul>
-        <Link href="/profile" className={buttonVariants()}>
-          {t("completeProfile")}
-        </Link>
-      </div>
-    );
-  }
+  const tips = SUGGESTIONS.filter((item) => suggestions?.includes(item.key));
 
   return (
     <div className="flex flex-col gap-3">
       <ApplyForm jobId={jobId} questions={questions ?? []} autoOpen={autoOpen} />
-      {/* No es obligatorio, pero ayuda: las empresas filtran por habilidades. */}
-      {suggestions?.includes("skills") && (
-        <p className="rounded-xl bg-warn/10 p-3 text-sm text-foreground">
-          <span className="font-medium">{t("suggestSkillsTitle")}</span> {t("suggestSkills")}{" "}
-          <Link href={{ pathname: "/profile", hash: "skills-title" }} className="font-medium text-primary underline underline-offset-4">
-            {t("suggestSkillsLink")}
+      {/* No hace falta para postularse, pero ayuda: con el perfil completo, las empresas responden más. */}
+      {tips.length > 0 && (
+        <section aria-labelledby="apply-tips" className="flex flex-col gap-2 rounded-xl bg-warn/10 p-4 text-sm">
+          <h3 id="apply-tips" className="font-semibold">
+            <Emoji symbol="💡" /> {t("tips.title")}
+          </h3>
+          <p className="text-muted-foreground">{t("tips.intro")}</p>
+          <ul className="flex flex-col gap-1.5">
+            {tips.map((tip) => (
+              <li key={tip.key} className="flex gap-2">
+                <Emoji symbol={tip.emoji} className="w-5 shrink-0 text-center" />
+                <Link href={{ pathname: "/profile", hash: tip.hash }} className="underline-offset-4 hover:underline">
+                  {t(`tips.${tip.key}`)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link href="/profile" className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}>
+            {t("completeProfile")} <Emoji symbol="✨" />
           </Link>
-        </p>
+        </section>
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(19);
+select plan(18);
 
 -- Empresa con una oferta que tiene 2 preguntas
 select tests.create_user('rrhh@postu.pgtap.test') as owner \gset
@@ -19,16 +19,16 @@ insert into public.job_questions (job_id, position, type, prompt, options) value
 select tests.create_user('ana@pgtap.test') as ana \gset
 select tests.authenticate_as(:'ana');
 select public.onboard_candidate('Ana', '', 'Pérez', '', 'es');
-select throws_ok(format($$select public.apply_to_job(%L, '{}')$$, :'job'), 'P0001', 'profile_incomplete', 'con el perfil incompleto no se puede postular');
-select is(public.candidate_missing_requirements(auth.uid()), array['headline', 'experience'], 'se sabe exactamente qué falta');
-select is(public.candidate_suggestions(auth.uid()), array['skills'], 'las habilidades se recomiendan, no se exigen');
+-- Con el perfil incompleto igual puede postularse (acá lo frena otra cosa: las preguntas obligatorias).
+select throws_ok(format($$select public.apply_to_job(%L, '{}')$$, :'job'), 'P0001', 'answer_required', 'el perfil incompleto no impide postularse');
+select is(public.candidate_suggestions(auth.uid()), array['headline', 'experience', 'skills', 'photo', 'bio'], 'se recomienda todo lo que falta');
 
--- Completa el perfil (sin habilidades: igual puede postularse)
+-- Va completando: las recomendaciones se achican.
 update public.candidates set headline = 'Frontend Junior' where user_id = auth.uid();
 insert into public.candidate_projects (candidate_id, title) values (auth.uid(), 'Portfolio');
-select is(public.candidate_missing_requirements(auth.uid()), array[]::text[], 'con titular y un proyecto ya está lista');
+select is(public.candidate_suggestions(auth.uid()), array['skills', 'photo', 'bio'], 'con titular y un proyecto');
 insert into public.candidate_skills (candidate_id, skill_id) select auth.uid(), id from public.skills where slug = 'react';
-select is(public.candidate_suggestions(auth.uid()), array[]::text[], 'con una habilidad ya no hay recomendaciones');
+select is(public.candidate_suggestions(auth.uid()), array['photo', 'bio'], 'y con una habilidad');
 
 select throws_ok(format($$select public.apply_to_job(%L, '{}')$$, :'job'), 'P0001', 'answer_required', 'las preguntas obligatorias se responden');
 select throws_ok(format($$select public.apply_to_job(%L, jsonb_build_object(%L, 'Me encanta', %L, 7))$$, :'job', :'q1', :'q2'),

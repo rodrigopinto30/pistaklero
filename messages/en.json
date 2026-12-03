@@ -725,12 +725,7 @@
     "onlyCandidates": "Only candidate accounts can apply.",
     "alreadyApplied": "You already applied:",
     "viewApplications": "View my applications",
-    "incompleteTitle": "To apply, complete your profile:",
     "completeProfile": "Complete my profile",
-    "missing": {
-      "headline": "A headline (for example: Junior Frontend · React)",
-      "experience": "An experience, a project or education"
-    },
     "errors": {
       "not_candidate": "Only candidate accounts can apply.",
       "job_not_available": "This job no longer accepts applications.",
@@ -743,10 +738,16 @@
       "unknown": "We couldn't send the application. Please try again."
     },
     "successToast": "Done! Your application was sent. 🚀",
-    "suggestSkillsTitle": "Tip:",
-    "suggestSkills": "add your skills. It's optional, but companies look at them first.",
-    "suggestSkillsLink": "Add skills",
-    "applyExternal": "Apply"
+    "applyExternal": "Apply",
+    "tips": {
+      "title": "Tip: complete your profile to boost your chances",
+      "intro": "You can apply anyway. But companies reply more to complete profiles. You're missing:",
+      "headline": "A headline that says what you do (for example: Frontend Junior · React)",
+      "experience": "An experience, a project or some education",
+      "skills": "Your skills: companies search by them",
+      "photo": "A profile photo",
+      "bio": "A few lines about you in “About me”"
+    }
   },
   "Applications": {
     "metaTitle": "My applications",
