@@ -17,23 +17,24 @@ describe("basicsSchema", () => {
 });
 
 describe("entrySchemas", () => {
-  it("convierte los meses a fechas", () => {
-    const result = entrySchemas.experience.parse({ companyName: "Acme", title: "Dev", startDate: "2024-03", endDate: "2024-09", description: "" });
+  it("acepta fechas ISO", () => {
+    const result = entrySchemas.experience.parse({ companyName: "Acme", title: "Dev", startDate: "2024-03-01", endDate: "2024-09-01", description: "" });
     expect(result.startDate).toBe("2024-03-01");
     expect(result.endDate).toBe("2024-09-01");
   });
 
   it("si sigue en curso no guarda fecha de fin", () => {
-    const result = entrySchemas.experience.parse({ companyName: "Acme", title: "Dev", startDate: "2024-03", endDate: "2024-09", current: "on", description: "" });
+    const result = entrySchemas.experience.parse({ companyName: "Acme", title: "Dev", startDate: "2024-03-01", endDate: "2024-09-01", current: "on", description: "" });
     expect(result.endDate).toBeUndefined();
   });
 
   it.each([
-    [{ endDate: "2023-01" }, "end_before_start"],
+    [{ endDate: "2023-01-01" }, "end_before_start"],
     [{ endDate: "" }, "end_required"],
-    [{ endDate: "marzo" }, "invalid_month"],
+    [{ endDate: "marzo" }, "invalid_date"],
+    [{ endDate: "2024-02-30" }, "invalid_date"],
   ])("explica el problema con la fecha de fin %o", (dates, message) => {
-    const result = entrySchemas.education.safeParse({ institution: "UBA", degree: "Lic.", startDate: "2024-03", ...dates });
+    const result = entrySchemas.education.safeParse({ institution: "UBA", degree: "Lic.", startDate: "2024-03-01", ...dates });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]).toMatchObject({ path: ["endDate"], message });
   });

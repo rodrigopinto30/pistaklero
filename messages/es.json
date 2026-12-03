@@ -136,7 +136,7 @@
       "end_before_start": "La fecha de fin no puede ser anterior a la de inicio.",
       "end_required": "Completá la fecha de fin o marcá que sigue en curso.",
       "invalid_url": "Escribí una dirección web válida, por ejemplo github.com/tu-usuario.",
-      "invalid_month": "Escribí el mes con el formato AAAA-MM, por ejemplo 2024-03.",
+      "invalid_date": "Escribí una fecha válida, por ejemplo 30/09/2025.",
       "amount_positive": "Escribí un monto mayor a 0, solo con números.",
       "too_many_gifs": "Hasta 3 GIFs por texto: sacá alguno."
     },
@@ -230,8 +230,7 @@
       "addTitle": "Agregar",
       "editItem": "Editar {item}",
       "deleteItem": "Eliminar {item}",
-      "monthHint": "Formato AAAA-MM, por ejemplo 2024-03.",
-      "endHint": "Formato AAAA-MM.",
+      "dateHint": "Escribila como 30/09/2025 o elegila en el calendario.",
       "experience": {
         "title": "Experiencia",
         "empty": "Sin experiencia cargada. Si recién empezás, sumá proyectos.",
@@ -1924,5 +1923,15 @@
     "coverOf": "Portada de {name}",
     "previewOf": "Vista previa de {title}",
     "providerPhoto": "Tu foto de {provider}"
+  },
+  "DateField": {
+    "placeholder": "dd/mm/aaaa",
+    "open": "Elegir la fecha en el calendario",
+    "dialog": "Calendario",
+    "month": "Mes",
+    "year": "Año",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "close": "Cerrar"
   }
 }

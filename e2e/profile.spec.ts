@@ -28,15 +28,17 @@ test.describe("perfil del candidato", () => {
     await experience.getByText("Agregar experiencia", { exact: true }).first().click();
     await experience.getByLabel(/Puesto/).fill("Pasante de desarrollo");
     await experience.getByLabel(/Empresa/).fill("Startup Uno");
-    await experience.getByLabel(/Inicio/).fill("2025-06");
-    await experience.getByLabel(/Fin/).fill("2025-01");
+    // La fecha se escribe a mano: las barras se agregan solas.
+    await experience.getByLabel(/Inicio/).pressSequentially("01062025");
+    await expect(experience.getByLabel(/Inicio/)).toHaveValue("01/06/2025");
+    await experience.getByLabel(/Fin/).fill("15/01/2025");
     await experience.getByRole("button", { name: "Agregar experiencia" }).click();
     await expect(experience.getByText("La fecha de fin no puede ser anterior a la de inicio.")).toBeVisible();
     await expect(experience.getByLabel(/Fin/)).toBeFocused();
     await experience.getByLabel(/Fin/).fill("");
     await experience.getByRole("button", { name: "Agregar experiencia" }).click();
     await expect(experience.getByText("Completá la fecha de fin o marcá que sigue en curso.")).toBeVisible();
-    await experience.getByLabel(/Fin/).fill("2025-12");
+    await experience.getByLabel(/Fin/).fill("31/12/2025");
     await experience.getByRole("button", { name: "Agregar experiencia" }).click();
     await expect(experience.getByRole("heading", { name: "Pasante de desarrollo" })).toBeVisible();
 
@@ -45,9 +47,18 @@ test.describe("perfil del candidato", () => {
     await education.getByText("Agregar formación", { exact: true }).first().click();
     await education.getByLabel(/Título o curso/).fill("Tecnicatura en Programación");
     await education.getByLabel(/Institución/).fill("UTN");
-    await education.getByLabel(/Inicio/).fill("2024-03");
+    // O se elige en el calendario, con selector de mes y de año.
+    await education.getByRole("button", { name: "Elegir la fecha en el calendario" }).first().click();
+    const calendar = page.getByRole("dialog", { name: "Calendario" });
+    await calendar.getByRole("combobox", { name: "Año" }).selectOption("2024");
+    await calendar.getByRole("combobox", { name: "Mes" }).selectOption({ label: "marzo" });
+    await expectNoA11yViolations(page);
+    await calendar.getByRole("button", { name: /^viernes, 1 de marzo de 2024$/ }).click();
+    await expect(calendar).toBeHidden();
+    await expect(education.getByLabel(/Inicio/)).toHaveValue("01/03/2024");
+    // En curso: "Fin" no desaparece, queda deshabilitado.
     await education.getByLabel("Lo estoy cursando").check();
-    await expect(education.getByLabel(/Fin/)).toBeHidden();
+    await expect(education.getByLabel(/Fin/)).toBeDisabled();
     await education.getByRole("button", { name: "Agregar formación" }).click();
     await expect(education.getByText(/Actualidad/)).toBeVisible();
 

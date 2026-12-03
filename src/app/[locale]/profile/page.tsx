@@ -25,8 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle"), robots: { index: false } };
 }
 
-/** "2024-03-01" → "2024-03" para <input type="month">. */
-const toMonth = (date: string | null) => (date ? date.slice(0, 7) : "");
+/** Las fechas van tal cual ("2024-03-01"): el campo de fecha las muestra con el formato del idioma. */
+const toMonth = (date: string | null) => date ?? "";
 
 export default async function ProfilePage() {
   const locale = await getLocale();
