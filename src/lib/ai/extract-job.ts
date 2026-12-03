@@ -34,11 +34,9 @@ export async function extractJob(posting: string): Promise<ExtractResult> {
 
   try {
     const response = await client.beta.messages.parse({
-      model: "claude-opus-5-5",
+      // Haiku: el modelo chico y barato; para extraer datos de una oferta alcanza.
+      model: "claude-haiku-5-5",
       max_tokens: 4000,
-      // Si el modelo declina por política, la API reintenta con otro modelo en la misma llamada.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
       output_config: { effort: "low", format: betaZodOutputFormat(extractedJobSchema) },
       system: SYSTEM,
       messages: [{ role: "user", content: `<job_posting>\n${text}\n</job_posting>` }],

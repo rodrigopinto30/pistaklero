@@ -2044,7 +2044,9 @@
       "refused": "We couldn't read that file. Try another PDF.",
       "not_a_cv": "That PDF doesn't look like a CV. Try another file.",
       "failed": "We couldn't read your CV. Try again in a while.",
-      "nothing_new": "Your profile already has everything in the CV. 🙌"
+      "nothing_new": "Your profile already has everything in the CV. 🙌",
+      "too_many_pages": "The PDF has more than 10 pages. Upload just your CV.",
+      "site_limit": "Many CVs were already read on Pistaklero today. Try again tomorrow or fill in the fields by hand."
     },
     "review": {
       "title": "This is what we found in your CV",
