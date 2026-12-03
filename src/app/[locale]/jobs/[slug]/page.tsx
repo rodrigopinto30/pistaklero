@@ -1,4 +1,5 @@
 import { Bookmark, Briefcase, CalendarClock, Laptop, MapPin, Signal } from "lucide-react";
+import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -70,6 +71,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   const locale = await getLocale();
   const t = await getTranslations("Jobs");
   const tActions = await getTranslations("Jobs.actions");
+  const tImages = await getTranslations("Images");
   const format = await getFormatter();
   const supabase = await createClient();
   const [{ data: skills }, { data: posters }] = await Promise.all([
@@ -102,8 +104,10 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
         <header className="flex flex-col gap-4 rounded-2xl bg-card shadow-soft p-6">
           <div className="flex items-center gap-3">
             {logo ? (
-              // eslint-disable-next-line @next/next/no-img-element -- WebP de 256 px ya optimizado, desde nuestro Storage.
-              <img src={logo} alt="" width={48} height={48} className="size-12 rounded-xl bg-muted object-contain" />
+              <ImageTooltip label={tImages("logoOf", { name: company?.name ?? "" })}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- WebP de 256 px ya optimizado, desde nuestro Storage. */}
+                <img src={logo} alt="" width={48} height={48} className="size-12 rounded-xl bg-muted object-contain" />
+              </ImageTooltip>
             ) : null}
             {company && (
               <Link href={{ pathname: "/companies/[slug]", params: { slug: company.slug } }} className="inline-flex items-center gap-1 font-medium text-violet underline-offset-4 hover:underline">

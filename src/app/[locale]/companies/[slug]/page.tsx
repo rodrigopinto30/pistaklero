@@ -1,4 +1,5 @@
 import { Building2, CircleAlert, ExternalLink, Factory, MapPin, Rocket, Users } from "lucide-react";
+import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -67,6 +68,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
   const tab: Tab = TABS.find((t) => t === requested) ?? "about";
   const locale = await getLocale();
   const t = await getTranslations("CompanyPage");
+  const tImages = await getTranslations("Images");
   const td = await getTranslations("Company.details");
   const tIndustry = await getTranslations("Industries");
   const supabase = await createClient();
@@ -111,11 +113,13 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
       {(await isActiveAdmin()) && <CompanyModeration company={company} />}
       {/* Portada, logo y datos principales */}
       <header className="overflow-hidden rounded-3xl bg-card shadow-soft">
-        <CompanyCover name={company.name} coverPath={company.cover_path} logoPath={company.logo_path} className="aspect-[3/1] max-h-72 w-full" />
+        <CompanyCover name={company.name} coverPath={company.cover_path} logoPath={company.logo_path} className="aspect-[3/1] max-h-72 w-full" tooltip={tImages("coverOf", { name: company.name })} />
         <div className="flex flex-col gap-4 px-6 pb-6 sm:flex-row sm:items-end">
           {logo ? (
-            // eslint-disable-next-line @next/next/no-img-element -- WebP de 256 px ya optimizado, desde nuestro Storage.
-            <img src={logo} alt="" width={96} height={96} className="-mt-12 size-24 shrink-0 rounded-2xl bg-card object-contain p-1 shadow-soft-lg ring-4 ring-card" />
+            <ImageTooltip label={tImages("logoOf", { name: company.name })} className="-mt-12">
+              {/* eslint-disable-next-line @next/next/no-img-element -- WebP de 256 px ya optimizado, desde nuestro Storage. */}
+              <img src={logo} alt="" width={96} height={96} className="size-24 shrink-0 rounded-2xl bg-card object-contain p-1 shadow-soft-lg ring-4 ring-card" />
+            </ImageTooltip>
           ) : (
             <div aria-hidden="true" className="-mt-12 flex size-24 shrink-0 items-center justify-center rounded-2xl bg-muted shadow-soft-lg ring-4 ring-card">
               <Building2 className="size-10 text-muted-foreground" />

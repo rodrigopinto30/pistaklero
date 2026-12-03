@@ -34,12 +34,12 @@ export async function TalentCard({ person, locale, saved, note, headingLevel = 2
   return (
     <article aria-labelledby={`talent-${person.user_id}`} className="relative flex h-full flex-col gap-3 rounded-2xl bg-card p-5 shadow-soft transition-shadow hover:shadow-soft-lg">
       <div className="flex items-center gap-3">
-        <Avatar path={person.avatar_path} name={person.full_name} size="lg" />
+        <Avatar path={person.avatar_path} name={person.full_name} size="lg" inCard />
         <div className="flex min-w-0 flex-1 flex-col">
           <Heading id={`talent-${person.user_id}`} className="min-w-0 font-semibold">
             {/* El enlace cubre toda la tarjeta; su nombre accesible es el de la persona. */}
             {/* 24 px de alto: objetivo táctil mínimo aunque tenga los botones al lado (WCAG 2.5.8). */}
-            <Link href={{ pathname: "/p/[slug]", params: { slug: person.slug } }} className="block truncate leading-6 after:absolute after:inset-0 after:rounded-2xl">
+            <Link href={{ pathname: "/p/[slug]", params: { slug: person.slug } }} data-card-link className="block truncate leading-6 after:absolute after:inset-0 after:rounded-2xl">
               {person.full_name}
             </Link>
           </Heading>

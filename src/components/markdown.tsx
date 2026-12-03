@@ -4,6 +4,7 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { HIGHLIGHTS, TEXT_COLORS } from "@/lib/editor/palette";
 import { isGiphyUrl } from "@/lib/gifs/gifs";
+import { ImageTooltip } from "@/components/image-tooltip";
 
 /*
  * Textos de usuarios (descripciones, publicaciones, bio…) en Markdown. Seguro por diseño (OWASP A05):
@@ -54,8 +55,18 @@ export function Markdown({ children, lang }: { children: string; lang?: string }
           code: ({ children }) => <code className="rounded bg-muted px-1 py-0.5 font-mono text-sm">{children}</code>,
           img: ({ src, alt }) =>
             typeof src === "string" && isGiphyUrl(src) ? (
-              // eslint-disable-next-line @next/next/no-img-element -- GIF animado de GIPHY: no se optimiza.
-              <img src={src} alt={alt ?? "GIF"} loading="lazy" referrerPolicy="no-referrer" className="max-h-72 w-auto max-w-full rounded-xl" />
+              // Se puede enfocar: con el teclado también se ve su descripción (el mismo texto que su alt).
+              <ImageTooltip label={alt || "GIF"} className="max-w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element -- GIF animado de GIPHY: no se optimiza. */}
+                <img
+                  src={src}
+                  alt={alt || "GIF"}
+                  tabIndex={0}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="max-h-72 w-auto max-w-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                />
+              </ImageTooltip>
             ) : null,
         }}
       >

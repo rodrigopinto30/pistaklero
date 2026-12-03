@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+import { ImageTooltip } from "@/components/image-tooltip";
 import { avatarUrl } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
@@ -20,24 +22,37 @@ const SIZES = {
 
 /**
  * Foto de perfil redonda, o las iniciales si no hay foto.
- * Es decorativa (alt=""): el nombre siempre está escrito al lado.
+ * Es decorativa (alt=""): el nombre siempre está escrito al lado. Al pasar el mouse dice de quién es
+ * (sin `tooltip` dentro de botones, que ya tienen su nombre; `inCard` en tarjetas que se abren enteras).
  */
 export function Avatar({
   path,
   name,
   size = "md",
   className,
+  tooltip = true,
+  inCard = false,
 }: {
   path: string | null | undefined;
   name: string;
   size?: keyof typeof SIZES;
   className?: string;
+  tooltip?: boolean;
+  inCard?: boolean;
 }) {
+  const t = useTranslations("Images");
   const src = avatarUrl(path);
   const base = cn("inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full", SIZES[size], className);
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element -- WebP de 256 px ya optimizado, desde nuestro Storage.
-    return <img src={src} alt="" width={256} height={256} className={cn(base, "bg-muted object-cover")} />;
+    const image = <img src={src} alt="" width={256} height={256} className={cn(base, "bg-muted object-cover")} />;
+    return tooltip ? (
+      <ImageTooltip label={t("photoOf", { name })} inCard={inCard}>
+        {image}
+      </ImageTooltip>
+    ) : (
+      image
+    );
   }
   return (
     <span aria-hidden="true" className={cn(base, "bg-secondary font-semibold text-secondary-foreground select-none")}>
