@@ -19,17 +19,24 @@ test("en el alta, el CV completa todo el formulario y se revisa antes de finaliz
   test.skip((await card.count()) === 0, "El servidor no tiene CV_IMPORT_FAKE ni ANTHROPIC_API_KEY.");
   await expectNoA11yViolations(page);
 
-  // Un archivo que no es PDF se rechaza por su contenido.
-  await card.getByLabel(/Tu CV en PDF/).setInputFiles({ name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("hola") });
-  await card.getByRole("button", { name: "Completar con mi CV" }).click();
-  await expect(card.getByRole("status")).toHaveText("El archivo tiene que ser un PDF.");
+  // Sin archivo, o con uno que no cumple, el botón queda desactivado y se dice por qué.
+  const input = card.getByLabel(/Tu CV en PDF/);
+  const button = card.getByRole("button", { name: "Completar con mi CV" });
+  await expect(button).toBeDisabled();
+  // Un archivo que no es PDF se rechaza por su contenido, aunque se llame .pdf.
+  await input.setInputFiles({ name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("hola") });
+  await expect(input).toHaveAccessibleDescription(/El archivo tiene que ser un PDF\./);
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await expect(button).toBeDisabled();
   // Más de 10 páginas no es un CV (y cada página cuesta al leerla).
-  await card.getByLabel(/Tu CV en PDF/).setInputFiles(await pdf(11));
-  await card.getByRole("button", { name: "Completar con mi CV" }).click();
-  await expect(card.getByRole("status")).toHaveText("El PDF tiene más de 10 páginas. Subí solo tu CV.");
+  await input.setInputFiles(await pdf(11));
+  await expect(input).toHaveAccessibleDescription(/El PDF tiene más de 10 páginas\./);
+  await expect(button).toBeDisabled();
+  await expectNoA11yViolations(page);
 
-  await card.getByLabel(/Tu CV en PDF/).setInputFiles(await pdf(2));
-  await card.getByRole("button", { name: "Completar con mi CV" }).click();
+  await input.setInputFiles(await pdf(2));
+  await expect(input).not.toHaveAttribute("aria-invalid");
+  await button.click();
   await expect(card.getByRole("status")).toContainText("Completamos el formulario con tu CV");
 
   const basics = page.getByRole("region", { name: "Datos básicos" });
@@ -76,6 +83,8 @@ test("en el perfil, el CV agrega solo lo que falta y se elige qué", async ({ pa
   test.skip((await card.count()) === 0, "El servidor no tiene CV_IMPORT_FAKE ni ANTHROPIC_API_KEY.");
 
   await card.getByLabel(/Tu CV en PDF/).setInputFiles(await pdf(1));
+  // El aviso solo aclara el uso, sin nombrar a nadie (los proveedores están en Privacidad).
+  await expect(card.getByText("Usamos tu CV solo para completar los campos y no lo guardamos.", { exact: false })).toBeVisible();
   await card.getByRole("button", { name: "Completar con mi CV" }).click();
   const review = card.getByRole("heading", { name: /Esto encontramos en tu CV/ });
   await expect(review).toBeFocused();

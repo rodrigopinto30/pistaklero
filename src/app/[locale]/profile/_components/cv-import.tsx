@@ -2,11 +2,12 @@
 
 import { FileText, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { type ChangeEvent, useActionState, useEffect, useId, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Emoji } from "@/components/emoji";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { type CvFileCheck, checkCvFile } from "@/lib/cv-import/file";
 import type { CvPrefill } from "@/lib/cv-import/normalize";
 import { countryName, formatMonth, languageName } from "@/lib/geo";
 import { type AddFromCvState, addFromCv, type ReadCvState, readCv } from "../cv-actions";
@@ -15,7 +16,8 @@ import { type AddFromCvState, addFromCv, type ReadCvState, readCv } from "../cv-
  * "Completar con mi CV": se sube el PDF, Claude lo lee y:
  * - en el alta (`mode="setup"`), `onRead` completa el formulario (no se guarda hasta "Finalizar");
  * - en el perfil (`mode="profile"`), aparece lo que falta para elegir qué agregar.
- * El aviso de privacidad va siempre a la vista: el CV se envía a Claude y no se guarda.
+ * El aviso de privacidad va siempre a la vista. El botón se habilita recién con un archivo que cumple
+ * (PDF de hasta 5 MB y 10 páginas); si no cumple, se dice por qué debajo del campo.
  */
 export function CvImport({ mode, locale, onRead }: { mode: "setup" | "profile"; locale: string; onRead?: (cv: CvPrefill) => void }) {
   const t = useTranslations("CvImport");
@@ -24,6 +26,20 @@ export function CvImport({ mode, locale, onRead }: { mode: "setup" | "profile"; 
   const id = useId();
   const status = useRef<HTMLParagraphElement>(null);
   const applied = useRef(0);
+  // Qué pasa con el archivo elegido: nada todavía, revisándolo, o el resultado de la revisión.
+  const [file, setFile] = useState<"none" | "checking" | CvFileCheck>("none");
+  const choice = useRef(0);
+
+  const choose = async (event: ChangeEvent<HTMLInputElement>) => {
+    const chosen = event.currentTarget.files?.[0];
+    const current = ++choice.current;
+    if (!chosen) return setFile("none");
+    setFile("checking");
+    const result = await checkCvFile(chosen);
+    // Si eligió otro mientras se revisaba, vale el último.
+    if (choice.current === current) setFile(result);
+  };
+  const problem = file === "not_pdf" || file === "too_large" || file === "too_many_pages" ? file : null;
 
   useEffect(() => {
     if (state.status === "ok" && mode === "setup" && applied.current !== state.attempt) {
@@ -38,7 +54,8 @@ export function CvImport({ mode, locale, onRead }: { mode: "setup" | "profile"; 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{t(mode === "setup" ? "introSetup" : "introProfile")}</p>
-      <form action={action} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      {/* Después de leer, React vacía el formulario: el botón vuelve a quedar desactivado. */}
+      <form action={action} onReset={() => setFile("none")} className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <input type="hidden" name="locale" value={locale} />
         <div className="flex flex-1 flex-col gap-2">
           <label htmlFor={`${id}-file`} className="text-sm font-medium">
@@ -50,11 +67,18 @@ export function CvImport({ mode, locale, onRead }: { mode: "setup" | "profile"; 
             type="file"
             accept="application/pdf,.pdf"
             required
-            aria-describedby={`${id}-privacy`}
+            onChange={choose}
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={problem ? `${id}-problem ${id}-privacy` : `${id}-privacy`}
             className="text-sm file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border-0 file:bg-secondary file:px-4 file:text-sm file:font-medium file:text-secondary-foreground hover:file:bg-secondary/80"
           />
+          {problem && (
+            <p id={`${id}-problem`} className="text-sm text-destructive">
+              {t(`errors.${problem}`)}
+            </p>
+          )}
         </div>
-        <ReadButton />
+        <ReadButton ready={file === "ok"} checking={file === "checking"} />
       </form>
       <p id={`${id}-privacy`} className="text-xs text-muted-foreground">
         {t.rich("privacy", { link: (chunks) => <Link href="/legal/privacy" className="underline underline-offset-4">{chunks}</Link> })}
@@ -72,13 +96,14 @@ export function CvImport({ mode, locale, onRead }: { mode: "setup" | "profile"; 
   );
 }
 
-function ReadButton() {
+function ReadButton({ ready, checking }: { ready: boolean; checking: boolean }) {
   const t = useTranslations("CvImport");
   const { pending } = useFormStatus();
+  const busy = pending || checking;
   return (
-    <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
-      {pending ? <Loader2 aria-hidden="true" className="animate-spin" /> : <FileText aria-hidden="true" />}
-      {pending ? t("reading") : t("button")}
+    <Button type="submit" disabled={!ready || pending} aria-busy={busy || undefined} className="sm:mt-7">
+      {busy ? <Loader2 aria-hidden="true" className="animate-spin" /> : <FileText aria-hidden="true" />}
+      {pending ? t("reading") : checking ? t("checking") : t("button")}
     </Button>
   );
 }

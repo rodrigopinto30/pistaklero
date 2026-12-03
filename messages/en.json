@@ -2030,10 +2030,10 @@
     "title": "Fill in with your CV",
     "introSetup": "Upload your CV as a PDF and we'll fill in the fields for you: experience, education, languages, skills and more. Then you review everything before finishing. Whatever you already typed in the form is replaced.",
     "introProfile": "Upload your CV as a PDF and we'll show you what's not in your profile yet, so you can choose what to add. Nothing you already have changes.",
-    "file": "Your CV as a PDF (up to 5 MB)",
+    "file": "Your CV as a PDF (up to 5 MB and 10 pages)",
     "button": "Fill in with my CV",
     "reading": "Reading your CV… (it can take up to a minute)",
-    "privacy": "To read it, your CV is sent to Claude, Anthropic's assistant. We don't store it. More in <link>Privacy</link>.",
+    "privacy": "We only use your CV to fill in the fields, and we don't store it. More in <link>Privacy</link>.",
     "filled": "Done! We filled in the form with your CV. Review every field before finishing.",
     "errors": {
       "disabled": "This feature isn't available right now.",
@@ -2072,6 +2072,7 @@
       "add": "Add to my profile",
       "discard": "Discard",
       "error": "We couldn't add it. Please try again."
-    }
+    },
+    "checking": "Checking the file…"
   }
 }
