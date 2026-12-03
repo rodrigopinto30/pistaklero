@@ -827,7 +827,7 @@
     },
     "external": {
       "title": "On other sites",
-      "hint": "The ones you made on each company's site. They don't tell us how it's going: mark it yourself and keep track here (it's private, the company doesn't see it).",
+      "hint": "The applications you made on each company's site. Since we don't get their updates, you can mark how each one is going yourself. Only you can see it.",
       "appliedOn": "applied on {date}",
       "remove": "Remove from list",
       "removeFrom": "Remove from list: {job}",

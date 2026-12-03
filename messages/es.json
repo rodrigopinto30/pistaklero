@@ -827,7 +827,7 @@
     },
     "external": {
       "title": "En otros sitios",
-      "hint": "Las que hiciste en el sitio de cada empresa. Ellos no nos cuentan cómo va: marcalo vos y llevá tu seguimiento acá (es privado, la empresa no lo ve).",
+      "hint": "Las postulaciones que hiciste en el sitio de cada empresa. Como no nos llegan sus novedades, podés ir marcando vos cómo avanza cada una. Solo vos lo ves.",
       "appliedOn": "te postulaste el {date}",
       "remove": "Quitar de la lista",
       "removeFrom": "Quitar de la lista: {job}",
