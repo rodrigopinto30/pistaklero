@@ -2,7 +2,7 @@
 
 import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type FormEvent, startTransition, useActionState, useState } from "react";
+import { type FormEvent, Fragment, startTransition, useActionState, useCallback, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { AvatarPreview } from "@/components/account/avatar-preview";
 import { Emoji } from "@/components/emoji";
@@ -18,9 +18,29 @@ import { type BasicsValues, BasicsFields } from "./basics-form";
 import { EntryFields } from "./entries-section";
 import { AVAILABILITY, RadioGroup, VISIBILITY } from "./preferences-form";
 import { SalaryFields } from "./salary-form";
+import { CvImport } from "./cv-import";
+import type { CvPrefill } from "@/lib/cv-import/normalize";
 
 type Option = { code: string; name: string };
-const BLOCKS = ["experience", "education", "project"] as const;
+const BLOCKS = ["experience", "education", "certification", "project"] as const;
+type Block = (typeof BLOCKS)[number];
+const EMPTY_GROUPS: Record<Block, number[]> = { experience: [], education: [], certification: [], project: [] };
+
+/** Los datos del CV como valores del formulario ("experience.3.title"…) y los grupos que hay que mostrar. */
+function prefillToForm(cv: CvPrefill) {
+  const values: Record<string, string> = { ...cv.basics, languages: JSON.stringify(cv.languages) };
+  const groups: Record<Block, number[]> = { experience: [], education: [], certification: [], project: [] };
+  let key = 0;
+  for (const block of BLOCKS) {
+    for (const item of cv[block]) {
+      for (const [field, value] of Object.entries(item)) {
+        values[`${block}.${key}.${field}`] = typeof value === "boolean" ? (value ? "on" : "") : value;
+      }
+      groups[block].push(key++);
+    }
+  }
+  return { values, groups, next: key };
+}
 
 /**
  * Alta de la candidata: todo el perfil en un solo formulario, uno debajo del otro, y un único
@@ -34,6 +54,7 @@ export function CandidateSetupForm({
   countries,
   languages,
   skills,
+  cvImport,
 }: {
   locale: string;
   name: string;
@@ -41,32 +62,49 @@ export function CandidateSetupForm({
   countries: Option[];
   languages: Option[];
   skills: { id: string; name: string }[];
+  /** Si está disponible "Completar con mi CV" (hace falta la clave de la API de Claude). */
+  cvImport: boolean;
 }) {
   const t = useTranslations("Profile");
   const tSetup = useTranslations("Profile.setup");
   const tPerson = useTranslations("Person.avatar");
   const tPrefs = useTranslations("Profile.preferences");
+  const tCv = useTranslations("CvImport");
   const [state, action, pending] = useActionState(completeCandidateSetup, idleState);
   const formRef = useFocusFirstError(state);
   const errors = state.status === "error" ? state.fieldErrors : {};
   // Cada bloque arranca vacío; "Agregar" suma un grupo de campos (y "Quitar" lo saca).
-  const [groups, setGroups] = useState<Record<(typeof BLOCKS)[number], number[]>>({ experience: [], education: [], project: [] });
+  const [groups, setGroups] = useState<Record<Block, number[]>>(EMPTY_GROUPS);
   const [next, setNext] = useState(0);
+  // Lo leído del CV: completa los campos (no guarda nada). Al cambiar, los campos se vuelven a armar.
+  const [prefill, setPrefill] = useState<{ values: Record<string, string>; skills: CvPrefill["skills"]; version: number } | null>(null);
+  const applyCv = useCallback((cv: CvPrefill) => {
+    const form = prefillToForm(cv);
+    setGroups(form.groups);
+    setNext(form.next);
+    setPrefill((current) => ({ values: form.values, skills: cv.skills, version: (current?.version ?? 0) + 1 }));
+  }, []);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     startTransition(() => action(data));
   };
-  const add = (block: (typeof BLOCKS)[number]) => {
+  const add = (block: Block) => {
     setGroups((current) => ({ ...current, [block]: [...current[block], next] }));
     setNext((n) => n + 1);
   };
-  const remove = (block: (typeof BLOCKS)[number], key: number) =>
+  const remove = (block: Block, key: number) =>
     setGroups((current) => ({ ...current, [block]: current[block].filter((k) => k !== key) }));
-  const value = (field: string, fallback = "") => valueOf(state, field, fallback);
+  const value = (field: string, fallback = "") => valueOf(state, field, prefill?.values[field] ?? fallback);
 
   return (
+    <>
+    {cvImport && (
+      <SectionCard id="setup-cv" title={tCv("title")}>
+        <CvImport mode="setup" locale={locale} onRead={applyCv} />
+      </SectionCard>
+    )}
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="locale" value={locale} />
 
@@ -83,6 +121,8 @@ export function CandidateSetupForm({
         />
       </SectionCard>
 
+      {/* Con un CV nuevo, los campos se vuelven a armar con lo leído (la foto queda como estaba). */}
+      <Fragment key={prefill?.version ?? 0}>
       <SectionCard id="setup-basics" title={t("basics.title")}>
         <div className="flex flex-col gap-4">
           <BasicsFields
@@ -96,7 +136,7 @@ export function CandidateSetupForm({
       </SectionCard>
 
       <SectionCard id="setup-skills" title={t("skills.title")} description={tSetup("skillsHint")}>
-        <SkillChips name="skillIds" label={t("skills.skill")} catalog={skills} />
+        <SkillChips name="skillIds" label={t("skills.skill")} catalog={skills} initial={prefill?.skills ?? []} />
       </SectionCard>
 
       {BLOCKS.map((block) => (
@@ -110,7 +150,7 @@ export function CandidateSetupForm({
                   namePrefix={`${block}.${key}.`}
                   errors={errors}
                   value={(field) => value(`${block}.${key}.${field}`)}
-                  current={state.status === "error" && state.values[`${block}.${key}.current`] === "on"}
+                  current={value(`${block}.${key}.current`) === "on"}
                 />
                 <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => remove(block, key)}>
                   <X aria-hidden="true" />
@@ -125,6 +165,8 @@ export function CandidateSetupForm({
           </div>
         </SectionCard>
       ))}
+
+      </Fragment>
 
       <SectionCard id="setup-preferences" title={tPrefs("title")}>
         <div className="flex flex-col gap-4">
@@ -145,5 +187,6 @@ export function CandidateSetupForm({
         {!pending && <Emoji symbol="🎉" />}
       </Button>
     </form>
+    </>
   );
 }

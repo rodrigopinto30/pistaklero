@@ -33,6 +33,8 @@ services:
     restart: unless-stopped
     environment:
       NODE_OPTIONS: --max-old-space-size=3072
+      # Solo para los e2e de "Completar con mi CV": respuesta fija en lugar de llamar a Claude.
+      CV_IMPORT_FAKE: ${CV_IMPORT_FAKE:-}
 
   # Contenedor de herramientas: pnpm, CLI de Supabase, tests. Se usa con ./run.sh.
   # Es el único con acceso al socket de Docker, porque la CLI de Supabase levanta sus propios contenedores.

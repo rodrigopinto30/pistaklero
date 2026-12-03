@@ -20,6 +20,11 @@ import { SkillsSection } from "./_components/skills-section";
 import { Emoji } from "@/components/emoji";
 import { avatarUrl } from "@/lib/storage";
 import { BackLink } from "@/components/back-link";
+import { CvImport } from "./_components/cv-import";
+import { isCvImportEnabled } from "@/lib/ai/extract-cv";
+
+// "Completar con mi CV" espera a que Claude lea el PDF (puede tardar cerca de un minuto).
+export const maxDuration = 120;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Profile");
@@ -54,6 +59,7 @@ export default async function ProfilePage() {
   ]);
 
   const t = await getTranslations("Profile");
+  const tCv = await getTranslations("CvImport");
   const c = candidate.data!;
   const skillName = (s: { name_es: string; name_en: string } | null) => (locale === "en" ? s?.name_en : s?.name_es) ?? "";
   const period = (start: string | null, end: string | null) =>
@@ -120,6 +126,7 @@ export default async function ProfilePage() {
           countries={countries}
           languages={languageOptions(locale)}
           skills={(catalog.data ?? []).map((s) => ({ id: s.id, name: skillName(s) }))}
+          cvImport={isCvImportEnabled()}
         />
       </div>
     );
@@ -151,6 +158,12 @@ export default async function ProfilePage() {
           <p className="w-full text-sm text-muted-foreground">{t("cvHint")}</p>
         </div>
       </div>
+
+      {isCvImportEnabled() && (
+        <Section id="cv-import" title={tCv("title")}>
+          <CvImport mode="profile" locale={locale} />
+        </Section>
+      )}
 
       {/* Dos columnas que crecen por separado: el contenido principal a la izquierda y las preferencias a la derecha. */}
       <div className="grid items-start gap-6 lg:grid-cols-3">

@@ -26,6 +26,8 @@ export const FLASH_KEYS = [
   "jobDrafted",
   "jobDuplicated",
   "jobPaused",
+  "cvAdded",
+  "cvAddedPartly",
   "jobShown",
   "jobDeleted",
   "requestIgnored",
