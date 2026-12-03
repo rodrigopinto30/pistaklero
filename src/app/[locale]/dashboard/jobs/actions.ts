@@ -199,3 +199,28 @@ export async function deleteDraft(formData: FormData) {
   refresh();
   redirect({ href: "/dashboard/jobs", locale });
 }
+
+/** Ocultar (pausar) o volver a mostrar una oferta desde el menú ⋮ de su tarjeta. Ocultarla avisa a los postulantes. */
+export async function setJobVisibilityFromCard(formData: FormData) {
+  const member = await requireMember();
+  const jobId = z.uuid().safeParse(formData.get("jobId"));
+  const visibility = z.enum(["published", "closed"]).safeParse(formData.get("visibility"));
+  if (!member || !jobId.success || !visibility.success) return;
+  const { error } = await member.supabase
+    .from("jobs")
+    .update({ status: visibility.data })
+    .eq("id", jobId.data)
+    .eq("status", visibility.data === "closed" ? "published" : "closed");
+  if (!error) await flash(visibility.data === "closed" ? "jobPaused" : "jobShown");
+  refresh();
+}
+
+/** Eliminar una oferta desde el menú ⋮: se archiva (las postulaciones quedan) y se avisa a los postulantes. */
+export async function deleteJobFromCard(formData: FormData) {
+  const member = await requireMember();
+  const jobId = z.uuid().safeParse(formData.get("jobId"));
+  if (!member || !jobId.success) return;
+  const { error } = await member.supabase.rpc("delete_my_job", { p_job_id: jobId.data });
+  if (!error) await flash("jobDeleted");
+  refresh();
+}

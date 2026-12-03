@@ -1,4 +1,5 @@
 import { Pencil, Plus, Users } from "lucide-react";
+import { JobOwnerMenu } from "@/components/jobs/job-owner-menu";
 import type { Metadata } from "next";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
@@ -253,6 +254,7 @@ async function MyJobRow({ row, highlighted, locale }: { row: Row; highlighted: b
             <Pencil aria-hidden="true" />
             {t("actions.edit")}
           </Link>
+          <JobOwnerMenu jobId={row.id} title={row.title} status={row.status} className="self-center pl-1" />
         </div>
       </div>
       <JobStatTiles stats={row} compact />

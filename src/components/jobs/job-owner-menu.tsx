@@ -1,0 +1,164 @@
+"use client";
+
+import { Eye, EyeOff, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useEffect, useId, useRef, useState } from "react";
+import { deleteJobFromCard, setJobVisibilityFromCard } from "@/app/[locale]/dashboard/jobs/actions";
+import { buttonVariants } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
+
+type Confirm = "hide" | "show" | "delete";
+
+/**
+ * Menú ⋮ de una oferta propia (en las tarjetas de Empleos, de la página de la empresa y de Mis ofertas):
+ * Editar, Ocultar (o Mostrar de nuevo) y Eliminar. Ocultar y eliminar piden confirmación y avisan a
+ * quienes se postularon.
+ * - Patrón "menu button" de WAI-ARIA: flechas para moverse, Esc para cerrar, el foco vuelve al botón.
+ * - Va por encima del enlace que cubre la tarjeta (z-10): abrir el menú no abre la oferta.
+ */
+export function JobOwnerMenu({
+  jobId,
+  title,
+  status,
+  className,
+}: {
+  jobId: string;
+  title: string;
+  /** Publicada se puede ocultar; cerrada, volver a mostrar. Un borrador (o lo que ocultó la moderación) no ofrece ninguna de las dos. */
+  status: "draft" | "published" | "closed" | "hidden";
+  className?: string;
+}) {
+  const hidden = status === "closed";
+  const t = useTranslations("Jobs.ownerMenu");
+  const tConfirm = useTranslations("Confirm");
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const id = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    menu.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    const onPointer = (event: PointerEvent) => {
+      if (!menu.current?.contains(event.target as Node) && !button.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    return () => document.removeEventListener("pointerdown", onPointer);
+  }, [open]);
+
+  useEffect(() => {
+    if (confirm) dialog.current?.showModal();
+  }, [confirm]);
+
+  const close = () => {
+    setOpen(false);
+    button.current?.focus();
+  };
+
+  const onMenuKey = (event: React.KeyboardEvent) => {
+    const items = [...(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      items[(index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      items[event.key === "Home" ? 0 : items.length - 1]?.focus();
+    } else if (event.key === "Escape" || event.key === "Tab") {
+      if (event.key === "Escape") event.preventDefault();
+      close();
+    }
+  };
+
+  const ask = (kind: Confirm) => {
+    setOpen(false);
+    setConfirm(kind);
+  };
+
+  const item = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none";
+
+  return (
+    <div className={cn("relative z-10", className)}>
+      <button
+        ref={button}
+        type="button"
+        aria-label={t("label", { title })}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? `${id}-menu` : undefined}
+        onClick={() => setOpen(!open)}
+        className="-m-2 inline-flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+      >
+        <MoreVertical aria-hidden="true" className="size-5" />
+      </button>
+      {open && (
+        <div
+          ref={menu}
+          id={`${id}-menu`}
+          role="menu"
+          aria-label={t("label", { title })}
+          onKeyDown={onMenuKey}
+          className="absolute top-full right-0 z-50 mt-1 w-56 rounded-xl border border-border bg-card p-1 text-foreground shadow-soft-lg"
+        >
+          <Link role="menuitem" tabIndex={-1} href={{ pathname: "/dashboard/jobs/[id]/edit", params: { id: jobId } }} className={item}>
+            <Pencil aria-hidden="true" className="size-4 text-muted-foreground" />
+            {t("edit")}
+          </Link>
+          {(status === "published" || status === "closed") && (
+            <button role="menuitem" tabIndex={-1} type="button" onClick={() => ask(hidden ? "show" : "hide")} className={item}>
+              {hidden ? <Eye aria-hidden="true" className="size-4 text-muted-foreground" /> : <EyeOff aria-hidden="true" className="size-4 text-muted-foreground" />}
+              {hidden ? t("showItem") : t("hideItem")}
+            </button>
+          )}
+          <button role="menuitem" tabIndex={-1} type="button" onClick={() => ask("delete")} className={cn(item, "text-destructive hover:bg-destructive/10 focus-visible:bg-destructive/10")}>
+            <Trash2 aria-hidden="true" className="size-4" />
+            {t("deleteItem")}
+          </button>
+        </div>
+      )}
+
+      {confirm && (
+        <dialog
+          ref={dialog}
+          role="alertdialog"
+          aria-labelledby={`${id}-title`}
+          aria-describedby={`${id}-description`}
+          onClose={() => {
+            setConfirm(null);
+            button.current?.focus();
+          }}
+          className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl bg-card p-6 text-foreground shadow-soft-lg backdrop:bg-black/50"
+        >
+          <form action={confirm === "delete" ? deleteJobFromCard : setJobVisibilityFromCard} onSubmit={() => dialog.current?.close()}>
+            <input type="hidden" name="jobId" value={jobId} />
+            <input type="hidden" name="visibility" value={confirm === "show" ? "published" : "closed"} />
+            <h2 id={`${id}-title`} className="text-lg font-semibold">
+              {t(`${confirm}.title`, { title })}
+            </h2>
+            <p id={`${id}-description`} className="mt-2 text-sm text-muted-foreground">
+              {t(`${confirm}.description`)}
+            </p>
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              {/* El foco arranca en "Cancelar": un Enter apurado no oculta ni borra nada. */}
+              <button type="button" autoFocus onClick={() => dialog.current?.close()} className={buttonVariants({ variant: "ghost" })}>
+                {tConfirm("cancel")}
+              </button>
+              <button
+                type="submit"
+                className={cn(
+                  buttonVariants({ variant: confirm === "delete" ? "destructive" : "default" }),
+                  confirm === "delete" && "bg-destructive text-white hover:bg-destructive/90"
+                )}
+              >
+                {t(`${confirm}.confirm`)}
+              </button>
+            </div>
+          </form>
+        </dialog>
+      )}
+    </div>
+  );
+}

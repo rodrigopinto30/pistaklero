@@ -666,6 +666,28 @@
       "add": "Agregar requisito",
       "full": "Llegaste al máximo de {max} requisitos",
       "years_count": "{years}+ años"
+    },
+    "ownerMenu": {
+      "label": "Opciones de «{title}»",
+      "edit": "Editar",
+      "hideItem": "Ocultar",
+      "showItem": "Mostrar de nuevo",
+      "deleteItem": "Eliminar",
+      "hide": {
+        "title": "¿Ocultar «{title}»?",
+        "description": "Deja de verse en Pistaklero y no recibe más postulaciones. Avisamos a quienes se postularon. Podés volver a mostrarla cuando quieras.",
+        "confirm": "Sí, ocultar"
+      },
+      "show": {
+        "title": "¿Mostrar de nuevo «{title}»?",
+        "description": "Vuelve a verse en Pistaklero y a recibir postulaciones hasta su fecha de vencimiento.",
+        "confirm": "Sí, mostrar"
+      },
+      "delete": {
+        "title": "¿Eliminar «{title}»?",
+        "description": "Desaparece del sitio para siempre. Quienes se postularon conservan su postulación y reciben un aviso. No se puede deshacer.",
+        "confirm": "Sí, eliminar"
+      }
     }
   },
   "Search": {
@@ -1380,7 +1402,10 @@
     "companyRestored": "Empresa reactivada.",
     "userSuspended": "Cuenta suspendida.",
     "userRestored": "Cuenta reactivada.",
-    "accountRemoved": "Cuenta borrada, con todos sus datos."
+    "accountRemoved": "Cuenta borrada, con todos sus datos.",
+    "jobShown": "La oferta se ve de nuevo.",
+    "jobDeleted": "Eliminamos la oferta y avisamos a quienes se postularon.",
+    "jobPaused": "Ocultamos la oferta y avisamos a quienes se postularon."
   },
   "Saved": {
     "metaTitle": "Guardados",
@@ -1664,7 +1689,9 @@
       "company_liked": "{count, plural, one {A alguien le gustó} other {A # personas les gustó}} la página de {company}.",
       "job_matches": "{count, plural, one {Hay # empleo nuevo} other {Hay # empleos nuevos}} que coinciden con tus habilidades.",
       "member_joined": "{email} se sumó al equipo.",
-      "role_changed": "Ahora sos {role} del equipo de {company}."
+      "role_changed": "Ahora sos {role} del equipo de {company}.",
+      "job_paused": "{company} pausó la oferta «{job}». Tu postulación sigue guardada.",
+      "job_removed": "{company} eliminó la oferta «{job}». Tu postulación queda en tu historial."
     }
   },
   "Editor": {

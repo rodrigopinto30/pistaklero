@@ -666,6 +666,28 @@
       "add": "Add requirement",
       "full": "You reached the maximum of {max} requirements",
       "years_count": "{years}+ years"
+    },
+    "ownerMenu": {
+      "label": "Options for “{title}”",
+      "edit": "Edit",
+      "hideItem": "Hide",
+      "showItem": "Show again",
+      "deleteItem": "Delete",
+      "hide": {
+        "title": "Hide “{title}”?",
+        "description": "It stops showing on Pistaklero and won't get more applications. We'll let the applicants know. You can show it again anytime.",
+        "confirm": "Yes, hide"
+      },
+      "show": {
+        "title": "Show “{title}” again?",
+        "description": "It shows on Pistaklero again and gets applications until it expires.",
+        "confirm": "Yes, show"
+      },
+      "delete": {
+        "title": "Delete “{title}”?",
+        "description": "It disappears from the site for good. Applicants keep their application and get a notice. This can't be undone.",
+        "confirm": "Yes, delete"
+      }
     }
   },
   "Search": {
@@ -1380,7 +1402,10 @@
     "companyRestored": "Company reactivated.",
     "userSuspended": "Account suspended.",
     "userRestored": "Account reactivated.",
-    "accountRemoved": "Account deleted, with all its data."
+    "accountRemoved": "Account deleted, with all its data.",
+    "jobShown": "The job is visible again.",
+    "jobDeleted": "We deleted the job and let the applicants know.",
+    "jobPaused": "We hid the job and let the applicants know."
   },
   "Saved": {
     "metaTitle": "Saved",
@@ -1664,7 +1689,9 @@
       "company_liked": "{count, plural, one {Someone liked} other {# people liked}} the {company} page.",
       "job_matches": "{count, plural, one {There's # new job} other {There are # new jobs}} matching your skills.",
       "member_joined": "{email} joined the team.",
-      "role_changed": "You're now {role} of the {company} team."
+      "role_changed": "You're now {role} of the {company} team.",
+      "job_paused": "{company} paused the job “{job}”. Your application is still saved.",
+      "job_removed": "{company} deleted the job “{job}”. Your application stays in your history."
     }
   },
   "Editor": {
