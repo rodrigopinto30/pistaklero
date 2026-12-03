@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Loader2 } from "lucide-react";
+import { FileText, Hourglass, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ChangeEvent, useActionState, useEffect, useId, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -102,7 +102,14 @@ function ReadButton({ ready, checking }: { ready: boolean; checking: boolean }) 
   const busy = pending || checking;
   return (
     <Button type="submit" disabled={!ready || pending} aria-busy={busy || undefined} className="sm:mt-7">
-      {busy ? <Loader2 aria-hidden="true" className="animate-spin" /> : <FileText aria-hidden="true" />}
+      {pending ? (
+        // Reloj de arena que da vueltas mientras se analiza (quieto si se pidió reducir el movimiento).
+        <Hourglass aria-hidden="true" className="motion-safe:animate-[spin_2s_ease-in-out_infinite]" />
+      ) : checking ? (
+        <Loader2 aria-hidden="true" className="motion-safe:animate-spin" />
+      ) : (
+        <FileText aria-hidden="true" />
+      )}
       {pending ? t("reading") : checking ? t("checking") : t("button")}
     </Button>
   );

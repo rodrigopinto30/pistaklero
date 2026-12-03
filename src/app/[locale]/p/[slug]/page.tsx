@@ -1,4 +1,6 @@
-import { ExternalLink, MapPin } from "lucide-react";
+import { ExternalLink, Globe, MapPin } from "lucide-react";
+import { GitHubIcon, LinkedInIcon } from "@/components/brand/social-icons";
+import { linkHandle } from "@/lib/profile/links";
 import { describeLanguages } from "@/lib/languages";
 import { ImageTooltip } from "@/components/image-tooltip";
 import type { Metadata } from "next";
@@ -112,18 +114,38 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
   const location = [candidate.city, countryName(candidate.country, locale)].filter(Boolean).join(", ");
   const tLevels = await getTranslations("Languages.levels");
   const languages = describeLanguages(candidate.languages, locale, (level) => tLevels(level));
+  // Cada enlace con su logo y, debajo, el usuario o la dirección (más fácil de reconocer que "GitHub" a secas).
+  type ProfileLink = { label: string; url: string; handle: string; icon: ReactNode; tone: string };
   const links = [
-    candidate.github_url && { label: "GitHub", url: candidate.github_url },
-    candidate.linkedin_url && { label: "LinkedIn", url: candidate.linkedin_url },
-    candidate.website_url && { label: safeHost(candidate.website_url), url: candidate.website_url },
-  ].filter(Boolean) as { label: string; url: string }[];
+    candidate.linkedin_url && {
+      label: "LinkedIn",
+      url: candidate.linkedin_url,
+      handle: linkHandle(candidate.linkedin_url, "linkedin"),
+      icon: <LinkedInIcon />,
+      tone: "bg-[#0a66c2]/10 text-[#0a66c2]",
+    },
+    candidate.github_url && {
+      label: "GitHub",
+      url: candidate.github_url,
+      handle: linkHandle(candidate.github_url, "github"),
+      icon: <GitHubIcon />,
+      tone: "bg-foreground/5 text-foreground",
+    },
+    candidate.website_url && {
+      label: t("website"),
+      url: candidate.website_url,
+      handle: linkHandle(candidate.website_url, "website"),
+      icon: <Globe className="size-5" />,
+      tone: "bg-violet/10 text-violet",
+    },
+  ].filter(Boolean) as ProfileLink[];
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-8 md:grid-cols-3">
+    <div className="mx-auto grid w-full max-w-6xl items-start gap-4 px-4 py-8 md:grid-cols-3">
       <BackLink fallback="/" className="md:col-span-3" />
       {moderated && <AccountModeration account={{ id, name: candidate.people?.full_name ?? "", suspended: Boolean(moderated.suspended_at) }} locale={locale} className="md:col-span-3" />}
       {/* Encabezado */}
-      <section className="flex flex-col gap-4 rounded-2xl bg-card shadow-soft p-6 md:col-span-2 md:flex-row md:items-center">
+      <section className="flex flex-col gap-4 rounded-2xl bg-card shadow-soft p-6 md:col-span-3 md:flex-row md:items-center">
         <Avatar path={candidate.people?.avatar_path} name={candidate.people?.full_name ?? ""} size="xl" />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <h1 className="text-3xl font-semibold tracking-tight">{candidate.people?.full_name}</h1>
@@ -148,136 +170,149 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
         )}
       </section>
 
-      <Card title={t("links")}>
-        {links.length > 0 && (
-          <ul className="flex flex-col gap-2">
-            {links.map((link) => (
-              <li key={link.url}>
-                <a href={link.url} rel="noopener noreferrer nofollow ugc" target="_blank" className="inline-flex items-center gap-1 text-violet underline-offset-4 hover:underline">
-                  {link.label}
-                  <ExternalLink aria-hidden="true" className="size-3.5" />
-                </a>
-              </li>
-            ))}
-          </ul>
+      {/* Dos columnas que crecen por separado: ninguna tarjeta se estira para igualar a la de al lado. */}
+      <div className="flex flex-col gap-4 md:col-span-2">
+        {candidate.bio && (
+          <Card title={t("about")}>
+            <Markdown>{candidate.bio}</Markdown>
+          </Card>
         )}
-        {languages.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            {t("languages")}:{" "}
-            {languages.map((l, i) => (
-              <span key={l.code}>
-                {i > 0 && " · "}
-                {l.text}
-              </span>
-            ))}
-          </p>
+        {(projects.data ?? []).length > 0 && (
+          <Card title={t("projects")}>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {projects.data!.map((p) => (
+                <li key={p.id} className="flex flex-col gap-2 overflow-hidden rounded-xl bg-muted/60 p-4">
+                  {p.preview_path && (
+                    // Decorativa: el título y el enlace dicen de qué se trata. WebP 1200×630 ya optimizado.
+                    <ImageTooltip label={tImages("previewOf", { title: p.title })} className="-mx-4 -mt-4 mb-1 flex w-[calc(100%+2rem)] max-w-none">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={projectPreviewUrl(p.preview_path)!} alt="" width={1200} height={630} loading="lazy" className="aspect-[1200/630] w-full object-cover" />
+                    </ImageTooltip>
+                  )}
+                  <h3 className="font-medium">{p.title}</h3>
+                  {p.description && <div className="text-sm text-muted-foreground"><Markdown>{p.description}</Markdown></div>}
+                  <div className="mt-auto flex flex-wrap gap-3 text-sm">
+                    {p.url && (
+                      <a href={p.url} rel="noopener noreferrer nofollow ugc" target="_blank" className="text-violet underline-offset-4 hover:underline">
+                        <span className="sr-only">{t("viewProject", { project: p.title })}: </span>
+                        {safeHost(p.url)}
+                      </a>
+                    )}
+                    {p.repo_url && (
+                      <a href={p.repo_url} rel="noopener noreferrer nofollow ugc" target="_blank" className="text-violet underline-offset-4 hover:underline">
+                        <span className="sr-only">{t("viewRepo", { project: p.title })}: </span>
+                        {safeHost(p.repo_url)}
+                      </a>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
         )}
-      </Card>
-
-      {candidate.bio && (
-        <Card title={t("about")} className="md:col-span-2">
-          <Markdown>{candidate.bio}</Markdown>
-        </Card>
-      )}
-
-      {(skills.data ?? []).length > 0 && (
-        <Card title={t("skills")}>
-          <ul className="flex flex-wrap gap-2">
-            {skills.data!.map((s, i) => (
-              <li key={i} className="rounded-full bg-secondary px-3 py-1 text-sm">
-                {(locale === "en" ? s.skills?.name_en : s.skills?.name_es) ?? ""}{" "}
-                <span className="text-muted-foreground">· {tp(`skills.levelOptions.${s.level}`)}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      {(projects.data ?? []).length > 0 && (
-        <Card title={t("projects")} className="md:col-span-3">
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {projects.data!.map((p) => (
-              <li key={p.id} className="flex flex-col gap-2 overflow-hidden rounded-xl bg-muted/60 p-4">
-                {p.preview_path && (
-                  // Decorativa: el título y el enlace dicen de qué se trata. WebP 1200×630 ya optimizado.
-                  <ImageTooltip label={tImages("previewOf", { title: p.title })} className="-mx-4 -mt-4 mb-1 flex w-[calc(100%+2rem)] max-w-none">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={projectPreviewUrl(p.preview_path)!} alt="" width={1200} height={630} loading="lazy" className="aspect-[1200/630] w-full object-cover" />
-                  </ImageTooltip>
-                )}
-                <h3 className="font-medium">{p.title}</h3>
-                {p.description && <div className="text-sm text-muted-foreground"><Markdown>{p.description}</Markdown></div>}
-                <div className="mt-auto flex flex-wrap gap-3 text-sm">
-                  {p.url && (
-                    <a href={p.url} rel="noopener noreferrer nofollow ugc" target="_blank" className="text-violet underline-offset-4 hover:underline">
-                      <span className="sr-only">{t("viewProject", { project: p.title })}: </span>
-                      {safeHost(p.url)}
+        {(experiences.data ?? []).length > 0 && (
+          <Card title={t("experience")}>
+            <ol className="flex flex-col gap-4">
+              {experiences.data!.map((e) => (
+                <li key={e.id} className="flex flex-col gap-1">
+                  <h3 className="font-medium">
+                    {e.title} · <span className="text-muted-foreground">{e.company_name}</span>
+                  </h3>
+                  <p className="text-sm text-muted-foreground">{period(e.start_date, e.end_date)}</p>
+                  {e.description && <div className="text-sm"><Markdown>{e.description}</Markdown></div>}
+                </li>
+              ))}
+            </ol>
+          </Card>
+        )}
+      </div>
+      <div className="flex flex-col gap-4">
+        {(links.length > 0 || languages.length > 0) && (
+          <Card title={t("links")}>
+            {links.length > 0 && (
+              <ul className="flex flex-col gap-1">
+                {links.map((link) => (
+                  <li key={link.url}>
+                    <a
+                      href={link.url}
+                      rel="noopener noreferrer nofollow ugc"
+                      target="_blank"
+                      className="group -mx-2 flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-muted"
+                    >
+                      <span aria-hidden="true" className={`flex size-10 shrink-0 items-center justify-center rounded-full ${link.tone}`}>
+                        {link.icon}
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="font-medium">{link.label}</span>
+                        <span className="truncate text-sm text-violet group-hover:underline underline-offset-4">{link.handle}</span>
+                      </span>
+                      <ExternalLink aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="sr-only"> {tp("newTab")}</span>
                     </a>
-                  )}
-                  {p.repo_url && (
-                    <a href={p.repo_url} rel="noopener noreferrer nofollow ugc" target="_blank" className="text-violet underline-offset-4 hover:underline">
-                      <span className="sr-only">{t("viewRepo", { project: p.title })}: </span>
-                      {safeHost(p.repo_url)}
-                    </a>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      {(experiences.data ?? []).length > 0 && (
-        <Card title={t("experience")} className="md:col-span-2">
-          <ol className="flex flex-col gap-4">
-            {experiences.data!.map((e) => (
-              <li key={e.id} className="flex flex-col gap-1">
-                <h3 className="font-medium">
-                  {e.title} · <span className="text-muted-foreground">{e.company_name}</span>
-                </h3>
-                <p className="text-sm text-muted-foreground">{period(e.start_date, e.end_date)}</p>
-                {e.description && <div className="text-sm"><Markdown>{e.description}</Markdown></div>}
-              </li>
-            ))}
-          </ol>
-        </Card>
-      )}
-
-      {(education.data ?? []).length > 0 && (
-        <Card title={t("education")}>
-          <ol className="flex flex-col gap-3">
-            {education.data!.map((e) => (
-              <li key={e.id}>
-                <h3 className="font-medium">{e.degree}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {e.institution} · {period(e.start_date, e.end_date)}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      )}
-
-      {(certifications.data ?? []).length > 0 && (
-        <Card title={t("certifications")}>
-          <ul className="flex flex-col gap-3">
-            {certifications.data!.map((c) => (
-              <li key={c.id}>
-                <h3 className="font-medium">
-                  {c.credential_url ? (
-                    <a href={c.credential_url} rel="noopener noreferrer nofollow ugc" target="_blank" aria-label={t("viewCredential", { name: c.name })} className="text-violet underline-offset-4 hover:underline">
-                      {c.name}
-                    </a>
-                  ) : (
-                    c.name
-                  )}
-                </h3>
-                <p className="text-sm text-muted-foreground">{[c.issuer, formatMonth(c.issued_on, locale)].filter(Boolean).join(" · ")}</p>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {languages.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {t("languages")}:{" "}
+                {languages.map((l, i) => (
+                  <span key={l.code}>
+                    {i > 0 && " · "}
+                    {l.text}
+                  </span>
+                ))}
+              </p>
+            )}
+          </Card>
+        )}
+        {(skills.data ?? []).length > 0 && (
+          <Card title={t("skills")}>
+            <ul className="flex flex-wrap gap-2">
+              {skills.data!.map((s, i) => (
+                <li key={i} className="rounded-full bg-secondary px-3 py-1 text-sm">
+                  {(locale === "en" ? s.skills?.name_en : s.skills?.name_es) ?? ""}{" "}
+                  <span className="text-muted-foreground">· {tp(`skills.levelOptions.${s.level}`)}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+        {(education.data ?? []).length > 0 && (
+          <Card title={t("education")}>
+            <ol className="flex flex-col gap-3">
+              {education.data!.map((e) => (
+                <li key={e.id}>
+                  <h3 className="font-medium">{e.degree}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {e.institution} · {period(e.start_date, e.end_date)}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        )}
+        {(certifications.data ?? []).length > 0 && (
+          <Card title={t("certifications")}>
+            <ul className="flex flex-col gap-3">
+              {certifications.data!.map((c) => (
+                <li key={c.id}>
+                  <h3 className="font-medium">
+                    {c.credential_url ? (
+                      <a href={c.credential_url} rel="noopener noreferrer nofollow ugc" target="_blank" aria-label={t("viewCredential", { name: c.name })} className="text-violet underline-offset-4 hover:underline">
+                        {c.name}
+                      </a>
+                    ) : (
+                      c.name
+                    )}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">{[c.issuer, formatMonth(c.issued_on, locale)].filter(Boolean).join(" · ")}</p>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </div>
 
       {(posts.data ?? []).length > 0 && (
         <section aria-labelledby="profile-posts" className="flex flex-col gap-4 md:col-span-3">

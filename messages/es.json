@@ -325,7 +325,8 @@
       "title": "Llegaste al límite de perfiles por hoy",
       "body": "Para proteger a las personas que buscan trabajo, cada reclutador puede ver hasta 200 perfiles por día. Los perfiles de quienes se postularon a tus ofertas los ves siempre. Mañana se renueva."
     },
-    "posts": "Publicaciones"
+    "posts": "Publicaciones",
+    "website": "Sitio web"
   },
   "Company": {
     "metaTitle": "Página de la empresa",
@@ -2032,7 +2033,7 @@
     "introProfile": "Subí tu CV en PDF y te mostramos lo que todavía no está en tu perfil, para que elijas qué agregar. No cambiamos nada de lo que ya cargaste.",
     "file": "Tu CV en PDF (hasta 5 MB y 10 páginas)",
     "button": "Completar con mi CV",
-    "reading": "Leyendo tu CV… (puede tardar hasta un minuto)",
+    "reading": "Analizando tu CV…",
     "privacy": "Usamos tu CV solo para completar los campos y no lo guardamos. Más detalles en <link>Privacidad</link>.",
     "filled": "¡Listo! Completamos el formulario con tu CV. Revisá cada dato antes de finalizar.",
     "errors": {
