@@ -20,9 +20,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
   const locale = await getLocale();
   const params = await searchParams;
   const user = await getCurrentUser();
-  // Con sesión, solo se vuelve a pedir la contraseña para confirmar algo delicado (borrar la cuenta).
-  const reauth = Boolean(user) && params.reauth === "1";
-  if (user && !reauth) {
+  if (user) {
     redirect({ href: (await getCurrentProfile()) ? "/" : "/welcome", locale });
   }
 
@@ -38,8 +36,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
       </div>
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 pt-6">
         <div className="flex flex-col gap-2 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">{reauth ? t("reauthTitle") : t("title")} <Emoji symbol={reauth ? "🔐" : "👋"} /></h1>
-          <p className="text-muted-foreground">{reauth ? t("reauthSubtitle") : t("subtitle")}</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("title")} <Emoji symbol="👋" /></h1>
+          <p className="text-muted-foreground">{t("subtitle")}</p>
         </div>
 
         {error && (
@@ -50,9 +48,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
 
         <OAuthButtons next={next} namespace="Auth" />
 
-        <SignInForm locale={locale} next={next} fixedEmail={reauth ? (user?.email ?? undefined) : undefined} />
+        <SignInForm locale={locale} next={next} />
 
-        {!reauth && (
         <p className="text-center text-sm">
           {t("noAccount")}{" "}
           {/* Si venía de algún lado (una invitación, una acción pendiente), el registro vuelve ahí. */}
@@ -60,7 +57,6 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
             {t("signUp")}
           </Link>
         </p>
-        )}
       </div>
     </FitScreen>
   );

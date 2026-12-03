@@ -1148,6 +1148,9 @@ isOneToOne: false
 "check_messages":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"check_user_password":
+{ Args: { "p_password": string,"p_user_id": string }; Returns: string
+                           },
 "claim_email_batch":
 { Args: { "p_limit": number }; Returns: {
               "attempts": number,

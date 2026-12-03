@@ -1,10 +1,11 @@
 "use server";
 
-import { getTranslations } from "next-intl/server";
 import { flash } from "@/lib/flash.server";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { getCurrentProfile, signedInRecently } from "@/lib/auth/session";
+import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
+import { clearFailures, minutesToWait, registerFailure } from "@/lib/auth/throttle";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { errorState, type FormState, successState } from "@/lib/forms";
 import { deleteAccountAndData } from "@/lib/account/delete.server";
 import { createClient } from "@/lib/supabase/server";
@@ -34,23 +35,37 @@ export async function updateAccountPreferences(_prev: FormState, formData: FormD
   return successState();
 }
 
-export type DeleteState = { status: "idle" } | { status: "error"; code: "reauth" | "confirm" | "unknown" };
+export type DeleteState =
+  | { status: "idle" }
+  | { status: "error"; attempt: number; code: "missing_password" | "wrong_password" | "no_password" | "unknown" }
+  | { status: "error"; attempt: number; code: "rate_limited"; minutes: number };
 
 /**
- * Borra la cuenta y, en cascada, todos sus datos. Exige haber ingresado hace menos de 10 minutos:
- * una sesión robada o una compu prestada no alcanzan para borrar la cuenta de alguien.
+ * Borra la cuenta y, en cascada, todos sus datos. Pide la contraseña actual: una sesión robada o una
+ * compu prestada no alcanzan para borrar la cuenta de alguien (OWASP ASVS V6: reautenticar antes de
+ * una acción grave). Los fallos cuentan para el mismo límite de intentos que el ingreso.
  */
 export async function deleteAccount(_prev: DeleteState, formData: FormData): Promise<DeleteState> {
   const locale = parseLocale(formData.get("locale"));
-  const profile = await getCurrentProfile();
-  if (!profile) return { status: "error", code: "unknown" };
-  // La palabra que se escribe en el diálogo ("ELIMINAR" o "DELETE", según el idioma de la página).
-  const word = (await getTranslations({ locale, namespace: "Settings.delete" }))("word");
-  if (String(formData.get("confirmWord") ?? "").trim() !== word) return { status: "error", code: "confirm" };
-  if (!(await signedInRecently(10))) return { status: "error", code: "reauth" };
+  const attempt = Date.now();
+  const [profile, user] = await Promise.all([getCurrentProfile(), getCurrentUser()]);
+  if (!profile || !user?.email) return { status: "error", attempt, code: "unknown" };
+  const password = String(formData.get("password") ?? "");
+  if (!password) return { status: "error", attempt, code: "missing_password" };
+
+  const minutes = await minutesToWait(user.email);
+  if (minutes > 0) return { status: "error", attempt, code: "rate_limited", minutes };
+  const { data: check, error } = await createAdminClient().rpc("check_user_password", { p_user_id: user.id, p_password: password });
+  if (error) return { status: "error", attempt, code: "unknown" };
+  if (check === "none") return { status: "error", attempt, code: "no_password" };
+  if (check !== "ok") {
+    await registerFailure(user.email);
+    return { status: "error", attempt, code: "wrong_password" };
+  }
+  await clearFailures(user.email);
 
   if (!(await deleteAccountAndData(profile.id, { actorId: profile.id, action: "account.deleted" }))) {
-    return { status: "error", code: "unknown" };
+    return { status: "error", attempt, code: "unknown" };
   }
 
   const supabase = await createClient();

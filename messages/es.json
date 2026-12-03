@@ -44,8 +44,6 @@
     "forgot": "¿Olvidaste tu contraseña?",
     "submit": "Ingresar",
     "submitting": "Ingresando…",
-    "reauthTitle": "Confirmá que sos vos",
-    "reauthSubtitle": "Por seguridad, escribí tu contraseña de nuevo.",
     "errors": {
       "invalid_email": "Escribí un email válido, por ejemplo ana@empresa.com.",
       "rate_limited": "Hubo demasiados intentos seguidos. Esperá {minutes, plural, one {# minuto} other {# minutos}} y probá de nuevo, o recuperá tu contraseña.",
@@ -1112,15 +1110,14 @@
     "delete": {
       "title": "Eliminar mi cuenta",
       "hint": "Se borran tu perfil, tus postulaciones y todos tus datos. No se puede deshacer.",
-      "confirm": "Entiendo que se borra todo y que no se puede deshacer.",
       "button": "Eliminar mi cuenta para siempre",
-      "word": "ELIMINAR",
       "dialogTitle": "¿Eliminar tu cuenta para siempre?",
       "confirmButton": "Eliminar mi cuenta",
-      "reauthLink": "Confirmar mi contraseña",
       "errors": {
-        "reauth": "Por seguridad, confirmá tu contraseña antes de borrar la cuenta (vale por 10 minutos).",
-        "confirm": "Escribí ELIMINAR para confirmar.",
+        "missing_password": "Escribí tu contraseña para confirmar.",
+        "wrong_password": "La contraseña no es correcta.",
+        "no_password": "Tu cuenta no tiene contraseña (entrás con Google o GitHub). Creá una con «¿Olvidaste tu contraseña?» y volvé.",
+        "rate_limited": "Demasiados intentos. Esperá {minutes, plural, one {# minuto} other {# minutos}} y probá de nuevo.",
         "unknown": "No pudimos borrar la cuenta. Probá de nuevo."
       }
     }
@@ -1558,7 +1555,6 @@
   },
   "Confirm": {
     "cancel": "Cancelar",
-    "typeToConfirm": "Para confirmar, escribí <strong>{word}</strong>",
     "delete": "Sí, borrar",
     "remove": "Sí, quitar",
     "withdraw": {
@@ -1620,7 +1616,9 @@
     "blockUser": {
       "title": "¿Bloquear a {name}?",
       "description": "No va a poder escribirte ni ver esta conversación. Podés desbloquearla cuando quieras."
-    }
+    },
+    "passwordToConfirm": "Para confirmar, escribí tu contraseña",
+    "forgotPassword": "¿Olvidaste tu contraseña?"
   },
   "Industries": {
     "software": "Software y tecnología",
