@@ -86,7 +86,7 @@ export async function publishImportedJob(_prev: FormState, formData: FormData): 
     seniority: d.seniority,
     employment_type: d.employmentType,
     work_mode: d.workMode,
-    country: d.country ?? null,
+    countries: d.country ? [d.country] : [],
     city: d.city || null,
     salary_min: d.salaryMin ?? null,
     salary_max: d.salaryMax ?? null,

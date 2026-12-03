@@ -216,7 +216,7 @@ export async function seedCompanyWithJobs(companyName: string, jobs: SeedJob[]) 
       seniority: job.seniority ?? "junior",
       employment_type: job.employment_type ?? "full_time",
       work_mode: job.work_mode ?? "remote",
-      country: job.work_mode && job.work_mode !== "remote" ? (job.country ?? "AR") : null,
+      countries: job.work_mode && job.work_mode !== "remote" ? [job.country ?? "AR"] : [],
       salary_min: 1000,
       salary_max: 1500,
       salary_currency: job.salary_currency ?? "USD",

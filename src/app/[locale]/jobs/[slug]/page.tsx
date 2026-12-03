@@ -8,8 +8,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ResponseBadge } from "@/components/jobs/response-badge";
 import { Markdown } from "@/components/markdown";
 import { buttonVariants } from "@/components/ui/button";
-import { countryName } from "@/lib/geo";
-import { formatSalaryRange, isExpired } from "@/lib/jobs/format";
+import { formatSalaryRange, isExpired, jobLocation } from "@/lib/jobs/format";
 import { jobPostingJsonLd, serializeJsonLd } from "@/lib/jobs/json-ld";
 import { getPublicEnv } from "@/lib/env";
 import { getPathname } from "@/i18n/navigation";
@@ -84,7 +83,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   const company = job.companies;
   const logo = companyLogoUrl(company?.logo_path ?? null);
   const salary = formatSalaryRange(job, locale);
-  const location = job.work_mode === "remote" ? null : [job.city, countryName(job.country, locale)].filter(Boolean).join(", ");
+  const location = jobLocation(job, locale, t("detail.global"));
   const isOpen = job.status === "published" && !isExpired(job.valid_through);
   const viewer = await getJobViewer([job.id]);
   const url = `${getPublicEnv().NEXT_PUBLIC_SITE_URL}${getPathname({ locale: locale as AppLocale, href: { pathname: "/jobs/[slug]", params: { slug: job.slug } } })}`;
@@ -126,6 +125,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
                 {salary}{" "}
                 <span className="text-base font-normal text-muted-foreground">
                   {job.salary_currency} · {t(`periodShort.${job.salary_period!}`)} · {t(`basisShort.${job.salary_basis!}`)}
+                  {job.salary_negotiable && ` · ${t("detail.salaryNegotiable")}`}
                 </span>
               </>
             ) : (

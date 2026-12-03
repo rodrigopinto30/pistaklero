@@ -123,7 +123,7 @@ export function EntryFields({
             <input
               type="checkbox"
               name={`${namePrefix}current`}
-              checked={isCurrent}
+              defaultChecked={current}
               onChange={(event) => setIsCurrent(event.target.checked)}
               className="size-4 shrink-0 accent-primary"
             />

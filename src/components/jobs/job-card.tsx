@@ -2,8 +2,7 @@ import { Building2, ExternalLink, Laptop, MapPin, Signal } from "lucide-react";
 import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { getTranslations } from "next-intl/server";
-import { countryName } from "@/lib/geo";
-import { formatSalaryRange } from "@/lib/jobs/format";
+import { formatSalaryRange, jobLocation } from "@/lib/jobs/format";
 import { timeAgo } from "@/lib/jobs/time";
 import { companyLogoUrl } from "@/lib/storage";
 import type { Database } from "@/lib/supabase/database.types";
@@ -79,7 +78,7 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
   const salary = formatSalaryRange(job, locale);
   const logo = companyLogoUrl(job.company_logo_path);
   const skills = (job.skills as { es: string; en: string }[]).map((s) => (locale === "en" ? s.en : s.es));
-  const location = job.work_mode === "remote" ? null : [job.city, countryName(job.country, locale)].filter(Boolean).join(", ");
+  const location = jobLocation(job, locale, t("detail.global"));
 
   return (
     <article id={index ? `resultado-${index}` : undefined} aria-labelledby={`job-${job.id}`} className="relative flex h-full flex-col gap-3 rounded-2xl bg-card shadow-soft p-5 transition-shadow hover:shadow-soft-lg">
@@ -115,7 +114,9 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
         </Link>
       </h3>
       <p className={salary ? "font-semibold text-primary" : "text-sm text-muted-foreground"}>
-        {salary ? `${salary} · ${t(`periodShort.${job.salary_period!}`)}` : t("detail.salaryNotInformed")}
+        {salary
+          ? `${salary}${job.salary_negotiable ? ` (${t("salaryApprox")})` : ""} · ${t(`periodShort.${job.salary_period!}`)}`
+          : t("detail.salaryNotInformed")}
       </p>
       <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
         <li className="inline-flex items-center gap-1">

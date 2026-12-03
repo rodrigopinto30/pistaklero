@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useKeepOnReset } from "./use-keep-on-reset";
 
 type Parts = { year: number; month: number; day: number };
 
@@ -83,6 +84,7 @@ export function DateField({
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const dialogId = useId();
+  useKeepOnReset(input, text);
 
   useEffect(() => {
     if (!open) return;

@@ -24,7 +24,11 @@ function jobErrorCode(error: { message?: string; code?: string }): FormErrorCode
 }
 
 export async function saveJob(_prev: FormState, formData: FormData): Promise<FormState> {
-  const values: Record<string, string> = { ...formValues(formData), skills: formData.getAll("skills").map(String).join(",") };
+  const values: Record<string, string> = {
+    ...formValues(formData),
+    skills: formData.getAll("skills").map(String).join(","),
+    countries: formData.getAll("countries").map(String).join(","),
+  };
   const locale = parseLocale(formData.get("locale"));
   const member = await requireMember();
   if (!member) return errorState(values, {}, "unknown");
@@ -46,6 +50,7 @@ export async function saveJob(_prev: FormState, formData: FormData): Promise<For
   }
   const validThrough = new Date(Math.min(Date.now() + Number(d.validDays) * DAY_MS, createdAt + 90 * DAY_MS - 60_000));
 
+  const hasSalary = d.salaryMin !== undefined && d.salaryMax !== undefined;
   const row = {
     title: d.title,
     description: d.description,
@@ -53,13 +58,16 @@ export async function saveJob(_prev: FormState, formData: FormData): Promise<For
     seniority: d.seniority,
     employment_type: d.employmentType,
     work_mode: d.workMode,
-    country: d.country ?? null,
+    countries: d.countryScope === "countries" ? d.countries : [],
+    is_global: d.countryScope === "global",
     city: d.city || null,
-    salary_min: d.salaryMin,
-    salary_max: d.salaryMax,
-    salary_currency: d.salaryCurrency,
-    salary_period: d.salaryPeriod,
-    salary_basis: d.salaryBasis,
+    // Sin salario, la oferta dice "a convenir" (y no se guardan moneda, período ni bruto/neto).
+    salary_min: hasSalary ? d.salaryMin! : null,
+    salary_max: hasSalary ? d.salaryMax! : null,
+    salary_currency: hasSalary ? d.salaryCurrency : null,
+    salary_period: hasSalary ? d.salaryPeriod : null,
+    salary_basis: hasSalary ? d.salaryBasis : null,
+    salary_negotiable: hasSalary && d.salaryNegotiable,
     valid_through: validThrough.toISOString(),
     // Con link externo, "Postularme" lleva a ese sitio; sin link, se postula acá (postulación rápida).
     external_url: d.applyMode === "external" ? (d.externalUrl ?? null) : null,
@@ -137,13 +145,15 @@ export async function duplicateJob(formData: FormData) {
       seniority: job.seniority,
       employment_type: job.employment_type,
       work_mode: job.work_mode,
-      country: job.country,
+      countries: job.countries,
+      is_global: job.is_global,
       city: job.city,
       salary_min: job.salary_min,
       salary_max: job.salary_max,
       salary_currency: job.salary_currency,
       salary_period: job.salary_period,
       salary_basis: job.salary_basis,
+      salary_negotiable: job.salary_negotiable,
       valid_through: new Date(Date.now() + 30 * DAY_MS).toISOString(),
       external_url: job.external_url,
     })

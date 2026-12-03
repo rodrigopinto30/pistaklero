@@ -10,7 +10,7 @@ type JobForLd = {
   valid_through: string;
   employment_type: "full_time" | "part_time" | "contract" | "internship" | "freelance";
   work_mode: "remote" | "hybrid" | "onsite";
-  country: string | null;
+  countries: string[];
   city: string | null;
   salary_min: number | null;
   salary_max: number | null;
@@ -51,17 +51,20 @@ export function jobPostingJsonLd(job: JobForLd, company: CompanyForLd, url: stri
     ...(job.work_mode === "remote"
       ? {
           jobLocationType: "TELECOMMUTE",
-          ...(job.country ? { applicantLocationRequirements: { "@type": "Country", name: job.country } } : {}),
+          // Global o sin especificar: sin requisito de país.
+          ...(job.countries.length > 0
+            ? { applicantLocationRequirements: job.countries.map((name) => ({ "@type": "Country", name })) }
+            : {}),
         }
       : {
-          jobLocation: {
+          jobLocation: (job.countries.length > 0 ? job.countries : [undefined]).map((country) => ({
             "@type": "Place",
             address: {
               "@type": "PostalAddress",
-              addressCountry: job.country ?? undefined,
+              addressCountry: country,
               ...(job.city ? { addressLocality: job.city } : {}),
             },
-          },
+          })),
         }),
     ...(job.salary_min != null && job.salary_max != null && job.salary_currency && job.salary_period
       ? {

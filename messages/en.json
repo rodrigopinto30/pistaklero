@@ -138,7 +138,9 @@
       "invalid_url": "Enter a valid web address, for example github.com/your-user.",
       "invalid_date": "Enter a valid date, for example 09/30/2025.",
       "amount_positive": "Enter an amount greater than 0, numbers only.",
-      "too_many_gifs": "Up to 3 GIFs per text: remove one."
+      "too_many_gifs": "Up to 3 GIFs per text: remove one.",
+      "countries_required": "Choose at least one country, or select “Not specified” or “Global”.",
+      "salary_both": "Fill in both the minimum and the maximum, or leave both empty."
     },
     "noChanges": "Nothing to save yet"
   },
@@ -519,7 +521,7 @@
     "salaryCurrency": "Currency",
     "salaryPeriod": "Period",
     "salaryBasis": "Gross or net",
-    "salaryHint": "Required. The maximum can be up to 3 times the minimum.",
+    "salaryHint": "Optional. If you leave it empty, the job says “Salary to be agreed”. If you add it, the maximum can be up to 3 times the minimum.",
     "skillsHint": "Up to 10.",
     "questionsHint": "Up to 2 short questions to screen without asking for a cover letter.",
     "questionN": "Question {n}",
@@ -587,7 +589,7 @@
       "about": "About the job",
       "skills": "Technologies",
       "company": "The company",
-      "salaryNotInformed": "Salary not disclosed",
+      "salaryNotInformed": "Salary to be agreed",
       "applyExternal": "Apply",
       "external": "External job",
       "closed": "This job no longer accepts applications.",
@@ -598,7 +600,9 @@
         "title": "Posted by",
         "fallbackRole": "{company} team",
         "role": "{title} at {company}"
-      }
+      },
+      "global": "Global",
+      "salaryNegotiable": "approximate, negotiable"
     },
     "viewApplicants": "View applicants",
     "templates": {
@@ -637,7 +641,18 @@
       "external": "The button takes people to your portal or form (for example, your ATS)."
     },
     "externalUrl": "Application link",
-    "externalUrlHint": "It must start with https://."
+    "externalUrlHint": "It must start with https://.",
+    "countryScope": "Where?",
+    "countryScopes": {
+      "unspecified": "Not specified",
+      "global": "Global (any country)",
+      "countries": "Choose countries"
+    },
+    "countries": "Countries",
+    "countriesHint": "One or more. To enable it, select “Choose countries”.",
+    "salaryNegotiable": "This salary is approximate",
+    "salaryNegotiableHint": "The range is a reference and can be negotiated.",
+    "salaryApprox": "approx."
   },
   "Search": {
     "submit": "Search",

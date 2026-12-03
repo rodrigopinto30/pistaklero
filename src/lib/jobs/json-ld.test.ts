@@ -8,7 +8,7 @@ const job = {
   valid_through: "2026-12-20T12:00:00Z",
   employment_type: "full_time" as const,
   work_mode: "remote" as const,
-  country: null,
+  countries: [],
   city: null,
   salary_min: 1000,
   salary_max: 1500,
@@ -27,8 +27,20 @@ describe("jobPostingJsonLd", () => {
   });
 
   it("usa la dirección si la oferta es presencial", () => {
-    const ld = jobPostingJsonLd({ ...job, work_mode: "onsite", country: "AR", city: "Córdoba" }, company, "https://x");
-    expect(ld).toMatchObject({ jobLocation: { address: { addressCountry: "AR", addressLocality: "Córdoba" } } });
+    const ld = jobPostingJsonLd({ ...job, work_mode: "onsite", countries: ["AR", "UY"], city: "Córdoba" }, company, "https://x");
+    expect(ld).toMatchObject({
+      jobLocation: [
+        { address: { addressCountry: "AR", addressLocality: "Córdoba" } },
+        { address: { addressCountry: "UY", addressLocality: "Córdoba" } },
+      ],
+    });
+  });
+
+  it("si es remota en ciertos países, los pide como requisito; si es global, no", () => {
+    expect(jobPostingJsonLd({ ...job, countries: ["AR", "CL"] }, company, "https://x")).toMatchObject({
+      applicantLocationRequirements: [{ "@type": "Country", name: "AR" }, { "@type": "Country", name: "CL" }],
+    });
+    expect(jobPostingJsonLd({ ...job, countries: [] }, company, "https://x")).not.toHaveProperty("applicantLocationRequirements");
   });
 
   it("no deja cerrar la etiqueta script", () => {

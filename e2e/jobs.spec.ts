@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, expectNoA11yViolations, onboardAsCompany, signIn, test, uniqueEmail } from "./support/fixtures";
+import { expect, expectToast, jobSlug, expectNoA11yViolations, onboardAsCompany, signIn, test, uniqueEmail } from "./support/fixtures";
 
 async function newCompany(page: Page) {
   const domain = `ofertas-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.com`;
@@ -112,4 +112,54 @@ test("un borrador no es público hasta publicarlo", async ({ page, browser }) =>
   const href = await page.getByRole("link", { name: "Ver oferta publicada" }).getAttribute("href");
   const visitor = await (await browser.newContext()).newPage();
   expect((await visitor.goto(href!))?.status()).toBe(200);
+});
+
+test("una oferta puede no tener salario, ser para varios países o global, y marcar el salario como aproximado", async ({ page }) => {
+  await newCompany(page);
+  await page.goto("/es/panel/ofertas/nueva");
+  const title = `Analista de datos ${Date.now().toString(36)}`;
+  await page.getByRole("main").getByLabel(/^Puesto/).fill(title);
+  await page.getByRole("textbox", { name: /^Descripción/ }).click();
+  await page.keyboard.type("Vas a armar tableros y reportes para el equipo comercial.");
+
+  // Países: el selector está a la vista pero deshabilitado hasta marcar «Elegir países».
+  const countries = page.getByRole("combobox", { name: /^Países/ });
+  await expect(countries).toBeDisabled();
+  await page.getByRole("radio", { name: "Elegir países" }).check();
+  await page.getByRole("button", { name: "Publicar" }).click();
+  await expect(page.getByText("Elegí al menos un país, o marcá «Sin especificar» o «Global».")).toBeVisible();
+  await countries.fill("arg");
+  await countries.press("Enter");
+  await countries.fill("uru");
+  await countries.press("Enter");
+  await expect(page.getByRole("list", { name: "Países elegidos" }).getByRole("listitem")).toHaveCount(2);
+  await expectNoA11yViolations(page);
+
+  // Salario: un solo monto no alcanza; sin ninguno, «a convenir».
+  await page.getByLabel(/^Mínimo/).fill("1000");
+  await page.getByRole("button", { name: "Publicar" }).click();
+  await expect(page.getByText("Completá el mínimo y el máximo, o dejá los dos vacíos.")).toBeVisible();
+  await page.getByLabel(/^Mínimo/).fill("");
+  await page.getByRole("button", { name: "Publicar" }).click();
+  await page.waitForURL(/\/es\/panel\/ofertas\?nueva=/);
+  const created = page.locator("article[data-highlighted]");
+  await created.getByRole("link", { name: title }).click();
+  await page.getByRole("link", { name: "Ver oferta publicada" }).click();
+  await expect(page.getByText("Salario a convenir").first()).toBeVisible();
+  await expect(page.getByText("Argentina, Uruguay").first()).toBeVisible();
+
+  // Se edita: global y con un salario aproximado.
+  await page.goBack();
+  await page.getByRole("link", { name: "Editar" }).first().click();
+  await expect(page.getByRole("radio", { name: "Elegir países" })).toBeChecked();
+  await page.getByRole("radio", { name: "Global (cualquier país)" }).check();
+  await page.getByLabel(/^Mínimo/).fill("1000");
+  await page.getByLabel(/^Máximo/).fill("1500");
+  await page.getByRole("checkbox", { name: /^Es un salario aproximado/ }).check();
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expectToast(page, "Oferta guardada.");
+  const slug = await jobSlug(title);
+  await page.goto(`/es/empleos/${slug}`);
+  await expect(page.getByText(/aproximado, a negociar/).first()).toBeVisible();
+  await expect(page.getByRole("banner").or(page.getByRole("main")).getByText("Global", { exact: true }).first()).toBeVisible();
 });

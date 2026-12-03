@@ -1,3 +1,5 @@
+import { countryName } from "@/lib/geo";
+
 type Salary = {
   salary_min: number | null;
   salary_max: number | null;
@@ -17,6 +19,16 @@ export function formatSalaryRange(job: Salary, locale: string) {
   return job.salary_min === job.salary_max
     ? format.format(job.salary_min)
     : format.formatRange(job.salary_min, job.salary_max);
+}
+
+/**
+ * Dónde es la oferta: "Córdoba, Argentina", "Argentina, Uruguay +2", "Global". Null si no lo dice.
+ * `globalLabel` es el texto de "Global" en el idioma de la página.
+ */
+export function jobLocation(job: { countries: string[]; is_global: boolean; city: string | null }, locale: string, globalLabel: string) {
+  const names = job.countries.map((code) => countryName(code, locale) ?? code);
+  const where = job.is_global ? globalLabel : names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ");
+  return [job.city, where].filter(Boolean).join(", ") || null;
 }
 
 /** ¿La oferta está vencida? */

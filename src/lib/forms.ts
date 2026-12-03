@@ -15,6 +15,8 @@ const CUSTOM_CODES = [
   "end_required",
   "invalid_url",
   "invalid_date",
+  "countries_required",
+  "salary_both",
   "amount_positive",
   "too_many_gifs",
 ] as const;

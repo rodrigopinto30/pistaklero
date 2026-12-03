@@ -4,6 +4,7 @@ import { Check, ChevronDown, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useKeepOnReset } from "./use-keep-on-reset";
 
 type Option = { code: string; name: string };
 
@@ -139,6 +140,7 @@ export function CountryPicker({
   };
 
   const display = query ?? (single ? nameOf(single) : "");
+  useKeepOnReset(input, display);
 
   return (
     <div ref={wrapper} className="relative">
