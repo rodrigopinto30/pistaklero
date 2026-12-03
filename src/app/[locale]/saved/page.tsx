@@ -30,7 +30,7 @@ export default async function SavedPage() {
   if (!profile) redirect({ href: "/welcome", locale });
   // Empleos guardan solo los candidatos; publicaciones, cualquiera.
   const isCandidate = profile?.role === "candidate";
-  const recruiter = profile?.role === "recruiter" ? await getCurrentRecruiter() : null;
+  const recruiter = profile?.role === "recruiter" || profile?.role === "admin" ? await getCurrentRecruiter() : null;
 
   const t = await getTranslations("Saved");
   const supabase = await createClient();

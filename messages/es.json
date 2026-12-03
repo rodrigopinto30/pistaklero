@@ -471,6 +471,7 @@
     "revoke": "Revocar",
     "revokeOf": "Revocar la invitación de {email}",
     "onlyOwners": "Solo los owners pueden invitar o quitar miembros.",
+    "officialTeam": "El equipo de Pistaklero son los admins. Para sumar a alguien, nombralo admin desde el <link>panel de Admin</link>.",
     "jobTitle": "Tu cargo en la empresa",
     "jobTitleHint": "Aparece en las ofertas que publicás. Por ejemplo: Talent Acquisition, CTO.",
     "jobTitleSection": "Tu cargo",

@@ -50,7 +50,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
     supabase.rpc("admin_open_reports"),
     userQuery.length >= 3 ? supabase.rpc("admin_find_users", { p_query: userQuery }) : Promise.resolve({ data: null }),
     companyQuery.length >= 2
-      ? supabase.from("companies").select("id, name, domain, status, slug").ilike("name", likePattern(companyQuery)).limit(20)
+      ? supabase.from("companies").select("id, name, domain, status, slug, is_official").ilike("name", likePattern(companyQuery)).limit(20)
       : Promise.resolve({ data: null }),
     supabase.rpc("admin_unclaimed_companies"),
     // Publicaciones ocultas por denuncias (el admin las ve por RLS), con sus motivos.
@@ -324,13 +324,16 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
                       {company.domain ?? "—"} · {t(`companies.status.${company.status}`)}
                     </span>
                   </span>
-                  <form action={setCompanyStatus}>
-                    <input type="hidden" name="companyId" value={company.id} />
-                    <input type="hidden" name="status" value={company.status === "suspended" ? "active" : "suspended"} />
-                    <Button type="submit" variant={company.status === "suspended" ? "outline" : "destructive"} aria-label={t(company.status === "suspended" ? "companies.restoreFor" : "companies.suspendFor", { company: company.name })}>
-                      {t(company.status === "suspended" ? "companies.restore" : "companies.suspend")}
-                    </Button>
-                  </form>
+                  {/* La empresa oficial (la de los admins) no se suspende. */}
+                  {!company.is_official && (
+                    <form action={setCompanyStatus}>
+                      <input type="hidden" name="companyId" value={company.id} />
+                      <input type="hidden" name="status" value={company.status === "suspended" ? "active" : "suspended"} />
+                      <Button type="submit" variant={company.status === "suspended" ? "outline" : "destructive"} aria-label={t(company.status === "suspended" ? "companies.restoreFor" : "companies.suspendFor", { company: company.name })}>
+                        {t(company.status === "suspended" ? "companies.restore" : "companies.suspend")}
+                      </Button>
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Link } from "@/i18n/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TeamPage() {
   const locale = (await getLocale()) as AppLocale;
   const recruiter = await requireRecruiterPage(locale, "/dashboard/team");
-  const isOwner = recruiter.memberRole === "owner";
+  // El equipo de la empresa oficial (Pistaklero) son los admins: se arma con "Nombrar admin", no desde acá.
+  const official = recruiter.company.is_official;
+  const isOwner = recruiter.memberRole === "owner" && !official;
   const t = await getTranslations("Team");
   const tConfirm = await getTranslations("Confirm");
   const format = await getFormatter();
@@ -80,7 +83,11 @@ export default async function TeamPage() {
         </ul>
       </SectionCard>
 
-      {isOwner ? (
+      {official ? (
+        <p className="text-sm text-muted-foreground">
+          {t.rich("officialTeam", { link: (chunks) => <Link href="/admin" className="font-medium text-primary underline underline-offset-4">{chunks}</Link> })}
+        </p>
+      ) : isOwner ? (
         <>
           <SectionCard id="invite" title={t("inviteTitle")} description={t("inviteHint")}>
             <InviteForm locale={locale} />
