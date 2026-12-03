@@ -72,7 +72,7 @@ test("las preguntas filtro se responden en un diálogo accesible", async ({ page
   await expect(page.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
 });
 
-test("con el perfil incompleto se explica qué falta", async ({ page }) => {
+test("con el perfil incompleto igual se postula, y se le recomienda qué completar", async ({ page }) => {
   const title = unique("Perfil incompleto");
   await seedCompanyWithJobs("Requisitos SA", [{ title }]);
   const slug = await jobSlug(title);
@@ -80,10 +80,15 @@ test("con el perfil incompleto se explica qué falta", async ({ page }) => {
   await signIn(page, uniqueEmail("incompleta"));
   await onboardAsCandidate(page);
   await page.goto(`/es/empleos/${slug}`);
-  await expect(page.getByText("Para postularte, completá tu perfil:")).toBeVisible();
-  await expect(page.getByText("Un titular", { exact: false })).toBeVisible();
-  // Las habilidades se recomiendan, pero no frenan la postulación.
-  await expect(page.getByText("Al menos una habilidad")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Completar mi perfil" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Postularme rápidamente" })).toHaveCount(0);
+  const tips = page.getByRole("region", { name: /completá tu perfil para tener más chances/ });
+  await expect(tips).toBeVisible();
+  // Qué falta, cada cosa con su enlace a la sección del perfil.
+  await expect(tips.getByRole("link", { name: /Un titular/ })).toHaveAttribute("href", "/es/perfil#basics-title");
+  await expect(tips.getByRole("link", { name: "Una foto de perfil" })).toBeVisible();
+  await expect(tips.getByRole("link", { name: /Completar mi perfil/ })).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  // Y se postula igual.
+  await page.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
 });
