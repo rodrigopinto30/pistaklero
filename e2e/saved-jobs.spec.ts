@@ -59,7 +59,8 @@ test("sin habilidades se puede postular y se recomienda completarlas", async ({ 
   await page.goto(`/es?q=${encodeURIComponent(title)}`);
   await page.getByRole("link", { name: title, exact: true }).click();
 
-  await expect(page.getByText("No es obligatorio, pero las empresas las miran primero.", { exact: false })).toBeVisible();
+  const tips = page.getByRole("region", { name: /Tip: completá tu perfil/ });
+  await expect(tips.getByRole("link", { name: /Tus habilidades: las empresas buscan por ellas/ })).toBeVisible();
   await page.getByRole("button", { name: "Postularme rápidamente" }).click();
   await expectToast(page, "¡Listo! Tu postulación fue enviada.");
 });
