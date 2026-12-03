@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { getLocale, getTranslations } from "next-intl/server";
 import { AccountWatcher } from "@/components/account/account-watcher";
 import { CommandPalette, type PaletteLink } from "@/components/command-palette";
@@ -82,8 +83,11 @@ export async function SiteHeader() {
           en el centro exacto (la grilla de tres columnas las centra aunque los costados midan distinto). */}
       <div className="w-full px-4 sm:px-6 lg:px-10">
         <div className="flex min-h-16 items-center gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
-          <Link href="/" data-home-link aria-label={t("homeLink")} className="justify-self-start rounded-md text-xl font-semibold tracking-tight">
-            Pista<span className="text-primary">klero</span>
+          <Link href="/" data-home-link aria-label={t("homeLink")} className="flex items-center gap-2 justify-self-start rounded-md text-xl font-semibold tracking-tight">
+            <BrandMark />
+            <span>
+              Pista<span className="text-primary">klero</span>
+            </span>
           </Link>
           <SectionTabs className="hidden lg:block" showTalent={profile?.role === "recruiter"} />
           <div className="ml-auto flex items-center gap-2 justify-self-end">

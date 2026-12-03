@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Emoji } from "@/components/emoji";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { Link } from "@/i18n/navigation";
 
 export async function SiteFooter() {
@@ -7,7 +8,8 @@ export async function SiteFooter() {
   return (
     <footer className="mt-8 bg-card shadow-footer">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-muted-foreground">
-        <p>
+        <p className="flex flex-wrap items-center gap-x-1.5">
+          <BrandMark className="size-5" />
           <span className="font-semibold text-foreground">
             Pista<span className="text-primary">klero</span>
           </span>{" "}
