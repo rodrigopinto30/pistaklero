@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(16);
+select plan(18);
 
 select tests.create_user('rrhh@pipe.pgtap.test') as owner \gset
 select tests.authenticate_as(:'owner');
@@ -45,8 +45,11 @@ select is((select locale from public.email_outbox where dedupe_key = 'status:' |
   'se encola el aviso en el idioma de la candidata');
 
 select tests.authenticate_as(:'owner');
-select lives_ok(format($$select public.change_application_status(%L, 'rejected', 'Gracias por postularte. Elegimos otro perfil.')$$, :'application'),
-  'la descarta con un mensaje');
+select throws_ok(format($$select public.change_application_status(%L, 'rejected', 'Gracias por postularte.')$$, :'application'), 'P0001', 'reason_required',
+  'descartar sin motivo no se puede');
+select lives_ok(format($$select public.change_application_status(%L, 'rejected', 'Gracias por postularte. Elegimos otro perfil.', 'other_profile')$$, :'application'),
+  'la descarta con motivo y mensaje');
+select is((select rejection_reason from public.applications where id = :'application'), 'other_profile'::public.rejection_reason, 'el motivo queda guardado');
 select throws_ok(format($$select public.change_application_status(%L, 'interview')$$, :'application'), 'P0001', 'invalid_transition',
   'una postulación cerrada no se reabre');
 reset role;

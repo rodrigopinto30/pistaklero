@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { REJECTION_REASONS } from "@/lib/applications/reasons";
 import { idleState } from "@/lib/forms";
 import { changeApplicationStatus } from "../actions";
 
@@ -23,8 +24,8 @@ const NEXT: Record<OpenStatus, NextStatus[]> = {
 };
 
 /**
- * Avanzar de estado o descartar. Descartar trae plantillas amables, editables:
- * cerrar bien tiene que ser más fácil que ignorar.
+ * Avanzar de estado o descartar. Descartar pide un motivo (obligatorio: es la devolución mínima que
+ * recibe la persona) y trae plantillas amables, editables: cerrar bien tiene que ser más fácil que ignorar.
  */
 export function StatusForm({
   applicationId,
@@ -43,6 +44,7 @@ export function StatusForm({
   const [reject, rejectAction] = useActionState(changeApplicationStatus, idleState);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const idPrefix = `app-${applicationId}`;
+  const reasonError = reject.status === "error" && reject.fieldErrors.reason;
 
   return (
     <div className="flex flex-col gap-3">
@@ -69,6 +71,28 @@ export function StatusForm({
         <form action={rejectAction} className="mt-3 flex flex-col gap-3">
           <input type="hidden" name="applicationId" value={applicationId} />
           <input type="hidden" name="to" value="rejected" />
+          <fieldset
+            className="flex flex-col gap-2"
+            aria-describedby={reasonError ? `${idPrefix}-reason-error ${idPrefix}-reason-hint` : `${idPrefix}-reason-hint`}
+          >
+            <legend className="mb-1 text-sm font-medium">
+              {t("reasonLegend")} <span className="font-normal text-muted-foreground">{t("reasonRequired")}</span>
+            </legend>
+            <p id={`${idPrefix}-reason-hint`} className="text-sm text-muted-foreground">
+              {t("reasonHint")}
+            </p>
+            {REJECTION_REASONS.map((reason) => (
+              <label key={reason} className="flex min-h-9 items-center gap-2.5 text-sm">
+                <input type="radio" name="reason" value={reason} required className="size-4 shrink-0 accent-primary" />
+                {t(`reasons.${reason}`)}
+              </label>
+            ))}
+            {reasonError && (
+              <p id={`${idPrefix}-reason-error`} className="text-sm text-destructive">
+                {t("reasonMissing")}
+              </p>
+            )}
+          </fieldset>
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${idPrefix}-template`}>{t("template")}</Label>
             <NativeSelect

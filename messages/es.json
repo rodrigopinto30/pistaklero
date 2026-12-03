@@ -808,6 +808,15 @@
       "pending": "Pendiente",
       "skipped": "Salteada",
       "current": "Etapa actual"
+    },
+    "reasonLabel": "Motivo",
+    "reasons": {
+      "experience": "Buscan más experiencia para este puesto.",
+      "skills": "Buscan otras habilidades o tecnologías.",
+      "other_profile": "Avanzaron con perfiles más cercanos a lo que necesitan.",
+      "location": "La ubicación o la modalidad no coinciden.",
+      "salary": "Las expectativas salariales no coinciden.",
+      "filled": "El puesto ya se cubrió."
     }
   },
   "Applicants": {
@@ -849,6 +858,18 @@
         "friendly": "Thank you for applying to {job}! We reviewed your profile carefully and this time we decided to move forward with other people. It was great to get to know you: best of luck with your search.",
         "brief": "Thanks for your interest in {job}. This time we're moving forward with other profiles. Best of luck!"
       }
+    },
+    "reasonLegend": "Motivo",
+    "reasonRequired": "(obligatorio)",
+    "reasonHint": "Lo ve la persona en su postulación y en el email: es la devolución mínima que recibe.",
+    "reasonMissing": "Elegí un motivo para descartar.",
+    "reasons": {
+      "experience": "Le falta experiencia para el puesto",
+      "skills": "Buscamos otras habilidades o tecnologías",
+      "other_profile": "Avanzamos con perfiles más cercanos a lo que buscamos",
+      "location": "No coincide la ubicación o la modalidad",
+      "salary": "No coinciden las expectativas salariales",
+      "filled": "El puesto ya se cubrió"
     }
   },
   "Report": {
