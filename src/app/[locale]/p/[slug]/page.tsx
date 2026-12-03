@@ -141,7 +141,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
   ].filter(Boolean) as ProfileLink[];
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl items-start gap-4 px-4 py-8 md:grid-cols-3">
+    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-4 px-4 py-8 md:grid-cols-3">
       <BackLink fallback="/" className="md:col-span-3" />
       {moderated && <AccountModeration account={{ id, name: candidate.people?.full_name ?? "", suspended: Boolean(moderated.suspended_at) }} locale={locale} className="md:col-span-3" />}
       {/* Encabezado */}
@@ -244,7 +244,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="font-medium">{link.label}</span>
-                        <span className="truncate text-sm text-violet group-hover:underline underline-offset-4">{link.handle}</span>
+                        <span title={link.handle} className="truncate text-sm text-violet group-hover:underline underline-offset-4">{link.handle}</span>
                       </span>
                       <ExternalLink aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                       <span className="sr-only"> {tp("newTab")}</span>
