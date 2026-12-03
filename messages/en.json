@@ -1063,10 +1063,13 @@
       "hint": "Your profile, your applications and all your data are deleted. This can't be undone.",
       "confirm": "I understand everything is deleted and this can't be undone.",
       "button": "Delete my account forever",
+      "word": "DELETE",
+      "dialogTitle": "Delete your account forever?",
+      "confirmButton": "Delete my account",
       "reauthLink": "Confirm my password",
       "errors": {
         "reauth": "For security, confirm your password before deleting your account (valid for 10 minutes).",
-        "confirm": "Check the box to confirm.",
+        "confirm": "Type DELETE to confirm.",
         "unknown": "We couldn't delete the account. Please try again."
       }
     }
@@ -1501,6 +1504,7 @@
   },
   "Confirm": {
     "cancel": "Cancel",
+    "typeToConfirm": "To confirm, type <strong>{word}</strong>",
     "delete": "Yes, delete",
     "remove": "Yes, remove",
     "withdraw": {

@@ -1063,10 +1063,13 @@
       "hint": "Se borran tu perfil, tus postulaciones y todos tus datos. No se puede deshacer.",
       "confirm": "Entiendo que se borra todo y que no se puede deshacer.",
       "button": "Eliminar mi cuenta para siempre",
+      "word": "ELIMINAR",
+      "dialogTitle": "¿Eliminar tu cuenta para siempre?",
+      "confirmButton": "Eliminar mi cuenta",
       "reauthLink": "Confirmar mi contraseña",
       "errors": {
         "reauth": "Por seguridad, confirmá tu contraseña antes de borrar la cuenta (vale por 10 minutos).",
-        "confirm": "Marcá la casilla para confirmar.",
+        "confirm": "Escribí ELIMINAR para confirmar.",
         "unknown": "No pudimos borrar la cuenta. Probá de nuevo."
       }
     }
@@ -1501,6 +1504,7 @@
   },
   "Confirm": {
     "cancel": "Cancelar",
+    "typeToConfirm": "Para confirmar, escribí <strong>{word}</strong>",
     "delete": "Sí, borrar",
     "remove": "Sí, quitar",
     "withdraw": {

@@ -30,7 +30,7 @@ export function StackSection({ catalog, selected }: { catalog: Skill[]; selected
               {skill.name}
               <form action={removeCompanySkill}>
                 <input type="hidden" name="skillId" value={skill.id} />
-                <ConfirmButton variant="ghost" size="icon-sm" className="size-7 rounded-full" ariaLabel={t("removeSkill", { skill: skill.name })} title={tConfirm("removeTech.title", { tech: skill.name })} description={tConfirm("removeTech.description")} confirmLabel={tConfirm("remove")}>
+                <ConfirmButton variant="destructive" size="icon-sm" className="size-7 rounded-full" ariaLabel={t("removeSkill", { skill: skill.name })} title={tConfirm("removeTech.title", { tech: skill.name })} description={tConfirm("removeTech.description")} confirmLabel={tConfirm("remove")}>
                   <X aria-hidden="true" />
                 </ConfirmButton>
               </form>

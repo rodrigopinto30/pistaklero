@@ -72,7 +72,7 @@ export function SkillsSection({ catalog, selected }: { catalog: CatalogSkill[]; 
                 <LevelForm skill={skill} />
                 <form action={removeSkill}>
                   <input type="hidden" name="skillId" value={skill.skillId} />
-                  <ConfirmButton variant="ghost" size="icon-sm" ariaLabel={t("removeSkill", { skill: skill.name })} title={tConfirm("removeSkill.title", { skill: skill.name })} description={tConfirm("removeSkill.description")} confirmLabel={tConfirm("remove")}>
+                  <ConfirmButton variant="destructive" size="icon-sm" ariaLabel={t("removeSkill", { skill: skill.name })} title={tConfirm("removeSkill.title", { skill: skill.name })} description={tConfirm("removeSkill.description")} confirmLabel={tConfirm("remove")}>
                     <X aria-hidden="true" />
                   </ConfirmButton>
                 </form>

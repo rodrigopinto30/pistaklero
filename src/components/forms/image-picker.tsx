@@ -134,7 +134,7 @@ export function ImagePicker({ name, label, hint, currentUrl, shape, maxBytes, er
           ) : (
             currentUrl &&
             removeSaved && (
-              <ConfirmButton variant="ghost" formAction={removeSaved.action} title={removeSaved.title} description={removeSaved.description} confirmLabel={tConfirm("remove")}>
+              <ConfirmButton variant="destructive" formAction={removeSaved.action} title={removeSaved.title} description={removeSaved.description} confirmLabel={tConfirm("remove")}>
                 {t("remove")}
               </ConfirmButton>
             )

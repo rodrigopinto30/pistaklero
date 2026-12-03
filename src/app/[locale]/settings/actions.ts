@@ -1,5 +1,6 @@
 "use server";
 
+import { getTranslations } from "next-intl/server";
 import { flash } from "@/lib/flash.server";
 import { refresh } from "next/cache";
 import { z } from "zod";
@@ -43,7 +44,9 @@ export async function deleteAccount(_prev: DeleteState, formData: FormData): Pro
   const locale = parseLocale(formData.get("locale"));
   const profile = await getCurrentProfile();
   if (!profile) return { status: "error", code: "unknown" };
-  if (formData.get("confirm") !== "on") return { status: "error", code: "confirm" };
+  // La palabra que se escribe en el diálogo ("ELIMINAR" o "DELETE", según el idioma de la página).
+  const word = (await getTranslations({ locale, namespace: "Settings.delete" }))("word");
+  if (String(formData.get("confirmWord") ?? "").trim() !== word) return { status: "error", code: "confirm" };
   if (!(await signedInRecently(10))) return { status: "error", code: "reauth" };
 
   if (!(await deleteAccountAndData(profile.id, { actorId: profile.id, action: "account.deleted" }))) {
