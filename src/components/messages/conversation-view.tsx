@@ -31,8 +31,11 @@ type Href = Parameters<ReturnType<typeof useRouter>["replace"]>[0];
  */
 function popupOpen() {
   // Los <dialog> nativos (confirmar, búsqueda rápida) están siempre en la página: cuentan solo abiertos.
+  // Lo mismo las listas ocultas (la de países del buscador está siempre, con `hidden` mientras no se usa).
   return Boolean(
-    document.querySelector('dialog[open], [role="dialog"]:not(dialog), [role="alertdialog"]:not(dialog), [role="menu"], [role="listbox"]')
+    document.querySelector(
+      'dialog[open], [role="dialog"]:not(dialog):not([hidden]), [role="alertdialog"]:not(dialog):not([hidden]), [role="menu"]:not([hidden]), [role="listbox"]:not([hidden])'
+    )
   );
 }
 
