@@ -33,6 +33,7 @@ test("una oferta propia puede recibir las postulaciones en otro sitio y la candi
 
   await card.getByRole("link", { name: title, exact: true }).click();
   await expect(candidate.getByRole("button", { name: "Postularme rápidamente" })).toHaveCount(0);
+  await expect(candidate.getByRole("region", { name: "Cómo sigue" })).toContainText("Llevás el seguimiento en Mis postulaciones");
   // Abre una pestaña nueva que pasa por nuestra ruta (cuenta el clic) y sigue al portal de la empresa.
   const [portal, portalRequest] = await Promise.all([
     candidate.waitForEvent("popup"),

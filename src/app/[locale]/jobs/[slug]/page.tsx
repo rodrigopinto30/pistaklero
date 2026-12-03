@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ResponseBadge } from "@/components/jobs/response-badge";
+import { ApplyProcess } from "@/components/jobs/apply-process";
 import { Markdown } from "@/components/markdown";
 import { buttonVariants } from "@/components/ui/button";
 import { formatSalaryRange, isExpired, jobLocation } from "@/lib/jobs/format";
@@ -34,7 +35,7 @@ async function loadJob(slug: string) {
   // RLS: el público solo ve ofertas publicadas y vigentes (la empresa ve también las suyas).
   const { data } = await supabase
     .from("jobs")
-    .select("*, companies(id, name, slug, logo_path, verified_at, website_url, company_response_stats(badge))")
+    .select("*, companies(id, name, slug, logo_path, verified_at, website_url, company_response_stats(badge, median_first_response_hours))")
     .eq("slug", slug)
     .maybeSingle();
   return data;
@@ -200,7 +201,6 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
                 {t("detail.applyExternal")}
                 <span className="sr-only"> {t("detail.newTab")}</span>
               </ExternalApplyLink>
-              <p className="text-sm text-muted-foreground">{t("detail.applyExternalHint")}</p>
             </div>
           ) : (
             <ApplyPanel jobId={job.id} slug={job.slug} autoOpen={(await searchParams).postular === "1"} />
@@ -218,6 +218,9 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
               <Bookmark aria-hidden="true" className="size-5" />
               {tActions("saveLabel")}
             </GuestAction>
+          )}
+          {isOpen && (job.external_url || job.source === "native") && (
+            <ApplyProcess external={Boolean(job.external_url)} medianHours={company?.company_response_stats?.median_first_response_hours} />
           )}
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <CalendarClock aria-hidden="true" className="size-4" />

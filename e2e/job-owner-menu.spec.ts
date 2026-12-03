@@ -18,7 +18,7 @@ test("la empresa oculta, vuelve a mostrar y elimina su oferta desde el menú de 
   const menuButton = card.getByRole("button", { name: `Opciones de «${title}»` });
   await menuButton.click();
   const menu = page.getByRole("menu", { name: `Opciones de «${title}»` });
-  await expect(menu.getByRole("menuitem")).toHaveText(["Editar", "Ocultar", "Eliminar"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Editar", "Ocultar", "Finalizar búsqueda", "Eliminar"]);
   await expect(menu.getByRole("menuitem", { name: "Editar" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: "Ocultar" })).toBeFocused();
@@ -53,9 +53,10 @@ test("la empresa oculta, vuelve a mostrar y elimina su oferta desde el menú de 
   await page.goto("/es/panel/ofertas");
   await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
 
-  // La postulante recibió los dos avisos y conserva su postulación.
-  const { data: notices } = await admin.from("notifications").select("kind").eq("user_id", candidateId).order("created_at");
-  expect((notices ?? []).map((n) => n.kind)).toEqual(["job_paused", "job_removed"]);
+  // La postulante recibió los dos avisos (al eliminarla, su postulación pasa a "Búsqueda finalizada") y la conserva.
+  const { data: notices } = await admin.from("notifications").select("kind, data").eq("user_id", candidateId).order("created_at");
+  expect((notices ?? []).map((n) => n.kind)).toEqual(["job_paused", "application_status"]);
+  expect((notices?.[1]?.data as { status?: string } | undefined)?.status).toBe("job_closed");
   const { count } = await admin.from("applications").select("id", { count: "exact", head: true }).eq("candidate_id", candidateId);
   expect(count).toBe(1);
 });
