@@ -35,7 +35,7 @@ export default async function MyApplicationsPage() {
   const supabase = await createClient();
   const { data: applications } = await supabase
     .from("applications")
-    .select("id, status, created_at, status_changed_at, rejection_message, jobs(title, slug, language, companies(name, slug)), application_events(to_status, created_at)")
+    .select("id, status, created_at, status_changed_at, rejection_message, rejection_reason, jobs(title, slug, language, companies(name, slug)), application_events(to_status, created_at)")
     .eq("candidate_id", profile!.id)
     .order("created_at", { ascending: false });
   // Las que contó que hizo en el sitio de la empresa ("¿Te postulaste?" → "Sí").
@@ -91,6 +91,11 @@ export default async function MyApplicationsPage() {
                   {t("appliedOn", { date: format.dateTime(new Date(application.created_at), { dateStyle: "medium" }) })} ·{" "}
                   {t("lastChange", { when: timeAgo(application.status_changed_at, locale) })}
                 </p>
+                {application.status === "rejected" && application.rejection_reason && (
+                  <p className="text-sm">
+                    <span className="font-medium">{t("reasonLabel")}:</span> {t(`reasons.${application.rejection_reason}`)}
+                  </p>
+                )}
                 {application.status === "rejected" && application.rejection_message && (
                   <blockquote className="border-l-2 border-input pl-4 text-sm whitespace-pre-line">{application.rejection_message}</blockquote>
                 )}

@@ -1,3 +1,4 @@
+import { REJECTION_REASON_COPY, type RejectionReason } from "@/lib/applications/reasons";
 import { button, escapeHtml, layout, paragraph } from "./html";
 
 /*
@@ -11,7 +12,7 @@ type ApplicationStatus = "in_review" | "shortlisted" | "interview" | "hired" | "
 
 export type EmailTemplates = {
   team_invitation: { companyName: string; inviterName: string; acceptUrl: string };
-  application_status: { jobTitle: string; companyName: string; status: ApplicationStatus; message?: string | null };
+  application_status: { jobTitle: string; companyName: string; status: ApplicationStatus; message?: string | null; reason?: RejectionReason | null };
   application_slow: { jobTitle: string; companyName: string };
   recruiter_reminder: { companyName: string; pending: number };
   recruiter_digest: { companyName: string; total: number; jobs: { title: string; count: number }[] };
@@ -163,17 +164,19 @@ const renderers: { [K in EmailTemplate]: (locale: Locale, data: EmailTemplates[K
       text: [copy.intro, `${copy.cta}: ${url}`, copy.optOut].join("\n\n"),
     };
   },
-  application_status(locale, { jobTitle, companyName, status, message }) {
+  application_status(locale, { jobTitle, companyName, status, message, reason }) {
     const intro = STATUS_COPY[locale][status].replace("{company}", companyName).replace("{job}", jobTitle);
     const subject = locale === "en" ? `Update on your application: ${jobTitle}` : `Novedades de tu postulación: ${jobTitle}`;
     const cta = locale === "en" ? "View my applications" : "Ver mis postulaciones";
     const messageLabel = locale === "en" ? `Message from ${companyName}:` : `Mensaje de ${companyName}:`;
     const url = applicationsUrl(locale);
-    const body = [paragraph(intro), message ? paragraph(messageLabel, true) + paragraph(message) : "", button(url, cta)].join("");
+    // El motivo (obligatorio al descartar): la devolución mínima, en palabras amables.
+    const reasonText = reason && REJECTION_REASON_COPY[locale][reason] ? `${locale === "en" ? "Reason" : "Motivo"}: ${REJECTION_REASON_COPY[locale][reason]}` : "";
+    const body = [paragraph(intro), reasonText ? paragraph(reasonText) : "", message ? paragraph(messageLabel, true) + paragraph(message) : "", button(url, cta)].join("");
     return {
       subject,
       html: layout({ lang: locale, title: subject, body }),
-      text: [intro, message ? `${messageLabel}\n${message}` : "", `${cta}: ${url}`].filter(Boolean).join("\n\n"),
+      text: [intro, reasonText, message ? `${messageLabel}\n${message}` : "", `${cta}: ${url}`].filter(Boolean).join("\n\n"),
     };
   },
 };

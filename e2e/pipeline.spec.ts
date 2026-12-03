@@ -64,9 +64,15 @@ test("la empresa gestiona a quien se postuló y la candidata se entera de todo",
   expect(shortlistEmail.Subject).toBe(`Novedades de tu postulación: ${title}`);
   expect(shortlistEmail.Text).toContain("te preseleccionó");
 
-  // La descarta con la plantilla amable
+  // La descarta: el motivo es obligatorio (sin elegirlo no se envía) y el mensaje trae la plantilla amable.
   await recruiter.getByText("Descartar a Carla Díaz con un mensaje").click();
   await expect(recruiter.getByLabel("Mensaje para la persona")).toHaveValue(/Gracias por postularte a/);
+  const reasons = recruiter.getByRole("group", { name: /Motivo/ });
+  await expect(reasons.getByRole("radio")).toHaveCount(6);
+  await recruiter.getByRole("button", { name: "Descartar y enviar mensaje" }).click();
+  await expect(reasons.getByRole("radio").first()).toBeFocused();
+  await reasons.getByLabel("Le falta experiencia para el puesto").check();
+  await expectNoA11yViolations(recruiter);
   await recruiter.getByRole("button", { name: "Descartar y enviar mensaje" }).click();
   await recruiter.getByRole("link", { name: "Cerradas 1" }).click();
   await expect(recruiter.getByText("No seleccionada", { exact: true }).filter({ visible: true }).first()).toBeVisible();
@@ -76,9 +82,11 @@ test("la empresa gestiona a quien se postuló y la candidata se entera de todo",
   const item = candidate.getByRole("listitem").filter({ hasText: title });
   await expect(item.getByText("No seleccionada", { exact: true }).first()).toBeVisible();
   await expect(item.getByText(/Gracias por postularte a/)).toBeVisible();
+  await expect(item.getByText("Buscan más experiencia para este puesto.")).toBeVisible();
   // La línea de tiempo se corta en "No seleccionada", con cada etapa por la que pasó.
   const steps = item.getByRole("list", { name: "Recorrido de la postulación" }).getByRole("listitem");
   await expect(steps).toHaveText([/^Recibida/, /^Vista/, /^Preseleccionada/, /^No seleccionada/]);
   await expectNoA11yViolations(candidate);
   await expect.poll(async () => (await lastEmailTo(candidateEmail)).Text).toContain("Mensaje de");
+  expect((await lastEmailTo(candidateEmail)).Text).toContain("Motivo: Buscan más experiencia para este puesto.");
 });
