@@ -1,20 +1,26 @@
 import "server-only";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentRecruiter } from "@/lib/auth/recruiter";
 
 /**
  * Lo que la tarjeta de un empleo necesita saber de quien mira:
  * - "candidate": puede guardar y postularse (con lo que ya guardó o donde ya se postuló).
  * - "guest": sin sesión; los botones llevan a ingresar.
- * - "none": empresas y admins (no se postulan ni guardan).
+ * - "none": empresas y admins (no se postulan ni guardan). `companySlug` es su empresa: en las tarjetas de
+ *   sus propias ofertas aparece el menú ⋮ (editar, ocultar, eliminar).
  */
-export type JobViewer = { mode: "candidate" | "guest" | "none"; saved: Set<string>; applied: Set<string> };
+export type JobViewer = { mode: "candidate" | "guest" | "none"; saved: Set<string>; applied: Set<string>; companySlug?: string };
 
 export async function getJobViewer(jobIds: string[]): Promise<JobViewer> {
   const empty = { saved: new Set<string>(), applied: new Set<string>() };
   if (!(await getCurrentUser())) return { mode: "guest", ...empty };
   const profile = await getCurrentProfile();
-  if (profile?.role !== "candidate") return { mode: profile ? "none" : "guest", ...empty };
+  if (!profile) return { mode: "guest", ...empty };
+  if (profile.role !== "candidate") {
+    const recruiter = await getCurrentRecruiter();
+    return { mode: "none", ...empty, companySlug: recruiter?.company.slug ?? undefined };
+  }
   if (jobIds.length === 0) return { mode: "candidate", ...empty };
 
   const supabase = await createClient();

@@ -23,6 +23,8 @@ const EMOJI = {
   job_matches: "✨",
   member_joined: "👥",
   role_changed: "🔑",
+  job_paused: "⏸️",
+  job_removed: "🗂️",
 } as const;
 
 type Data = Record<string, string | number | undefined>;
@@ -60,6 +62,9 @@ export default async function NotificationsPage() {
         return { text: t("kinds.job_matches", { count: Number(d.count ?? 0) }), href: "/" as const };
       case "member_joined":
         return { text: t("kinds.member_joined", { email: text("email") }), href: "/dashboard/team" as const };
+      case "job_paused":
+      case "job_removed":
+        return { text: t(`kinds.${kind}`, { company: text("company"), job: text("job_title") }), href: "/my-applications" as const };
       case "role_changed":
         return { text: t("kinds.role_changed", { role: t(`roles.${text("role") === "owner" ? "owner" : "member"}`), company: text("company") }), href: "/dashboard/team" as const };
     }

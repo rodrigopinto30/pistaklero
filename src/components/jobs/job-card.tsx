@@ -1,4 +1,5 @@
 import { Building2, ExternalLink, Laptop, MapPin, Signal } from "lucide-react";
+import { JobOwnerMenu } from "./job-owner-menu";
 import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { getTranslations } from "next-intl/server";
@@ -105,6 +106,10 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
             </span>
           )}
           {viewer && <JobCardAction part="save" job={job} locale={locale} viewer={viewer} />}
+          {/* La empresa que la publicó la gestiona desde acá: editar, ocultar, eliminar. */}
+          {viewer?.companySlug && viewer.companySlug === job.company_slug && job.source === "native" && (
+            <JobOwnerMenu jobId={job.id} title={job.title} status="published" />
+          )}
         </span>
       </div>
       <h3 id={`job-${job.id}`} lang={job.language} className="text-lg leading-snug font-semibold">
