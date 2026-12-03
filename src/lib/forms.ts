@@ -14,7 +14,7 @@ const CUSTOM_CODES = [
   "end_before_start",
   "end_required",
   "invalid_url",
-  "invalid_month",
+  "invalid_date",
   "amount_positive",
   "too_many_gifs",
 ] as const;

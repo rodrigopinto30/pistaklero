@@ -7,11 +7,11 @@ const optionalText = (max: number) => z.string().trim().max(max);
 const requiredText = (max: number, min = 1) => z.string().trim().min(min).max(max);
 const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 
-/** "2025-03" (input type="month") → "2025-03-01". */
+/** Una fecha en ISO ("2025-09-30"), como la manda el campo de fecha (que acepta 30/09/2025 escrito a mano). */
 const month = z
   .string()
-  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, { error: "invalid_month" })
-  .transform((value) => `${value}-01`);
+  .regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, { error: "invalid_date" })
+  .refine((value) => !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value), { error: "invalid_date" });
 const optionalMonth = z.preprocess(emptyToUndefined, month.optional());
 
 export const basicsSchema = z.object({

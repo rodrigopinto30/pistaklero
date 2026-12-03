@@ -136,7 +136,7 @@
       "end_before_start": "The end date can't be earlier than the start date.",
       "end_required": "Enter the end date or mark it as ongoing.",
       "invalid_url": "Enter a valid web address, for example github.com/your-user.",
-      "invalid_month": "Enter the month as YYYY-MM, for example 2024-03.",
+      "invalid_date": "Enter a valid date, for example 09/30/2025.",
       "amount_positive": "Enter an amount greater than 0, numbers only.",
       "too_many_gifs": "Up to 3 GIFs per text: remove one."
     },
@@ -230,8 +230,7 @@
       "addTitle": "Add",
       "editItem": "Edit {item}",
       "deleteItem": "Delete {item}",
-      "monthHint": "Format YYYY-MM, for example 2024-03.",
-      "endHint": "Format YYYY-MM.",
+      "dateHint": "Type it like 09/30/2025 or pick it from the calendar.",
       "experience": {
         "title": "Experience",
         "empty": "No experience yet. If you're just starting, add projects.",
@@ -1924,5 +1923,15 @@
     "coverOf": "{name} cover image",
     "previewOf": "Preview of {title}",
     "providerPhoto": "Your {provider} photo"
+  },
+  "DateField": {
+    "placeholder": "mm/dd/yyyy",
+    "open": "Pick the date from the calendar",
+    "dialog": "Calendar",
+    "month": "Month",
+    "year": "Year",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "close": "Close"
   }
 }

@@ -28,15 +28,15 @@ test("el alta de la candidata es un solo formulario con 'Finalizar registro'", a
   const first = experience.getByRole("group", { name: "Ítem 1" });
   await first.getByLabel(/Puesto/).fill("Pasante");
   await first.getByLabel(/Empresa/).fill("Startup Dos");
-  await first.getByLabel(/Inicio/).fill("2025-06");
-  await first.getByLabel(/Fin/).fill("2025-01");
+  await first.getByLabel(/Inicio/).fill("01/06/2025");
+  await first.getByLabel(/Fin/).fill("15/01/2025");
   await page.getByRole("region", { name: "Proyectos" }).getByRole("button", { name: "Agregar proyecto" }).click();
   await page.getByRole("region", { name: "Proyectos" }).getByLabel(/Título/).fill("Mi portfolio");
 
   await main.getByRole("button", { name: "Finalizar registro" }).click();
   await expect(first.getByText("La fecha de fin no puede ser anterior a la de inicio.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Proyectos" }).getByLabel(/Título/)).toHaveValue("Mi portfolio");
-  await first.getByLabel(/Fin/).fill("2025-12");
+  await first.getByLabel(/Fin/).fill("31/12/2025");
   await main.getByRole("button", { name: "Finalizar registro" }).click();
 
   // Listo: el perfil pasa a editarse por secciones, con todo lo cargado.
