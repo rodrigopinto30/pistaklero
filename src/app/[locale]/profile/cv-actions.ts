@@ -8,6 +8,7 @@ import { getCurrentProfile } from "@/lib/auth/session";
 import { CV_MAX_BYTES, type CvPrefill, hasAnything, missingFromProfile, normalizeCv } from "@/lib/cv-import/normalize";
 import { flash } from "@/lib/flash.server";
 import { LANGUAGE_LEVELS, MAX_LANGUAGES, parseLanguages } from "@/lib/languages";
+import { CV_MAX_PAGES, pdfPageCount } from "@/lib/cv-import/pdf";
 import { writeEntry } from "@/lib/profile/write-entry";
 import { createClient } from "@/lib/supabase/server";
 import { basicsSchema, type EntryBlock } from "@/lib/validation/profile";
@@ -15,7 +16,7 @@ import { basicsSchema, type EntryBlock } from "@/lib/validation/profile";
 export type ReadCvState =
   | { status: "idle" }
   | { status: "ok"; cv: CvPrefill; attempt: number }
-  | { status: "error"; attempt: number; code: "disabled" | "no_file" | "not_pdf" | "too_large" | "limit" | "refused" | "not_a_cv" | "failed" | "nothing_new" };
+  | { status: "error"; attempt: number; code: "disabled" | "no_file" | "not_pdf" | "too_large" | "too_many_pages" | "limit" | "site_limit" | "refused" | "not_a_cv" | "failed" | "nothing_new" };
 
 async function requireCandidate() {
   const profile = await getCurrentProfile();
@@ -40,10 +41,16 @@ export async function readCv(mode: "setup" | "profile", _prev: ReadCvState, form
   const pdf = Buffer.from(await file.arrayBuffer());
   // Por el contenido, no por el nombre ni el tipo que manda el navegador.
   if (pdf.subarray(0, 5).toString("latin1") !== "%PDF-") return fail("not_pdf");
+  // Cada página cuesta al leerla: un "CV" de 100 páginas no es un CV.
+  const pages = await pdfPageCount(pdf);
+  if (pages === null) return fail("not_pdf");
+  if (pages > CV_MAX_PAGES) return fail("too_many_pages");
 
-  const { data: allowed, error: slotError } = await auth.supabase.rpc("take_cv_import_slot");
+  // 5 por persona y 200 en todo el sitio por día: el gasto en la API tiene techo.
+  const { data: slot, error: slotError } = await auth.supabase.rpc("take_cv_import_slot");
   if (slotError) return fail("failed");
-  if (!allowed) return fail("limit");
+  if (slot === "user_limit") return fail("limit");
+  if (slot !== "ok") return fail("site_limit");
 
   const result = await extractCv(pdf);
   if (!result.ok) return fail(result.code);

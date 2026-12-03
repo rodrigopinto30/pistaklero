@@ -1,3 +1,4 @@
+import { PDFDocument } from "pdf-lib";
 import { admin, expect, expectNoA11yViolations, expectToast, onboardAsCandidate, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
 
 /*
@@ -5,7 +6,11 @@ import { admin, expect, expectNoA11yViolations, expectToast, onboardAsCandidate,
  * CV_IMPORT_FAKE=e2e/fixtures/cv-extraction.json y devuelve esa lectura (4 experiencias, idiomas,
  * habilidades…). Sin esa variable (ni la clave de la API), el botón no aparece y estos tests se saltean.
  */
-const PDF = { name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% CV de prueba\n") };
+async function pdf(pages: number) {
+  const doc = await PDFDocument.create();
+  for (let i = 0; i < pages; i++) doc.addPage();
+  return { name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) };
+}
 
 test("en el alta, el CV completa todo el formulario y se revisa antes de finalizar", async ({ page }) => {
   await signIn(page, uniqueEmail("cvalta"));
@@ -18,8 +23,12 @@ test("en el alta, el CV completa todo el formulario y se revisa antes de finaliz
   await card.getByLabel(/Tu CV en PDF/).setInputFiles({ name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("hola") });
   await card.getByRole("button", { name: "Completar con mi CV" }).click();
   await expect(card.getByRole("status")).toHaveText("El archivo tiene que ser un PDF.");
+  // Más de 10 páginas no es un CV (y cada página cuesta al leerla).
+  await card.getByLabel(/Tu CV en PDF/).setInputFiles(await pdf(11));
+  await card.getByRole("button", { name: "Completar con mi CV" }).click();
+  await expect(card.getByRole("status")).toHaveText("El PDF tiene más de 10 páginas. Subí solo tu CV.");
 
-  await card.getByLabel(/Tu CV en PDF/).setInputFiles(PDF);
+  await card.getByLabel(/Tu CV en PDF/).setInputFiles(await pdf(2));
   await card.getByRole("button", { name: "Completar con mi CV" }).click();
   await expect(card.getByRole("status")).toContainText("Completamos el formulario con tu CV");
 
@@ -66,7 +75,7 @@ test("en el perfil, el CV agrega solo lo que falta y se elige qué", async ({ pa
   const card = page.getByRole("region", { name: "Completá con tu CV" });
   test.skip((await card.count()) === 0, "El servidor no tiene CV_IMPORT_FAKE ni ANTHROPIC_API_KEY.");
 
-  await card.getByLabel(/Tu CV en PDF/).setInputFiles(PDF);
+  await card.getByLabel(/Tu CV en PDF/).setInputFiles(await pdf(1));
   await card.getByRole("button", { name: "Completar con mi CV" }).click();
   const review = card.getByRole("heading", { name: /Esto encontramos en tu CV/ });
   await expect(review).toBeFocused();

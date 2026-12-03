@@ -47,11 +47,9 @@ export async function extractCv(pdf: Buffer): Promise<ExtractCvResult> {
 
   try {
     const response = await client.beta.messages.parse({
-      model: "claude-opus-5-5",
+      // Haiku: el modelo chico y barato (unas décimas de centavo por CV); para extraer datos alcanza.
+      model: "claude-haiku-5-5",
       max_tokens: 16000,
-      // Si el modelo declina por política, la API reintenta con otro modelo en la misma llamada.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
       output_config: { effort: "medium", format: betaZodOutputFormat(extractedCvSchema) },
       system: SYSTEM,
       messages: [

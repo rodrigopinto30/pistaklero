@@ -2044,7 +2044,9 @@
       "refused": "No pudimos leer ese archivo. Probá con otro PDF.",
       "not_a_cv": "Ese PDF no parece un CV. Probá con otro archivo.",
       "failed": "No pudimos leer tu CV. Probá de nuevo en un rato.",
-      "nothing_new": "Tu perfil ya tiene todo lo que está en el CV. 🙌"
+      "nothing_new": "Tu perfil ya tiene todo lo que está en el CV. 🙌",
+      "too_many_pages": "El PDF tiene más de 10 páginas. Subí solo tu CV.",
+      "site_limit": "Hoy ya se leyeron muchos CV en Pistaklero. Probá de nuevo mañana o completá los campos a mano."
     },
     "review": {
       "title": "Esto encontramos en tu CV",

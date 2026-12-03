@@ -1441,7 +1441,7 @@ isOneToOne: false
 { Args: { "p_jobs": Json,"p_skipped"?: number,"p_source_id": string }; Returns: Json
                            },
 "take_cv_import_slot":
-{ Args: Record<PropertyKey, never>; Returns: boolean
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "talent_cards":
 { Args: { "p_availability"?: Database["public"]['Enums']["availability"],"p_country"?: string,"p_limit"?: number,"p_offset"?: number,"p_query"?: string,"p_skill"?: string }; Returns: {
