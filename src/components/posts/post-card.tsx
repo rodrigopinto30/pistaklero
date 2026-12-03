@@ -8,6 +8,7 @@ import { getPathname, Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { PostActions } from "./post-actions";
 import { PostTags } from "./post-tags";
+import { cardExcerpt } from "@/lib/posts/card-excerpt";
 
 export type PostCardData = Database["public"]["Functions"]["post_cards"]["Returns"][number];
 
@@ -27,6 +28,8 @@ export async function PostCard({ post, locale, signedIn }: { post: PostCardData;
   const tTags = await getTranslations("Posts.tags");
   // Sin sesión, "me gusta" y "guardar" quedan pendientes y se vuelve al listado (con JavaScript, a la página exacta).
   const guestReturnTo = signedIn ? undefined : getPathname({ locale: locale as AppLocale, href: "/posts" });
+  // Cada tarjeta muestra entre ~30 y ~120 palabras (fijo por publicación): la grilla queda intercalada.
+  const excerpt = cardExcerpt(post.excerpt, post.id);
 
   return (
     <article aria-labelledby={`post-${post.id}`} className="relative flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-soft transition-shadow hover:shadow-soft-lg">
@@ -46,8 +49,8 @@ export async function PostCard({ post, locale, signedIn }: { post: PostCardData;
         </Link>
       </h3>
       <p lang={post.language} className="text-sm leading-relaxed text-muted-foreground">
-        {post.excerpt}
-        {post.excerpt.length >= 280 && "…"}
+        {excerpt.text}
+        {excerpt.truncated && "…"}
       </p>
       <PostTags tags={post.tags ?? []} label={tTags("label")} />
       <PostActions postId={post.id} title={plainInline(post.title)} liked={post.liked} saved={post.saved} likes={post.likes_count} guestReturnTo={guestReturnTo} />
