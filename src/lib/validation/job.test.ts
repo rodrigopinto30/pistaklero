@@ -8,7 +8,9 @@ const valid = {
   seniority: "junior",
   employmentType: "full_time",
   workMode: "remote",
-  country: "",
+  countryScope: "unspecified",
+  countries: [],
+  salaryNegotiable: false,
   city: "",
   salaryMin: "1000",
   salaryMax: "1500",
@@ -29,11 +31,21 @@ describe("jobSchema", () => {
   it("acepta una oferta remota con salario", () => {
     const job = jobSchema.parse(valid);
     expect(job.salaryMin).toBe(1000);
-    expect(job.country).toBeUndefined();
+    expect(job.countries).toEqual([]);
   });
 
-  it("exige país si no es remota", () => {
-    expect(errorPaths({ ...valid, workMode: "onsite" })).toContain("country");
+  it("el país es opcional, pero «Elegir países» pide al menos uno", () => {
+    expect(errorPaths({ ...valid, workMode: "onsite" })).toEqual([]);
+    expect(errorPaths({ ...valid, countryScope: "countries" })).toContain("countries");
+    expect(jobSchema.parse({ ...valid, countryScope: "countries", countries: ["AR", "UY"] }).countries).toEqual(["AR", "UY"]);
+    expect(errorPaths({ ...valid, countryScope: "countries", countries: ["XX"] })).toContain("countries.0");
+  });
+
+  it("el salario es opcional: los dos montos o ninguno", () => {
+    expect(errorPaths({ ...valid, salaryMin: "", salaryMax: "" })).toEqual([]);
+    expect(jobSchema.parse({ ...valid, salaryMin: "", salaryMax: "" }).salaryMin).toBeUndefined();
+    expect(errorPaths({ ...valid, salaryMin: "1000", salaryMax: "" })).toContain("salaryMax");
+    expect(errorPaths({ ...valid, salaryMin: "", salaryMax: "1000" })).toContain("salaryMin");
   });
 
   it.each([

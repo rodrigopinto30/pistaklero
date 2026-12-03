@@ -138,7 +138,9 @@
       "invalid_url": "Escribí una dirección web válida, por ejemplo github.com/tu-usuario.",
       "invalid_date": "Escribí una fecha válida, por ejemplo 30/09/2025.",
       "amount_positive": "Escribí un monto mayor a 0, solo con números.",
-      "too_many_gifs": "Hasta 3 GIFs por texto: sacá alguno."
+      "too_many_gifs": "Hasta 3 GIFs por texto: sacá alguno.",
+      "countries_required": "Elegí al menos un país, o marcá «Sin especificar» o «Global».",
+      "salary_both": "Completá el mínimo y el máximo, o dejá los dos vacíos."
     },
     "noChanges": "No hay cambios para guardar"
   },
@@ -519,7 +521,7 @@
     "salaryCurrency": "Moneda",
     "salaryPeriod": "Período",
     "salaryBasis": "Bruto o neto",
-    "salaryHint": "Obligatorio. El máximo puede ser hasta 3 veces el mínimo.",
+    "salaryHint": "Opcional. Si no lo cargás, la oferta dice «Salario a convenir». Si lo cargás, el máximo puede ser hasta 3 veces el mínimo.",
     "skillsHint": "Hasta 10.",
     "questionsHint": "Hasta 2 preguntas cortas para filtrar sin pedir carta de presentación.",
     "questionN": "Pregunta {n}",
@@ -587,7 +589,7 @@
       "about": "Sobre la oferta",
       "skills": "Tecnologías",
       "company": "La empresa",
-      "salaryNotInformed": "Sueldo no informado",
+      "salaryNotInformed": "Salario a convenir",
       "applyExternal": "Postularme",
       "external": "Oferta externa",
       "closed": "Esta oferta ya no recibe postulaciones.",
@@ -598,7 +600,9 @@
         "title": "Publicada por",
         "fallbackRole": "Equipo de {company}",
         "role": "{title} en {company}"
-      }
+      },
+      "global": "Global",
+      "salaryNegotiable": "aproximado, a negociar"
     },
     "viewApplicants": "Ver postulantes",
     "templates": {
@@ -637,7 +641,18 @@
       "external": "El botón lleva al link de tu portal o formulario (por ejemplo, el de tu ATS)."
     },
     "externalUrl": "Link para postularse",
-    "externalUrlHint": "Tiene que empezar con https://."
+    "externalUrlHint": "Tiene que empezar con https://.",
+    "countryScope": "¿Dónde?",
+    "countryScopes": {
+      "unspecified": "Sin especificar",
+      "global": "Global (cualquier país)",
+      "countries": "Elegir países"
+    },
+    "countries": "Países",
+    "countriesHint": "Uno o varios. Para habilitarlo, marcá «Elegir países».",
+    "salaryNegotiable": "Es un salario aproximado",
+    "salaryNegotiableHint": "El rango es una referencia y se puede negociar.",
+    "salaryApprox": "aprox."
   },
   "Search": {
     "submit": "Buscar",

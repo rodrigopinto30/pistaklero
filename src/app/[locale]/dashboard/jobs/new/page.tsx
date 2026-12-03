@@ -77,6 +77,7 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
           seniority: template?.seniority ?? "junior",
           employmentType: "full_time",
           workMode: "remote",
+          countryScope: "unspecified",
           salaryCurrency: "USD",
           salaryPeriod: "month",
           salaryBasis: "gross",

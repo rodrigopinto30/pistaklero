@@ -11,7 +11,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { idleState } from "@/lib/forms";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "@/lib/validation/profile";
-import { EMPLOYMENT_TYPES, QUESTION_TYPES, APPLY_MODES, SENIORITIES, VALID_DAYS, WORK_MODES } from "@/lib/validation/job";
+import { COUNTRY_SCOPES, EMPLOYMENT_TYPES, QUESTION_TYPES, APPLY_MODES, SENIORITIES, VALID_DAYS, WORK_MODES } from "@/lib/validation/job";
 import { saveJob } from "../actions";
 import { RichTextarea } from "@/components/editor/rich-textarea";
 import { Tip } from "@/components/tip";
@@ -56,6 +56,7 @@ export function JobForm({
   const v = (name: string) => valueOf(state, name, saved[name]);
   const [applyMode, setApplyMode] = useState<(typeof APPLY_MODES)[number]>(v("applyMode") === "external" ? "external" : "pistaklero");
   const selectedSkills = new Set(v("skills").split(",").filter(Boolean));
+  const [countryScope, setCountryScope] = useState(v("countryScope") || "unspecified");
 
   const select = (name: string, options: readonly string[], label: (o: string) => string) =>
     function SelectControl(p: object) {
@@ -104,12 +105,42 @@ export function JobForm({
             {select("workMode", WORK_MODES, (o) => t(`workModeOptions.${o as (typeof WORK_MODES)[number]}`))}
           </Field>
         </FieldGrid>
-        <FieldGrid className="sm:grid-cols-3">
-          <Field id="job-country" name="country" label={t("country")} error={errors.country}>
-            {(p) => (
-              <CountryPicker {...p} options={countries} defaultValue={v("country")} emptyLabel={t("noCountry")} />
-            )}
-          </Field>
+        {/* Dónde: sin especificar, global o uno o varios países. El selector no desaparece: se habilita con "Elegir países". */}
+        <div role="radiogroup" aria-labelledby="job-countryScope-label" className="flex flex-col gap-2">
+          <p id="job-countryScope-label" className="text-sm font-medium">
+            {t("countryScope")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {COUNTRY_SCOPES.map((scope) => (
+              <label
+                key={scope}
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-3 text-sm has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-ring"
+              >
+                <input
+                  type="radio"
+                  name="countryScope"
+                  value={scope}
+                  defaultChecked={v("countryScope") === scope}
+                  onChange={() => setCountryScope(scope)}
+                  className="size-4 shrink-0 accent-primary"
+                />
+                {t(`countryScopes.${scope}`)}
+              </label>
+            ))}
+          </div>
+        </div>
+        <Field id="job-countries" name="countries" label={t("countries")} required={countryScope === "countries"} hint={t("countriesHint")} error={errors.countries}>
+          {(p) => (
+            <CountryPicker
+              {...p}
+              multiple
+              options={countries}
+              defaultValue={v("countries").split(",").filter(Boolean)}
+              disabled={countryScope !== "countries"}
+            />
+          )}
+        </Field>
+        <FieldGrid className="sm:grid-cols-2">
           <Field id="job-city" name="city" label={t("city")} error={errors.city}>
             {(p) => <Input {...p} maxLength={80} defaultValue={v("city")} />}
           </Field>
@@ -121,10 +152,10 @@ export function JobForm({
 
       <Fieldset legend={t("sections.salary")} hint={t("salaryHint")}>
         <FieldGrid className="sm:grid-cols-2 lg:grid-cols-5">
-          <Field id="job-salaryMin" name="salaryMin" label={t("salaryMin")} required error={errors.salaryMin}>
+          <Field id="job-salaryMin" name="salaryMin" label={t("salaryMin")} error={errors.salaryMin}>
             {(p) => <Input {...p} type="number" inputMode="decimal" min="1" step="any" defaultValue={v("salaryMin")} />}
           </Field>
-          <Field id="job-salaryMax" name="salaryMax" label={t("salaryMax")} required error={errors.salaryMax}>
+          <Field id="job-salaryMax" name="salaryMax" label={t("salaryMax")} error={errors.salaryMax}>
             {(p) => <Input {...p} type="number" inputMode="decimal" min="1" step="any" defaultValue={v("salaryMax")} />}
           </Field>
           <Field id="job-salaryCurrency" name="salaryCurrency" label={t("salaryCurrency")} required error={errors.salaryCurrency}>
@@ -137,6 +168,13 @@ export function JobForm({
             {select("salaryBasis", SALARY_BASES, (o) => t(`basisShort.${o as (typeof SALARY_BASES)[number]}`))}
           </Field>
         </FieldGrid>
+        <label className="inline-flex min-h-10 cursor-pointer items-start gap-3 self-start text-sm">
+          <input type="checkbox" name="salaryNegotiable" defaultChecked={v("salaryNegotiable") === "on"} className="mt-0.5 size-4 shrink-0 accent-primary" />
+          <span>
+            <span className="font-medium">{t("salaryNegotiable")}</span>
+            <span className="block text-muted-foreground">{t("salaryNegotiableHint")}</span>
+          </span>
+        </label>
       </Fieldset>
 
       <Fieldset legend={t("sections.skills")} hint={t("skillsHint")}>
@@ -175,7 +213,7 @@ export function JobForm({
                   type="radio"
                   name="applyMode"
                   value={mode}
-                  checked={applyMode === mode}
+                  defaultChecked={v("applyMode") === mode || (mode === "pistaklero" && v("applyMode") !== "external")}
                   onChange={() => setApplyMode(mode)}
                   className="size-4 shrink-0 accent-primary"
                 />

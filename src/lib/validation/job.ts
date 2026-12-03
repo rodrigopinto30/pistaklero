@@ -11,8 +11,15 @@ export const VALID_DAYS = ["15", "30", "60", "90"] as const;
 export const QUESTION_TYPES = ["none", "short_text", "single_choice"] as const;
 /** Dónde se postulan: acá (postulación rápida) o en otro sitio (el link de la empresa). */
 export const APPLY_MODES = ["pistaklero", "external"] as const;
+/** Dónde: sin especificar, abierta a cualquier país (global) o en uno o varios países. */
+export const COUNTRY_SCOPES = ["unspecified", "global", "countries"] as const;
 
 const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
+/** El salario es opcional: vacío = "a convenir". */
+const optionalAmount = z.preprocess(
+  emptyToUndefined,
+  z.coerce.number({ error: "amount_positive" }).positive({ error: "amount_positive" }).max(1_000_000_000).optional()
+);
 
 /** Una pregunta filtro: sin tipo = no hay pregunta. Las opciones van una por línea. */
 const question = z
@@ -37,10 +44,12 @@ export const jobSchema = z
     seniority: z.enum(SENIORITIES),
     employmentType: z.enum(EMPLOYMENT_TYPES),
     workMode: z.enum(WORK_MODES),
-    country: z.preprocess(emptyToUndefined, z.enum(COUNTRY_CODES).optional()),
+    countryScope: z.enum(COUNTRY_SCOPES),
+    countries: z.array(z.enum(COUNTRY_CODES)).max(30),
     city: z.string().trim().max(80),
-    salaryMin: z.coerce.number({ error: "amount_positive" }).positive({ error: "amount_positive" }).max(1_000_000_000),
-    salaryMax: z.coerce.number({ error: "amount_positive" }).positive({ error: "amount_positive" }).max(1_000_000_000),
+    salaryMin: optionalAmount,
+    salaryMax: optionalAmount,
+    salaryNegotiable: z.boolean(),
     salaryCurrency: z.enum(CURRENCIES),
     salaryPeriod: z.enum(SALARY_PERIODS),
     salaryBasis: z.enum(SALARY_BASES),
@@ -52,13 +61,20 @@ export const jobSchema = z
     externalUrl: optionalHttpsUrl,
   })
   .superRefine((job, ctx) => {
-    if (job.workMode !== "remote" && !job.country) {
-      ctx.addIssue({ code: "custom", path: ["country"], message: "required_unless_remote" });
+    if (job.countryScope === "countries" && job.countries.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["countries"], message: "countries_required" });
     }
-    if (job.salaryMax < job.salaryMin) {
-      ctx.addIssue({ code: "custom", path: ["salaryMax"], message: "max_below_min" });
-    } else if (job.salaryMax > job.salaryMin * 3) {
-      ctx.addIssue({ code: "custom", path: ["salaryMax"], message: "range_too_wide" });
+    // Salario: los dos montos o ninguno.
+    if (job.salaryMin === undefined && job.salaryMax !== undefined) {
+      ctx.addIssue({ code: "custom", path: ["salaryMin"], message: "salary_both" });
+    } else if (job.salaryMax === undefined && job.salaryMin !== undefined) {
+      ctx.addIssue({ code: "custom", path: ["salaryMax"], message: "salary_both" });
+    } else if (job.salaryMin !== undefined && job.salaryMax !== undefined) {
+      if (job.salaryMax < job.salaryMin) {
+        ctx.addIssue({ code: "custom", path: ["salaryMax"], message: "max_below_min" });
+      } else if (job.salaryMax > job.salaryMin * 3) {
+        ctx.addIssue({ code: "custom", path: ["salaryMax"], message: "range_too_wide" });
+      }
     }
     if (job.applyMode === "external" && !job.externalUrl) {
       ctx.addIssue({ code: "custom", path: ["externalUrl"], message: "required" });
@@ -87,13 +103,15 @@ export function jobInputFromForm(formData: FormData) {
     seniority: text("seniority"),
     employmentType: text("employmentType"),
     workMode: text("workMode"),
-    country: text("country"),
+    countryScope: text("countryScope") || "unspecified",
+    countries: formData.getAll("countries").map(String),
     city: text("city"),
     salaryMin: text("salaryMin"),
     salaryMax: text("salaryMax"),
     salaryCurrency: text("salaryCurrency"),
     salaryPeriod: text("salaryPeriod"),
     salaryBasis: text("salaryBasis"),
+    salaryNegotiable: formData.get("salaryNegotiable") === "on",
     validDays: text("validDays"),
     skills: formData.getAll("skills").map(String),
     question1: { type: text("question1Type") || "none", prompt: text("question1Prompt"), options: text("question1Options") },

@@ -18,9 +18,9 @@ reset role;
 
 select tests.authenticate_as(:'acme');
 select throws_ok(
-  format($$insert into public.jobs (company_id, title, language, seniority, employment_type, work_mode, valid_through)
-           values (%L, 'Sin sueldo', 'es', 'junior', 'full_time', 'remote', now() + interval '30 days')$$, :'acme_company'),
-  '23514', null, 'una oferta nativa sin salario no se guarda'
+  format($$insert into public.jobs (company_id, title, language, seniority, employment_type, work_mode, salary_negotiable, valid_through)
+           values (%L, 'Sin sueldo', 'es', 'junior', 'full_time', 'remote', true, now() + interval '30 days')$$, :'acme_company'),
+  '23514', null, 'el salario es opcional, pero "aproximado" sin salario no se guarda'
 );
 select throws_ok(
   format($$insert into public.jobs (%s) values (%L, 'Rango absurdo', '', 'es', 'junior', 'full_time', 'remote', 100, 1000, 'USD', 'month', 'gross', now() + interval '30 days')$$, :'job_cols', :'acme_company'),
@@ -31,8 +31,9 @@ select throws_ok(
   '23514', null, 'una oferta vence en 90 días como máximo'
 );
 select throws_ok(
-  format($$insert into public.jobs (%s) values (%L, 'Presencial sin lugar', '', 'es', 'junior', 'full_time', 'onsite', 1000, 1500, 'USD', 'month', 'gross', now() + interval '30 days')$$, :'job_cols', :'acme_company'),
-  '23514', null, 'una oferta presencial necesita país'
+  format($$insert into public.jobs (company_id, title, language, seniority, employment_type, work_mode, is_global, countries, valid_through)
+           values (%L, 'Global con países', 'es', 'junior', 'full_time', 'onsite', true, '{AR}', now() + interval '30 days')$$, :'acme_company'),
+  '23514', null, 'una oferta global no lista países'
 );
 select throws_ok(
   format($$insert into public.jobs (%s) values (%L, 'Ajena', '', 'es', 'junior', 'full_time', 'remote', 1000, 1500, 'USD', 'month', 'gross', now() + interval '30 days')$$, :'job_cols', :'indie_company'),

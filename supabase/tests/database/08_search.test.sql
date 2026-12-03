@@ -8,13 +8,13 @@ select tests.authenticate_as(:'owner');
 select public.create_company('Buscadora', 'https://busca.pgtap.test', 'es') as company \gset
 reset role;
 
-insert into public.jobs (company_id, title, description, language, seniority, employment_type, work_mode, country,
+insert into public.jobs (company_id, title, description, language, seniority, employment_type, work_mode, countries,
   salary_min, salary_max, salary_currency, salary_period, salary_basis, valid_through, status)
 values
-  (:'company', 'Pgtapdev Frontend React', 'Interfaces accesibles.', 'es', 'junior', 'full_time', 'remote', null, 1000, 1500, 'USD', 'month', 'gross', now() + interval '30 days', 'published'),
-  (:'company', 'Pgtapdev Backend Engineer', 'APIs in Go.', 'en', 'senior', 'contract', 'onsite', 'AR', 3000, 4000, 'USD', 'month', 'gross', now() + interval '30 days', 'published'),
-  (:'company', 'Pgtapdev Diseñadora UX', 'Investigación de usuarios.', 'es', 'trainee', 'internship', 'hybrid', 'AR', 300000, 400000, 'ARS', 'month', 'net', now() + interval '30 days', 'published'),
-  (:'company', 'Pgtapdev Borrador', 'No debería aparecer.', 'es', 'junior', 'full_time', 'remote', null, 1000, 1500, 'USD', 'month', 'gross', now() + interval '30 days', 'draft');
+  (:'company', 'Pgtapdev Frontend React', 'Interfaces accesibles.', 'es', 'junior', 'full_time', 'remote', '{}', 1000, 1500, 'USD', 'month', 'gross', now() + interval '30 days', 'published'),
+  (:'company', 'Pgtapdev Backend Engineer', 'APIs in Go.', 'en', 'senior', 'contract', 'onsite', '{AR}', 3000, 4000, 'USD', 'month', 'gross', now() + interval '30 days', 'published'),
+  (:'company', 'Pgtapdev Diseñadora UX', 'Investigación de usuarios.', 'es', 'trainee', 'internship', 'hybrid', '{AR}', 300000, 400000, 'ARS', 'month', 'net', now() + interval '30 days', 'published'),
+  (:'company', 'Pgtapdev Borrador', 'No debería aparecer.', 'es', 'junior', 'full_time', 'remote', '{}', 1000, 1500, 'USD', 'month', 'gross', now() + interval '30 days', 'draft');
 
 select tests.authenticate_as_anon();
 select is((select count(*)::int from public.search_jobs('pgtapdev')), 3, 'encuentra las publicadas y no los borradores');
