@@ -22,7 +22,7 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
   const locale = (await getLocale()) as AppLocale;
   await requireRecruiterPage(locale, "/dashboard/jobs/new");
   const t = await getTranslations("Jobs");
-  const { countries, skillGroups, skillIdsBySlug } = await loadJobFormOptions(locale);
+  const { countries } = await loadJobFormOptions(locale);
   const template = findTemplate((await searchParams).plantilla);
   const copy = template?.[locale];
 
@@ -71,7 +71,6 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
         locale={locale}
         mode="draft"
         countries={countries}
-        skillGroups={skillGroups}
         saved={{
           language: locale,
           seniority: template?.seniority ?? "junior",
@@ -86,7 +85,7 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
           question1Type: "none",
           question2Type: "none",
           ...(copy ? { title: copy.title, description: copy.description } : {}),
-          skills: (template?.skills ?? []).map((slug) => skillIdsBySlug.get(slug)).filter(Boolean).join(","),
+          requirements: JSON.stringify((template?.requirements ?? []).map((r) => ({ name: r[locale], years: "" }))),
         }}
       />
     </div>

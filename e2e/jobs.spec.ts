@@ -49,8 +49,13 @@ test("una empresa publica una oferta y se ve en público, con Markdown seguro", 
   await q1.getByLabel(/^Tipo/).selectOption("single_choice");
   await q1.getByLabel(/^Enunciado/).fill("¿Qué nivel de inglés tenés?");
   await q1.getByLabel(/^Opciones/).fill("Básico\nIntermedio\nAvanzado");
-  await page.getByLabel("React", { exact: true }).check();
-  await page.getByLabel("TypeScript", { exact: true }).check();
+  // Requisitos: con años ("React · 2+ años") o sin ("Testing"); Enter agrega otra fila.
+  const requirements = page.getByRole("group", { name: "Requisitos" });
+  await requirements.getByRole("textbox", { name: "Requisito 1", exact: true }).fill("React");
+  await requirements.getByRole("spinbutton", { name: /requisito 1 / }).fill("2");
+  await requirements.getByRole("textbox", { name: "Requisito 1", exact: true }).press("Enter");
+  await expect(requirements.getByRole("textbox", { name: "Requisito 2", exact: true })).toBeFocused();
+  await page.keyboard.type("Testing");
   await page.getByRole("button", { name: "Publicar" }).click();
 
   // Vuelve a "Mis ofertas", con la oferta recién creada resaltada como nueva.
@@ -77,6 +82,9 @@ test("una empresa publica una oferta y se ve en público, con Markdown seguro", 
   await expect(visitor.getByText(/1[.,]?000/).first()).toBeVisible();
   await expect(visitor.getByRole("listitem").filter({ hasText: "Remoto" }).first()).toBeVisible();
   await expect(visitor.locator("article strong").filter({ hasText: "React" })).toBeVisible();
+  const reqs = visitor.getByRole("region", { name: "Requisitos" });
+  await expect(reqs.getByRole("listitem").filter({ hasText: "React · 2+ años" })).toBeVisible();
+  await expect(reqs.getByRole("listitem").filter({ hasText: /^Testing$/ })).toBeVisible();
   expect(await visitor.locator("article script").count()).toBe(0);
   const trap = visitor.getByRole("link", { name: "trampa" });
   expect(await trap.count() === 0 || !(await trap.getAttribute("href"))?.startsWith("javascript:")).toBe(true);
@@ -121,6 +129,9 @@ test("una oferta puede no tener salario, ser para varios países o global, y mar
   await page.getByRole("main").getByLabel(/^Puesto/).fill(title);
   await page.getByRole("textbox", { name: /^Descripción/ }).click();
   await page.keyboard.type("Vas a armar tableros y reportes para el equipo comercial.");
+  const reqs = page.getByRole("group", { name: "Requisitos" });
+  await reqs.getByRole("textbox", { name: "Requisito 1", exact: true }).fill("SQL");
+  await reqs.getByRole("spinbutton", { name: /requisito 1 / }).fill("3");
 
   // Países: el selector está a la vista pero deshabilitado hasta marcar «Elegir países».
   const countries = page.getByRole("combobox", { name: /^Países/ });
@@ -128,6 +139,10 @@ test("una oferta puede no tener salario, ser para varios países o global, y mar
   await page.getByRole("radio", { name: "Elegir países" }).check();
   await page.getByRole("button", { name: "Publicar" }).click();
   await expect(page.getByText("Elegí al menos un país, o marcá «Sin especificar» o «Global».")).toBeVisible();
+  // Después de un error no se pierde nada de lo escrito.
+  await expect(reqs.getByRole("textbox", { name: "Requisito 1", exact: true })).toHaveValue("SQL");
+  await expect(reqs.getByRole("spinbutton", { name: /requisito 1 / })).toHaveValue("3");
+  await expect(page.getByRole("main").getByLabel(/^Puesto/)).toHaveValue(title);
   await countries.fill("arg");
   await countries.press("Enter");
   await countries.fill("uru");
@@ -147,6 +162,7 @@ test("una oferta puede no tener salario, ser para varios países o global, y mar
   await page.getByRole("link", { name: "Ver oferta publicada" }).click();
   await expect(page.getByText("Salario a convenir").first()).toBeVisible();
   await expect(page.getByText("Argentina, Uruguay").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Requisitos" }).getByText("SQL · 3+ años")).toBeVisible();
 
   // Se edita: global y con un salario aproximado.
   await page.goBack();

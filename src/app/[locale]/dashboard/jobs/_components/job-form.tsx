@@ -15,10 +15,20 @@ import { COUNTRY_SCOPES, EMPLOYMENT_TYPES, QUESTION_TYPES, APPLY_MODES, SENIORIT
 import { saveJob } from "../actions";
 import { RichTextarea } from "@/components/editor/rich-textarea";
 import { Tip } from "@/components/tip";
+import { RequirementsEditor } from "./requirements-editor";
 
-export type JobFormValues = Record<string, string> & { skills: string };
+/** Los requisitos guardados o enviados (JSON en los valores del formulario). */
+function parseRequirements(value: string): { name: string; years: string }[] {
+  try {
+    const rows = JSON.parse(value || "[]");
+    return Array.isArray(rows) ? rows.map((r) => ({ name: String(r?.name ?? ""), years: String(r?.years ?? "") })) : [];
+  } catch {
+    return [];
+  }
+}
+
+export type JobFormValues = Record<string, string>;
 type Option = { code: string; name: string };
-type SkillGroup = { category: string; label: string; skills: { id: string; name: string }[] };
 
 function Fieldset({ legend, hint, children }: { legend: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -35,14 +45,12 @@ export function JobForm({
   jobId,
   saved,
   countries,
-  skillGroups,
   mode,
 }: {
   locale: string;
   jobId?: string;
   saved: JobFormValues;
   countries: Option[];
-  skillGroups: SkillGroup[];
   /** "draft": se puede publicar o guardar como borrador. "live": ya salió; guardar no cambia el estado. */
   mode: "draft" | "live";
 }) {
@@ -55,7 +63,6 @@ export function JobForm({
   const errors = state.status === "error" ? state.fieldErrors : {};
   const v = (name: string) => valueOf(state, name, saved[name]);
   const [applyMode, setApplyMode] = useState<(typeof APPLY_MODES)[number]>(v("applyMode") === "external" ? "external" : "pistaklero");
-  const selectedSkills = new Set(v("skills").split(",").filter(Boolean));
   const [countryScope, setCountryScope] = useState(v("countryScope") || "unspecified");
 
   const select = (name: string, options: readonly string[], label: (o: string) => string) =>
@@ -81,7 +88,7 @@ export function JobForm({
           {(p) => <Input {...p} maxLength={100} defaultValue={v("title")} />}
         </Field>
         <Field id="job-description" name="description" label={t("description")} required hint={t("descriptionHint")} error={errors.description}>
-          {(p) => <RichTextarea {...p} className="min-h-56" maxLength={8000} defaultValue={v("description")} />}
+          {(p) => <RichTextarea {...p} className="min-h-56" maxLength={8000} placeholder={t("descriptionPlaceholder")} defaultValue={v("description")} />}
         </Field>
         <Field id="job-language" name="language" label={t("language")} required error={errors.language}>
           {(p) => (
@@ -177,28 +184,15 @@ export function JobForm({
         </label>
       </Fieldset>
 
-      <Fieldset legend={t("sections.skills")} hint={t("skillsHint")}>
-        {errors.skills && <p className="text-sm text-destructive">{t("skillsHint")}</p>}
-        <div className="flex flex-col gap-4">
-          {skillGroups.map((group) => (
-            <div key={group.category} role="group" aria-labelledby={`skills-${group.category}`} className="flex flex-col gap-2">
-              <p id={`skills-${group.category}`} className="text-sm font-medium text-muted-foreground">
-                {group.label}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {group.skills.map((skill) => (
-                  <label
-                    key={skill.id}
-                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-3 text-sm has-checked:bg-primary/10 has-checked:text-primary"
-                  >
-                    <input type="checkbox" name="skills" value={skill.id} defaultChecked={selectedSkills.has(skill.id)} className="size-4 shrink-0 accent-primary" />
-                    {skill.name}
-                  </label>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+      <Fieldset legend={t("sections.requirements")}>
+        <p id="job-requirements-hint" className="-mt-2 text-sm text-muted-foreground">
+          {t("requirements.hint")}
+        </p>
+        {errors.requirements && (
+          <p className="text-sm text-destructive">{tForm(`errors.${errors.requirements.code}`, { limit: errors.requirements.limit ?? 0 })}</p>
+        )}
+        {/* Se vuelve a montar con lo enviado: así, después de un error, cada fila conserva lo escrito. */}
+        <RequirementsEditor key={v("requirements")} initial={parseRequirements(v("requirements"))} invalid={Boolean(errors.requirements)} />
       </Fieldset>
 
       <Fieldset legend={t("sections.apply")} hint={t("applyHint")}>

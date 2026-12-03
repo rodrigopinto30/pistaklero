@@ -77,7 +77,7 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
   const tImages = await getTranslations("Images");
   const salary = formatSalaryRange(job, locale);
   const logo = companyLogoUrl(job.company_logo_path);
-  const skills = (job.skills as { es: string; en: string }[]).map((s) => (locale === "en" ? s.en : s.es));
+  const requirements = (job.requirements ?? []) as { name: string; years: number | null }[];
   const location = jobLocation(job, locale, t("detail.global"));
 
   return (
@@ -134,11 +134,12 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
           </li>
         )}
       </ul>
-      {skills.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label={t("detail.skills")}>
-          {skills.map((skill) => (
-            <li key={skill} className="rounded-full bg-secondary px-2.5 py-0.5 text-xs">
-              {skill}
+      {requirements.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label={t("detail.skills")} lang={job.language}>
+          {requirements.map((r) => (
+            <li key={r.name} className="rounded-full bg-secondary px-2.5 py-0.5 text-xs">
+              {r.name}
+              {r.years && <span className="text-muted-foreground"> · {t("requirements.years_count", { years: r.years })}</span>}
             </li>
           ))}
         </ul>

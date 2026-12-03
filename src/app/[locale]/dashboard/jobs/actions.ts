@@ -6,7 +6,7 @@ import { z } from "zod";
 import { getCurrentRecruiter } from "@/lib/auth/recruiter";
 import { dbErrorCode, errorState, type FormErrorCode, type FormState, formValues, successState, zodFieldErrors } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
-import { jobInputFromForm, jobSchema } from "@/lib/validation/job";
+import { jobInputFromForm, jobSchema, requirementsFromForm } from "@/lib/validation/job";
 import { redirect } from "@/i18n/navigation";
 import { parseLocale } from "@/i18n/locale";
 
@@ -26,7 +26,7 @@ function jobErrorCode(error: { message?: string; code?: string }): FormErrorCode
 export async function saveJob(_prev: FormState, formData: FormData): Promise<FormState> {
   const values: Record<string, string> = {
     ...formValues(formData),
-    skills: formData.getAll("skills").map(String).join(","),
+    requirements: JSON.stringify(requirementsFromForm(formData)),
     countries: formData.getAll("countries").map(String).join(","),
   };
   const locale = parseLocale(formData.get("locale"));
@@ -90,10 +90,13 @@ export async function saveJob(_prev: FormState, formData: FormData): Promise<For
     id = data.id;
   }
 
-  // Tecnologías y preguntas: se reemplazan por las del formulario.
-  await member.supabase.from("job_skills").delete().eq("job_id", id);
-  if (d.skills.length > 0) {
-    await member.supabase.from("job_skills").insert(d.skills.map((skill_id) => ({ job_id: id!, skill_id })));
+  // Requisitos y preguntas: se reemplazan por los del formulario.
+  await member.supabase.from("job_requirements").delete().eq("job_id", id);
+  if (d.requirements.length > 0) {
+    const { error } = await member.supabase
+      .from("job_requirements")
+      .insert(d.requirements.map((r, index) => ({ job_id: id!, position: index + 1, name: r.name, years: r.years ?? null })));
+    if (error) return errorState(values, {}, dbErrorCode(error));
   }
   // Con postulaciones, las preguntas quedan fijas (las respuestas dejarían de tener sentido).
   const { count: applications } = await member.supabase
@@ -124,7 +127,7 @@ export async function saveJob(_prev: FormState, formData: FormData): Promise<For
   return successState();
 }
 
-/** Duplicar: una copia como borrador (con sus habilidades y preguntas), lista para editar. */
+/** Duplicar: una copia como borrador (con sus requisitos y preguntas), lista para editar. */
 export async function duplicateJob(formData: FormData) {
   const member = await requireMember();
   const jobId = z.uuid().safeParse(formData.get("jobId"));
@@ -161,11 +164,11 @@ export async function duplicateJob(formData: FormData) {
     .single();
   if (error || !copy) return;
 
-  const [{ data: skills }, { data: questions }] = await Promise.all([
-    member.supabase.from("job_skills").select("skill_id").eq("job_id", job.id),
+  const [{ data: requirements }, { data: questions }] = await Promise.all([
+    member.supabase.from("job_requirements").select("position, name, years").eq("job_id", job.id),
     member.supabase.from("job_questions").select("position, type, prompt, options").eq("job_id", job.id),
   ]);
-  if (skills?.length) await member.supabase.from("job_skills").insert(skills.map((s) => ({ job_id: copy.id, skill_id: s.skill_id })));
+  if (requirements?.length) await member.supabase.from("job_requirements").insert(requirements.map((r) => ({ ...r, job_id: copy.id })));
   if (questions?.length) await member.supabase.from("job_questions").insert(questions.map((q) => ({ ...q, job_id: copy.id })));
 
   await flash("jobDuplicated");

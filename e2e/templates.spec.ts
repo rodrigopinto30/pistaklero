@@ -12,17 +12,17 @@ test("una plantilla completa el formulario y la oferta se publica", async ({ pag
   await expect(templates.getByRole("link", { name: "Data Analyst Jr" })).toHaveAttribute("aria-current", "true");
   await expect(page.getByRole("main").getByLabel(/^Puesto/)).toHaveValue("Data Analyst Jr");
   await expect(page.getByRole("textbox", { name: /^Descripción/ })).toContainText("Escribir consultas SQL");
-  await expect(page.getByLabel("SQL", { exact: true })).toBeChecked();
-  await expect(page.getByLabel("Power BI", { exact: true })).toBeChecked();
-  await expect(page.getByLabel("React", { exact: true })).not.toBeChecked();
+  // Los requisitos sugeridos, uno por fila (sin años: los ajusta la empresa).
+  const requirements = page.getByRole("group", { name: "Requisitos" });
+  await expect(requirements.getByRole("textbox", { name: "Requisito 1", exact: true })).toHaveValue("SQL");
+  await expect(requirements.getByRole("textbox", { name: "Requisito 3", exact: true })).toHaveValue("Power BI");
   await expectNoA11yViolations(page);
 
   // Cambiar de plantilla rearma el formulario
   await templates.getByRole("link", { name: "Desarrollador/a Frontend Junior" }).click();
   await page.waitForURL("/es/panel/ofertas/nueva?plantilla=frontend-junior");
   await expect(page.getByRole("main").getByLabel(/^Puesto/)).toHaveValue("Desarrollador/a Frontend Junior");
-  await expect(page.getByLabel("React", { exact: true })).toBeChecked();
-  await expect(page.getByLabel("SQL", { exact: true })).not.toBeChecked();
+  await expect(page.getByRole("group", { name: "Requisitos" }).getByRole("textbox", { name: "Requisito 3", exact: true })).toHaveValue("React");
 
   // Solo falta el sueldo
   await page.getByLabel(/^Mínimo/).fill("900");
