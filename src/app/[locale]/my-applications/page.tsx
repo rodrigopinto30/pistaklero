@@ -7,7 +7,11 @@ import { timeAgo } from "@/lib/jobs/time";
 import { createClient } from "@/lib/supabase/server";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
 import { withdrawApplication } from "./actions";
-import { removeExternalApplication } from "@/lib/applications/actions";
+import { removeExternalApplication, setExternalStage } from "@/lib/applications/actions";
+import { isStaleExternal } from "@/lib/applications/stale";
+import { EXTERNAL_STAGES, ExternalStageBadge, ExternalTimeline } from "@/components/applications/external-timeline";
+import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Emoji } from "@/components/emoji";
 import { ConfirmButton } from "@/components/confirm-button";
 import { BackLink } from "@/components/back-link";
@@ -41,7 +45,7 @@ export default async function MyApplicationsPage() {
   // Las que contó que hizo en el sitio de la empresa ("¿Te postulaste?" → "Sí").
   const { data: external } = await supabase
     .from("external_applications")
-    .select("job_id, created_at, jobs(title, slug, language, companies(name, slug))")
+    .select("job_id, created_at, stage, stage_changed_at, jobs(title, slug, language, companies(name, slug)), external_application_events(stage, created_at)")
     .order("created_at", { ascending: false });
 
   return (
@@ -127,7 +131,8 @@ export default async function MyApplicationsPage() {
           </div>
           <ul className="flex flex-col gap-3">
             {external!.map((item) => (
-              <li key={item.job_id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-5 shadow-soft">
+              <li key={item.job_id} className="flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-soft">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex flex-col gap-1">
                   {item.jobs ? (
                     <Link href={{ pathname: "/jobs/[slug]", params: { slug: item.jobs.slug } }} lang={item.jobs.language} className="font-semibold underline-offset-4 hover:underline">
@@ -142,12 +147,48 @@ export default async function MyApplicationsPage() {
                     {t("external.appliedOn", { date: format.dateTime(new Date(item.created_at), { dateStyle: "medium" }) })}
                   </span>
                 </div>
+                <ExternalStageBadge stage={item.stage} />
+                </div>
+                <ExternalTimeline stage={item.stage} createdAt={item.created_at} events={item.external_application_events ?? []} />
+                {/* Pasado un mes sin novedades, la sugerencia de un clic. */}
+                {isStaleExternal(item.stage, item.stage_changed_at) && (
+                  <form action={setExternalStage} className="flex flex-col gap-3 rounded-xl bg-warn/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <input type="hidden" name="jobId" value={item.job_id} />
+                    <input type="hidden" name="stage" value="no_response" />
+                    <p className="text-sm">{t("external.staleHint")}</p>
+                    <Button type="submit" variant="secondary" className="shrink-0">
+                      {t("external.markNoResponse")}
+                      <span className="sr-only">: {item.jobs?.title}</span>
+                    </Button>
+                  </form>
+                )}
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                <form action={setExternalStage} className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="jobId" value={item.job_id} />
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor={`stage-${item.job_id}`} className="text-sm font-medium">
+                      {t("external.howIsItGoing")}
+                      <span className="sr-only"> ({item.jobs?.title})</span>
+                    </label>
+                    <NativeSelect id={`stage-${item.job_id}`} name="stage" defaultValue={item.stage} className="w-56">
+                      {EXTERNAL_STAGES.map((stage) => (
+                        <option key={stage} value={stage}>
+                          {t(`external.stages.${stage}`)}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </div>
+                  <Button type="submit" variant="secondary">
+                    {t("external.update")}
+                  </Button>
+                </form>
                 <form action={removeExternalApplication}>
                   <input type="hidden" name="jobId" value={item.job_id} />
                   <ConfirmButton variant="destructive" ariaLabel={t("external.removeFrom", { job: item.jobs?.title ?? "" })} title={t("external.removeTitle", { job: item.jobs?.title ?? "" })} description={t("external.removeHint")} confirmLabel={tConfirm("remove")}>
                     {t("external.remove")}
                   </ConfirmButton>
                 </form>
+                </div>
               </li>
             ))}
           </ul>

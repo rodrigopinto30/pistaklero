@@ -25,6 +25,8 @@ const EMOJI = {
   role_changed: "🔑",
   job_paused: "⏸️",
   job_removed: "🗂️",
+  external_followup: "🔔",
+  external_stale: "⏳",
 } as const;
 
 type Data = Record<string, string | number | undefined>;
@@ -62,6 +64,8 @@ export default async function NotificationsPage() {
         return { text: t("kinds.job_matches", { count: Number(d.count ?? 0) }), href: "/" as const };
       case "member_joined":
         return { text: t("kinds.member_joined", { email: text("email") }), href: "/dashboard/team" as const };
+      case "external_followup":
+      case "external_stale":
       case "job_paused":
       case "job_removed":
         return { text: t(`kinds.${kind}`, { company: text("company"), job: text("job_title") }), href: "/my-applications" as const };

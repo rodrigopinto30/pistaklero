@@ -28,6 +28,7 @@ export const FLASH_KEYS = [
   "jobPaused",
   "cvAdded",
   "jobEnded",
+  "externalUpdated",
   "cvAddedPartly",
   "jobShown",
   "jobDeleted",

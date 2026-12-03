@@ -812,12 +812,25 @@
     },
     "external": {
       "title": "En otros sitios",
-      "hint": "Las que nos contaste que hiciste en el sitio de cada empresa. Su estado lo ves allá.",
+      "hint": "Las que hiciste en el sitio de cada empresa. Ellos no nos cuentan cómo va: marcalo vos y llevá tu seguimiento acá (es privado, la empresa no lo ve).",
       "appliedOn": "te postulaste el {date}",
       "remove": "Quitar de la lista",
       "removeFrom": "Quitar de la lista: {job}",
       "removeTitle": "¿Quitar «{job}» de tu lista?",
-      "removeHint": "Solo se quita de acá: la postulación en el sitio de la empresa sigue igual."
+      "removeHint": "Solo se quita de acá: la postulación en el sitio de la empresa sigue igual.",
+      "stages": {
+        "applied": "Me postulé",
+        "contacted": "Me contactaron",
+        "interview": "Entrevista",
+        "offer": "Me hicieron una oferta",
+        "hired": "¡Quedé!",
+        "rejected": "No quedé",
+        "no_response": "Sin respuesta"
+      },
+      "howIsItGoing": "¿Cómo va?",
+      "update": "Actualizar",
+      "staleHint": "Pasó más de un mes sin novedades. ¿La marcamos como «Sin respuesta»? Así sabés qué búsquedas siguen vivas.",
+      "markNoResponse": "Marcar sin respuesta"
     },
     "timeline": {
       "label": "Recorrido de la postulación",
@@ -1448,7 +1461,8 @@
     "jobPaused": "Ocultamos la oferta y avisamos a quienes se postularon.",
     "cvAdded": "Agregamos lo de tu CV a tu perfil ✨",
     "cvAddedPartly": "Agregamos lo de tu CV. Algunos datos no se pudieron cargar: revisalos a mano.",
-    "jobEnded": "Finalizaste la búsqueda. Le avisamos a cada persona que seguía en carrera."
+    "jobEnded": "Finalizaste la búsqueda. Le avisamos a cada persona que seguía en carrera.",
+    "externalUpdated": "Actualizamos tu postulación."
   },
   "Saved": {
     "metaTitle": "Guardados",
@@ -1735,7 +1749,9 @@
       "member_joined": "{email} se sumó al equipo.",
       "role_changed": "Ahora sos {role} del equipo de {company}.",
       "job_paused": "{company} pausó la oferta «{job}». Tu postulación sigue guardada.",
-      "job_removed": "{company} eliminó la oferta «{job}». Tu postulación queda en tu historial."
+      "job_removed": "{company} eliminó la oferta «{job}». Tu postulación queda en tu historial.",
+      "external_followup": "¿Hubo novedades con «{job}»? Contanos cómo va en Mis postulaciones.",
+      "external_stale": "Pasó un mes sin novedades de «{job}». ¿La marcamos como «Sin respuesta»?"
     }
   },
   "Editor": {
