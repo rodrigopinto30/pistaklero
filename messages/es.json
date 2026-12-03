@@ -1209,7 +1209,12 @@
       "file": "Foto de perfil",
       "hint": "JPG, PNG o WebP de hasta 4 MB. La recortamos en un círculo.",
       "upload": "Guardar foto",
-      "remove": "Quitar foto"
+      "remove": "Quitar foto",
+      "previewTitle": "Así se va a ver",
+      "previewPosts": "En publicaciones y mensajes",
+      "previewMenu": "En el menú de tu cuenta",
+      "previewName": "Tu nombre",
+      "previewNow": "ahora"
     }
   },
   "SignUp": {
