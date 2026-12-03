@@ -4,10 +4,10 @@ import { type RefObject, useEffect, useRef } from "react";
 
 /**
  * React 19 reinicia el <form> después de cada acción (form.reset()). Los campos que se manejan con
- * estado (fecha, país) volverían a quedar vacíos en pantalla aunque el estado conserve el valor: después
+ * estado (fecha, país, industria) volverían a quedar vacíos en pantalla aunque el estado conserve el valor: después
  * del reinicio, se vuelve a escribir lo que corresponde.
  */
-export function useKeepOnReset(input: RefObject<HTMLInputElement | null>, value: string) {
+export function useKeepOnReset(input: RefObject<HTMLInputElement | HTMLSelectElement | null>, value: string) {
   const latest = useRef(value);
   useEffect(() => {
     latest.current = value;
