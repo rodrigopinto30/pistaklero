@@ -48,6 +48,13 @@ test.describe("perfil del candidato", () => {
     await experience.getByLabel(/Fin/).fill("31/12/2025");
     await experience.getByRole("button", { name: "Agregar experiencia" }).click();
     await expect(experience.getByRole("heading", { name: "Pasante de desarrollo" })).toBeVisible();
+    // Lo ya cargado también se edita.
+    await experience.getByText("Editar Pasante de desarrollo").click();
+    const editing = experience.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Pasante de desarrollo" }) });
+    await expect(editing.getByLabel(/Inicio/)).toHaveValue("01/06/2025");
+    await editing.getByLabel(/Puesto/).fill("Desarrollador junior");
+    await editing.getByRole("button", { name: "Guardar" }).click();
+    await expect(experience.getByRole("heading", { name: "Desarrollador junior" })).toBeVisible();
 
     // Formación en curso: sin fecha de fin, se muestra "Actualidad".
     const education = page.getByRole("region", { name: "Formación" });

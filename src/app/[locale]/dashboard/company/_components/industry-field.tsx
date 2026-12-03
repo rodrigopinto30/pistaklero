@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useKeepOnReset } from "@/components/forms/use-keep-on-reset";
 import { Field } from "@/components/forms/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -13,12 +14,15 @@ export function IndustryField({ idPrefix, saved, error }: { idPrefix: string; sa
   const t = useTranslations("Industries");
   const td = useTranslations("Company.details");
   const [choice, setChoice] = useState(isIndustry(saved) ? saved : saved ? "other" : "");
+  // Después de un envío con error, React reinicia el formulario: la industria elegida no se pierde.
+  const select = useRef<HTMLSelectElement>(null);
+  useKeepOnReset(select, choice);
 
   return (
     <div className="flex flex-col gap-4 sm:flex-row">
       <Field id={`${idPrefix}-industry`} name="industryChoice" label={td("industry")} error={choice === "other" ? undefined : error} className="sm:flex-1">
         {(p) => (
-          <NativeSelect {...p} value={choice} onChange={(event) => setChoice(event.target.value)}>
+          <NativeSelect {...p} ref={select} value={choice} onChange={(event) => setChoice(event.target.value)}>
             <option value="">{td("noValue")}</option>
             {INDUSTRIES.map((industry) => (
               <option key={industry} value={industry}>

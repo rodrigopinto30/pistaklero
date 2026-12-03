@@ -96,6 +96,47 @@ test("una empresa arma su página y se ve en público", async ({ page }) => {
   await expect(page.locator("header img[src*='/company-covers/']")).toBeVisible();
 });
 
+test("la empresa edita todos sus datos: nombre, industria, país, ciudad y redes", async ({ page }) => {
+  const run = Date.now().toString(36);
+  const domain = `editable-${run}.com`;
+  await signIn(page, uniqueEmail("rrhh", domain));
+  await onboardAsCompany(page, `Editable ${run}`, domain);
+  await page.goto("/es/panel/empresa");
+  const details = page.getByRole("region", { name: "Datos de la empresa" });
+
+  // Un error (Instagram inválido) no borra lo elegido: ni la industria propia ni el país.
+  await details.getByLabel(/^Nombre/).fill(`Renombrada ${run}`);
+  await details.getByLabel(/^Industria/).selectOption({ label: "Otra…" });
+  await details.getByLabel(/^¿Cuál\?/).fill("Agro digital");
+  const country = details.getByRole("combobox", { name: /^País/ });
+  await country.fill("chil");
+  await country.press("Enter");
+  await details.getByLabel(/^Ciudad/).fill("Valparaíso");
+  await details.getByLabel(/^LinkedIn/).fill("https://www.linkedin.com/company/renombrada");
+  await details.getByLabel(/^X \(Twitter\)/).fill("https://x.com/renombrada");
+  await details.getByLabel(/^Instagram/).fill("no es una dirección");
+  await details.getByRole("button", { name: "Guardar" }).click();
+  await expect(details.getByLabel(/^Instagram/)).toBeFocused();
+  await expect(details.getByLabel(/^Industria/)).toHaveValue("other");
+  await expect(details.getByLabel(/^¿Cuál\?/)).toHaveValue("Agro digital");
+  await expect(country).toHaveValue("Chile");
+  await details.getByLabel(/^Instagram/).fill("https://instagram.com/renombrada");
+  await details.getByRole("button", { name: "Guardar" }).click();
+  await expectToast(page, "Cambios guardados.");
+
+  // Al volver, todo quedó guardado; y la página pública lo muestra.
+  await page.goto("/es/panel/empresa");
+  await expect(details.getByLabel(/^Nombre/)).toHaveValue(`Renombrada ${run}`);
+  await expect(details.getByLabel(/^¿Cuál\?/)).toHaveValue("Agro digital");
+  await expect(details.getByRole("combobox", { name: /^País/ })).toHaveValue("Chile");
+  await expect(details.getByLabel(/^Ciudad/)).toHaveValue("Valparaíso");
+  await expect(details.getByLabel(/^Instagram/)).toHaveValue("https://instagram.com/renombrada");
+  await page.getByRole("link", { name: "Ver página pública" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: `Renombrada ${run}` })).toBeVisible();
+  await expect(page.getByText("Agro digital").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /Instagram/ })).toHaveAttribute("href", "https://instagram.com/renombrada");
+});
+
 test("la página de una empresa lista sus empleos abiertos", async ({ page }) => {
   const title = `Empleo de página ${Date.now().toString(36)}`;
   await seedCompanyWithJobs("Con Empleos SA", [{ title }]);
