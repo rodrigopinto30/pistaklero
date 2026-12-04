@@ -128,7 +128,7 @@
       "range_too_wide": "The maximum can't be more than 3 times the minimum.",
       "options": "Write 2 to 5 options, one per line (up to 80 characters each).",
       "required_unless_remote": "Choose the country: the job isn't remote.",
-      "unverified_limit": "Your company isn't verified yet: it can have up to 2 active jobs. Save it as a draft or close another one.",
+      "unverified_limit": "Your company isn't verified yet: it can have up to 20 active jobs. Save it as a draft or close another one.",
       "expired": "The expiration date has passed. Choose a new duration.",
       "avatar_too_large": "The photo is larger than 4 MB. Choose a lighter one.",
       "end_before_start": "The end date can't be earlier than the start date.",
@@ -368,7 +368,7 @@
       "websiteUrl": "Website",
       "verified": "Verified: your email belongs to the domain {domain}.",
       "unverified": "Not verified. To verify it, sign in with an email from the company's domain.",
-      "unverifiedLimit": "While it's not verified, it can have up to 2 active jobs.",
+      "unverifiedLimit": "While it's not verified, it can have up to 20 active jobs.",
       "changeWarning": "If you change the domain, the verification is recalculated."
     },
     "logo": {
