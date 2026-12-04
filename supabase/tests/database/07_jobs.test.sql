@@ -65,15 +65,15 @@ select is(
 );
 reset role;
 
--- Empresa sin verificar: hasta 2 ofertas activas
+-- Empresa sin verificar: hasta 20 ofertas activas
 select tests.authenticate_as(:'indie');
 select lives_ok(
-  format($$insert into public.jobs (%s, status) select %L, 'Oferta ' || n, '', 'es', 'junior', 'full_time', 'remote', 1000, 1500, 'USD', 'month', 'gross', now() + interval '30 days', 'published' from generate_series(1, 2) n$$, :'job_cols', :'indie_company'),
-  'una empresa sin verificar publica 2 ofertas'
+  format($$insert into public.jobs (%s, status) select %L, 'Oferta ' || n, '', 'es', 'junior', 'full_time', 'remote', 1000, 1500, 'USD', 'month', 'gross', now() + interval '30 days', 'published' from generate_series(1, 20) n$$, :'job_cols', :'indie_company'),
+  'una empresa sin verificar publica 20 ofertas'
 );
 select throws_ok(
-  format($$insert into public.jobs (%s, status) values (%L, 'La tercera', '', 'es', 'junior', 'full_time', 'remote', 1000, 1500, 'USD', 'month', 'gross', now() + interval '30 days', 'published')$$, :'job_cols', :'indie_company'),
-  'P0001', 'unverified_limit', 'pero no una tercera'
+  format($$insert into public.jobs (%s, status) values (%L, 'La 21', '', 'es', 'junior', 'full_time', 'remote', 1000, 1500, 'USD', 'month', 'gross', now() + interval '30 days', 'published')$$, :'job_cols', :'indie_company'),
+  'P0001', 'unverified_limit', 'pero no una más'
 );
 reset role;
 

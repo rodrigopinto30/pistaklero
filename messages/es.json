@@ -128,7 +128,7 @@
       "range_too_wide": "El máximo no puede superar 3 veces el mínimo.",
       "options": "Escribí entre 2 y 5 opciones, una por línea (hasta 80 caracteres cada una).",
       "required_unless_remote": "Elegí el país: la oferta no es remota.",
-      "unverified_limit": "Tu empresa todavía no está verificada: puede tener hasta 2 ofertas activas. Guardala como borrador o cerrá otra.",
+      "unverified_limit": "Tu empresa todavía no está verificada: puede tener hasta 20 ofertas activas. Guardala como borrador o cerrá otra.",
       "expired": "La fecha de vencimiento ya pasó. Elegí una duración nueva.",
       "avatar_too_large": "La foto pesa más de 4 MB. Elegí una más liviana.",
       "end_before_start": "La fecha de fin no puede ser anterior a la de inicio.",
@@ -368,7 +368,7 @@
       "websiteUrl": "Sitio web",
       "verified": "Verificada: tu email pertenece al dominio {domain}.",
       "unverified": "Sin verificar. Para verificarla, ingresá con un email del dominio de la empresa.",
-      "unverifiedLimit": "Mientras no esté verificada, puede tener hasta 2 ofertas activas.",
+      "unverifiedLimit": "Mientras no esté verificada, puede tener hasta 20 ofertas activas.",
       "changeWarning": "Si cambiás el dominio, la verificación se recalcula."
     },
     "logo": {
