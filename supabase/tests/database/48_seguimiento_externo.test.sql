@@ -40,10 +40,16 @@ reset role;
 -- Recordatorios: a los 14 días sin novedades, y a los 30 la sugerencia de "Sin respuesta" (una sola vez).
 update public.external_applications set stage_changed_at = now() - interval '15 days' where job_id = :'job';
 update public.external_applications set stage_changed_at = now() - interval '31 days' where job_id = :'job2';
-select is(public.external_followups(), '{"followups": 1, "stale": 1}'::jsonb, 'un recordatorio de 14 días y una sugerencia de 30');
+-- (La base de desarrollo puede tener otras postulaciones viejas: se miran solo las de Ana.)
+select public.external_followups();
+select is(
+  (select array_agg(kind::text order by kind::text) from public.notifications where user_id = :'ana' and kind in ('external_followup', 'external_stale')),
+  array['external_followup', 'external_stale'], 'un recordatorio de 14 días y una sugerencia de 30'
+);
 select ok(exists (select 1 from public.notifications where user_id = :'ana' and kind = 'external_followup' and data->>'job_title' = 'Externa uno'), 'le llega el recordatorio');
 select ok(exists (select 1 from public.notifications where user_id = :'ana' and kind = 'external_stale' and data->>'job_title' = 'Externa dos'), 'y la sugerencia de "Sin respuesta"');
-select is(public.external_followups(), '{"followups": 0, "stale": 0}'::jsonb, 'no se repiten');
+select public.external_followups();
+select is((select count(*)::int from public.notifications where user_id = :'ana' and kind in ('external_followup', 'external_stale')), 2, 'no se repiten');
 
 select * from finish();
 rollback;
