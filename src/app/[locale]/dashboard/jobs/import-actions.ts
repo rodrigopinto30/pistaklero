@@ -11,6 +11,7 @@ import { MAX_POSITIONS, normalizePosition, type PostingPrefill } from "@/lib/job
 import { jobRow } from "@/lib/jobs/row";
 import { createClient } from "@/lib/supabase/server";
 import { jobInputFromForm, jobSchema } from "@/lib/validation/job";
+import { type FieldError, zodFieldErrors } from "@/lib/forms";
 
 export type ReadPostingErrorCode =
   | "disabled"
@@ -74,10 +75,9 @@ export async function readPosting(_prev: ReadPostingState, formData: FormData): 
   return { status: "ok", attempt, positions: result.posting.positions.map(normalizePosition) };
 }
 
-export type CreateDraftsState = { status: "idle" } | { status: "error"; code: "none_picked" | "failed" };
-
 const DAY_MS = 24 * 60 * 60 * 1000;
-const payloadSchema = z.array(z.record(z.string(), z.string().max(20_000))).min(1).max(MAX_POSITIONS);
+const valuesSchema = z.record(z.string(), z.string().max(20_000));
+const payloadSchema = z.array(valuesSchema).min(1).max(MAX_POSITIONS);
 
 /** Los valores de una posición como si vinieran del formulario (requisitos y países como listas). */
 function asFormData(values: Record<string, string>) {
@@ -98,11 +98,22 @@ function asFormData(values: Record<string, string>) {
   return form;
 }
 
+/** El paso "Siguiente" del asistente: revisa una posición con las mismas reglas que el formulario. */
+export async function checkJobPosition(values: Record<string, string>): Promise<{ ok: true } | { ok: false; fieldErrors: Record<string, FieldError> }> {
+  const parsed = valuesSchema.safeParse(values);
+  if (!parsed.success || !(await requireMember())) return { ok: false, fieldErrors: {} };
+  const job = jobSchema.safeParse(jobInputFromForm(asFormData(parsed.data)));
+  return job.success ? { ok: true } : { ok: false, fieldErrors: zodFieldErrors(job.error) };
+}
+
+export type CreateJobsState = { status: "idle" } | { status: "error"; code: "failed" };
+
 /**
- * Crea como borradores las posiciones elegidas (nunca se publican solas: la empresa revisa cada una y
- * la publica). Cada una se valida como si la hubiera escrito a mano; la que no pasa, no se crea.
+ * Crea las posiciones que la empresa confirmó en el asistente: publicadas o como borradores. Cada una se
+ * vuelve a validar como si la hubiera escrito a mano. Si alguna no se puede publicar (por ejemplo, la
+ * empresa llegó al tope de ofertas activas), queda como borrador en vez de perderse.
  */
-export async function createJobDrafts(_prev: CreateDraftsState, formData: FormData): Promise<CreateDraftsState> {
+export async function createJobsFromPositions(_prev: CreateJobsState, formData: FormData): Promise<CreateJobsState> {
   const member = await requireMember();
   if (!member) return { status: "error", code: "failed" };
   let payload: unknown;
@@ -113,32 +124,46 @@ export async function createJobDrafts(_prev: CreateDraftsState, formData: FormDa
   }
   const parsed = payloadSchema.safeParse(payload);
   if (!parsed.success) return { status: "error", code: "failed" };
-  const picked = new Set(formData.getAll("pick").map(Number));
-  const positions = parsed.data.filter((_, index) => picked.has(index));
-  if (positions.length === 0) return { status: "error", code: "none_picked" };
+  const publish = formData.get("intent") === "publish";
 
   let created = 0;
-  for (const values of positions) {
+  let asDraft = 0;
+  for (const values of parsed.data) {
     const job = jobSchema.safeParse(jobInputFromForm(asFormData(values)));
     if (!job.success) continue;
     const d = job.data;
-    const validThrough = new Date(Date.now() + Number(d.validDays) * DAY_MS);
-    const { data, error } = await member.supabase
-      .from("jobs")
-      .insert({ ...jobRow(d, validThrough), company_id: member.company.id, source: "native", status: "draft" })
-      .select("id")
-      .single();
-    if (error || !data) continue;
+    const row = { ...jobRow(d, new Date(Date.now() + Number(d.validDays) * DAY_MS)), company_id: member.company.id, source: "native" as const };
+    let result = await member.supabase.from("jobs").insert({ ...row, status: publish ? "published" : "draft" }).select("id").single();
+    if (result.error && publish) {
+      result = await member.supabase.from("jobs").insert({ ...row, status: "draft" }).select("id").single();
+      if (!result.error) asDraft++;
+    }
+    if (result.error || !result.data) continue;
+    const id = result.data.id;
     if (d.requirements.length > 0) {
-      await member.supabase
-        .from("job_requirements")
-        .insert(d.requirements.map((r, index) => ({ job_id: data.id, position: index + 1, name: r.name, years: r.years ?? null })));
+      await member.supabase.from("job_requirements").insert(d.requirements.map((r, index) => ({ job_id: id, position: index + 1, name: r.name, years: r.years ?? null })));
+    }
+    const questions = d.applyMode === "external" ? [] : [d.question1, d.question2].filter((q) => q.type !== "none");
+    if (questions.length > 0) {
+      await member.supabase.from("job_questions").insert(
+        questions.map((q, index) => ({
+          job_id: id,
+          position: index + 1,
+          type: q.type as "short_text" | "single_choice",
+          prompt: q.prompt,
+          options: q.type === "single_choice" ? q.optionList : null,
+        }))
+      );
     }
     created++;
   }
   if (created === 0) return { status: "error", code: "failed" };
 
-  await flash(created < positions.length ? "jobDraftsCreatedPartly" : "jobDraftsCreated");
-  redirect({ href: { pathname: "/dashboard/jobs", query: { status: "draft" } }, locale: parseLocale(formData.get("locale")) });
+  const complete = created === parsed.data.length;
+  if (publish) await flash(complete && asDraft === 0 ? "jobsPublished" : "jobsPublishedPartly");
+  else await flash(complete ? "jobDraftsCreated" : "jobDraftsCreatedPartly");
+  const locale = parseLocale(formData.get("locale"));
+  if (publish && asDraft < created) redirect({ href: "/dashboard/jobs", locale });
+  redirect({ href: { pathname: "/dashboard/jobs", query: { status: "draft" } }, locale });
   return { status: "idle" };
 }

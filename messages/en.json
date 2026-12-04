@@ -1479,7 +1479,9 @@
     "jobEnded": "You ended the search. We let everyone still in the running know.",
     "externalUpdated": "We updated your application.",
     "jobDraftsCreated": "We created the drafts. Review each one and publish it when it's ready.",
-    "jobDraftsCreatedPartly": "We created some drafts. Add the ones that were missing something by hand."
+    "jobDraftsCreatedPartly": "We created some drafts. Add the ones that were missing something by hand.",
+    "jobsPublished": "Done! We published the jobs.",
+    "jobsPublishedPartly": "We published some jobs. The rest were saved as drafts (for example, if your company reached its active jobs limit)."
   },
   "Saved": {
     "metaTitle": "Saved",
@@ -2197,14 +2199,37 @@
       "not_a_posting": "That doesn't look like a job posting. Try another image or text.",
       "failed": "We couldn't read the job. Try again in a while."
     },
-    "drafts": {
-      "title": "We found {count} positions",
-      "hint": "Choose which ones to create. They stay as drafts, unpublished: review each one and publish it when it's ready.",
-      "legend": "Positions to create",
-      "create": "Create drafts",
-      "discard": "Discard",
-      "none_picked": "Choose at least one position.",
-      "failed": "We couldn't create the drafts. Try again or add them by hand."
+    "wizard": {
+      "title": "Review the {count} positions",
+      "intro": "Review each position, change what you need and move on to the next. At the end you choose whether to publish them or save them as drafts.",
+      "close": "Close",
+      "steps": "Steps",
+      "stepPosition": "Position {n}",
+      "stepConfirm": "Confirm",
+      "discardedShort": "discarded",
+      "position": "Position {n} of {count}",
+      "discardedNotice": "You discarded this position: it won't be created. If you changed your mind, include it again.",
+      "fix": "Check the highlighted fields before moving on.",
+      "back": "Back",
+      "next": "Next",
+      "checking": "Checking…",
+      "discard": "Discard this position",
+      "restore": "Include again",
+      "confirmTitle": "Confirm and upload",
+      "confirmHint": "These are the positions that will be created. You can go back and edit any of them.",
+      "included": "To create ({count})",
+      "discarded": "Discarded ({count})",
+      "edit": "Edit",
+      "noneLeft": "You discarded every position. Include one again to continue.",
+      "publish": "Publish {count, plural, one {the job} other {the # jobs}}",
+      "saveDrafts": "Save as drafts",
+      "failed": "We couldn't create the jobs. Try again.",
+      "exit": {
+        "title": "Leave without creating the jobs?",
+        "description": "You'll lose {count, plural, one {the generated position} other {the # generated positions}} and the changes you made.",
+        "stay": "Keep reviewing",
+        "leave": "Leave and discard"
+      }
     }
   }
 }

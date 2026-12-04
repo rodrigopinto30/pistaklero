@@ -16,7 +16,7 @@ type Row = { key: number; name: string; years: string };
  * - Enter en un requisito agrega otro (en vez de enviar el formulario).
  * - Cada fila se puede quitar; el foco pasa a la fila anterior o a "Agregar requisito".
  */
-export function RequirementsEditor({ initial, invalid }: { initial: { name: string; years: string }[]; invalid?: boolean }) {
+export function RequirementsEditor({ initial, invalid, hintId }: { initial: { name: string; years: string }[]; invalid?: boolean; hintId: string }) {
   const t = useTranslations("Jobs.requirements");
   const next = useRef(initial.length);
   const [rows, setRows] = useState<Row[]>(() =>
@@ -54,7 +54,7 @@ export function RequirementsEditor({ initial, invalid }: { initial: { name: stri
               name="requirementName"
               aria-label={t("nameOf", { n: index + 1 })}
               aria-invalid={invalid || undefined}
-              aria-describedby="job-requirements-hint"
+              aria-describedby={hintId}
               defaultValue={row.name}
               maxLength={60}
               placeholder={index === 0 ? t("namePlaceholder") : undefined}
