@@ -1258,7 +1258,7 @@
         },
         "providers": {
           "title": "Providers",
-          "body": "Data is hosted on Supabase and the site on Vercel. Emails are sent with Resend. If you choose to sign in with Google, Google confirms your identity; we never receive your password or anything else from your Google account. To import jobs from other sites we use Claude (Anthropic) only with the text of those jobs, never with candidates' data. If you use “Fill in with my CV”, the PDF is sent to Anthropic (Claude) only to read it; we don't store it. If a company creates jobs from an image or text, they're sent to Claude only to read them; we don't store them either."
+          "body": "Data is hosted on Supabase and the site on Vercel. Encrypted backups are stored on Cloudflare. Emails are sent with Resend. If you choose to sign in with Google, Google confirms your identity; we never receive your password or anything else from your Google account. To import jobs from other sites we use Claude (Anthropic) only with the text of those jobs, never with candidates' data. If you use “Fill in with my CV”, the PDF is sent to Anthropic (Claude) only to read it; we don't store it. If a company creates jobs from an image or text, they're sent to Claude only to read them; we don't store them either."
         },
         "rights": {
           "title": "Your rights",
@@ -1266,7 +1266,7 @@
         },
         "retention": {
           "title": "How long we keep it",
-          "body": "While your account exists. If you delete it, your data is removed immediately, except a minimal security log without personal data."
+          "body": "While your account exists. If you delete it, your data is removed immediately, except a minimal security log without personal data. We also keep encrypted backups from the last 30 days to recover from failures: what you delete disappears from them as they expire."
         }
       }
     },

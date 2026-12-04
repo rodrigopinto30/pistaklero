@@ -42,3 +42,6 @@ next-env.d.ts
 # Logs
 npm-debug.log*
 pnpm-debug.log*
+
+# Copias de la base (scripts/backup*.sh): nunca se versionan
+/.backups/
