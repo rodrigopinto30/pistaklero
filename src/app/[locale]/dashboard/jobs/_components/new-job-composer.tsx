@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PostingPrefill } from "@/lib/job-import/normalize";
 import { JobForm, type JobFormValues } from "./job-form";
 import { JobImport } from "./job-import";
@@ -25,11 +25,25 @@ export function NewJobComposer({
   children: React.ReactNode;
 }) {
   const [filled, setFilled] = useState<{ key: number; values: JobFormValues } | null>(null);
+  // Next guarda la página al navegar y la muestra igual al volver: entonces la sección de importar se
+  // arma de nuevo, así no quedan el texto pegado ni la imagen elegida. (En desarrollo React también
+  // desmonta y vuelve a montar al instante para probar los efectos: eso no cuenta como una vuelta.)
+  const [visit, setVisit] = useState(0);
+  const hiddenAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (hiddenAt.current !== null && performance.now() - hiddenAt.current > 100) {
+      setVisit((n) => n + 1);
+    }
+    hiddenAt.current = null;
+    return () => {
+      hiddenAt.current = performance.now();
+    };
+  }, []);
   const onFill = useCallback((prefill: PostingPrefill) => setFilled({ key: Date.now(), values: prefill.values }), []);
 
   return (
     <>
-      {importEnabled && <JobImport locale={locale} onFill={onFill} />}
+      {importEnabled && <JobImport key={visit} locale={locale} countries={countries} onFill={onFill} />}
       {children}
       <div id="job-form" tabIndex={-1} className="scroll-mt-44 focus:outline-none">
         <JobForm

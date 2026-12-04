@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Hourglass, ImageUp, Loader2, Sparkles, Type } from "lucide-react";
+import { Hourglass, ImageUp, Loader2, Sparkles, Type } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ChangeEvent, type FormEvent, useActionState, useEffect, useId, useRef, useState, startTransition } from "react";
 import { Emoji } from "@/components/emoji";
@@ -9,16 +9,26 @@ import { Textarea } from "@/components/ui/textarea";
 import { Link } from "@/i18n/navigation";
 import { checkPostingFile, type PostingFileCheck, POSTING_MAX_CHARS, POSTING_MIN_CHARS } from "@/lib/job-import/file";
 import type { PostingPrefill, ReviewItem } from "@/lib/job-import/normalize";
-import { type CreateDraftsState, createJobDrafts, type ReadPostingState, readPosting } from "../import-actions";
+import { type ReadPostingState, readPosting } from "../import-actions";
+import { PositionsWizard } from "./positions-wizard";
 
 /**
  * "Crear desde una imagen o un texto": las dos opciones van primero en "Publicar una oferta".
  * Claude lee la oferta y:
  * - si trae una posición, `onFill` completa el formulario (no se guarda hasta publicar o guardar);
- * - si trae varias, la empresa elige cuáles crear como borradores (ninguna se publica sola).
+ * - si trae varias, se abre un asistente: una sección por posición para revisarla y corregirla, y al
+ *   final se confirma (publicarlas o guardarlas como borradores). Nada se crea antes de confirmar.
  * Cada botón se habilita recién con algo que cumple (un archivo válido o un texto suficiente).
  */
-export function JobImport({ locale, onFill }: { locale: string; onFill: (prefill: PostingPrefill) => void }) {
+export function JobImport({
+  locale,
+  countries,
+  onFill,
+}: {
+  locale: string;
+  countries: { code: string; name: string }[];
+  onFill: (prefill: PostingPrefill) => void;
+}) {
   const t = useTranslations("JobImport");
   const [multiple, setMultiple] = useState<{ attempt: number; positions: PostingPrefill[] } | null>(null);
 
@@ -45,7 +55,7 @@ export function JobImport({ locale, onFill }: { locale: string; onFill: (prefill
       <p className="text-xs text-muted-foreground">
         {t.rich("privacy", { link: (chunks) => <Link href="/legal/privacy" className="underline underline-offset-4">{chunks}</Link> })}
       </p>
-      {multiple && <DraftsReview key={multiple.attempt} locale={locale} positions={multiple.positions} onClose={() => setMultiple(null)} />}
+      {multiple && <PositionsWizard key={multiple.attempt} locale={locale} countries={countries} positions={multiple.positions} onClose={() => setMultiple(null)} />}
     </section>
   );
 }
@@ -213,7 +223,7 @@ function ReadStatus({ state }: { state: ReadPostingState }) {
   );
 }
 
-function ReviewList({ items, label }: { items: ReviewItem[]; label: (field: ReviewItem["field"]) => string }) {
+export function ReviewList({ items, label }: { items: ReviewItem[]; label: (field: ReviewItem["field"]) => string }) {
   const t = useTranslations("JobImport");
   return (
     <div className="flex flex-col gap-1">
@@ -226,53 +236,5 @@ function ReviewList({ items, label }: { items: ReviewItem[]; label: (field: Revi
         ))}
       </ul>
     </div>
-  );
-}
-
-/** Varias posiciones: se eligen cuáles crear. Quedan como borradores, sin publicar. */
-function DraftsReview({ locale, positions, onClose }: { locale: string; positions: PostingPrefill[]; onClose: () => void }) {
-  const t = useTranslations("JobImport.drafts");
-  const tJobs = useTranslations("Jobs");
-  const [state, action, pending] = useActionState<CreateDraftsState, FormData>(createJobDrafts, { status: "idle" });
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
-
-  return (
-    <form action={action} className="flex flex-col gap-4 rounded-xl bg-muted/50 p-4">
-      <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="payload" value={JSON.stringify(positions.map((p) => p.values))} />
-      <h3 ref={heading} tabIndex={-1} className="font-semibold focus:outline-none">
-        {t("title", { count: positions.length })} <Emoji symbol="📋" />
-      </h3>
-      <p className="text-sm text-muted-foreground">{t("hint")}</p>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="sr-only">{t("legend")}</legend>
-        {positions.map((position, index) => (
-          <label key={index} className="flex items-start gap-2.5 rounded-lg bg-card p-3 text-sm">
-            <input type="checkbox" name="pick" value={index} defaultChecked className="mt-0.5 size-4 shrink-0 accent-primary" />
-            <span className="flex min-w-0 flex-col">
-              <span className="font-medium">{position.values.title}</span>
-              <span className="text-muted-foreground">
-                {tJobs(`seniorityOptions.${position.values.seniority as "junior"}`)} · {tJobs(`workModeOptions.${position.values.workMode as "remote"}`)}
-              </span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      <div className="flex flex-col-reverse gap-2 sm:flex-row">
-        <Button type="button" variant="ghost" onClick={onClose}>
-          {t("discard")}
-        </Button>
-        <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
-          {pending ? <Loader2 aria-hidden="true" className="motion-safe:animate-spin" /> : <FileText aria-hidden="true" />}
-          {t("create")}
-        </Button>
-      </div>
-      {state.status === "error" && (
-        <p role="alert" className="text-sm text-destructive">
-          {t(state.code)}
-        </p>
-      )}
-    </form>
   );
 }

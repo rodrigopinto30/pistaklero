@@ -1479,7 +1479,9 @@
     "jobEnded": "Finalizaste la búsqueda. Le avisamos a cada persona que seguía en carrera.",
     "externalUpdated": "Actualizamos tu postulación.",
     "jobDraftsCreated": "Creamos los borradores. Revisá cada uno y publicalo cuando esté listo.",
-    "jobDraftsCreatedPartly": "Creamos algunos borradores. A los que les faltaba algo, cargalos a mano."
+    "jobDraftsCreatedPartly": "Creamos algunos borradores. A los que les faltaba algo, cargalos a mano.",
+    "jobsPublished": "¡Listo! Publicamos las ofertas.",
+    "jobsPublishedPartly": "Publicamos algunas ofertas. Las demás quedaron como borradores (por ejemplo, si tu empresa llegó al tope de ofertas activas)."
   },
   "Saved": {
     "metaTitle": "Guardados",
@@ -2197,14 +2199,37 @@
       "not_a_posting": "No parece una oferta de trabajo. Probá con otra imagen o texto.",
       "failed": "No pudimos leer la oferta. Probá de nuevo en un rato."
     },
-    "drafts": {
-      "title": "Encontramos {count} posiciones",
-      "hint": "Elegí cuáles crear. Quedan como borradores, sin publicar: revisá cada una y publicala cuando esté lista.",
-      "legend": "Posiciones a crear",
-      "create": "Crear borradores",
-      "discard": "Descartar",
-      "none_picked": "Elegí al menos una posición.",
-      "failed": "No pudimos crear los borradores. Probá de nuevo o cargalos a mano."
+    "wizard": {
+      "title": "Revisá las {count} posiciones",
+      "intro": "Revisá cada posición, cambiá lo que haga falta y pasá a la siguiente. Al final elegís si publicarlas o guardarlas como borradores.",
+      "close": "Cerrar",
+      "steps": "Pasos",
+      "stepPosition": "Posición {n}",
+      "stepConfirm": "Confirmar",
+      "discardedShort": "descartada",
+      "position": "Posición {n} de {count}",
+      "discardedNotice": "Descartaste esta posición: no se va a crear. Si te arrepentiste, volvé a incluirla.",
+      "fix": "Revisá los campos marcados antes de seguir.",
+      "back": "Volver",
+      "next": "Siguiente",
+      "checking": "Revisando…",
+      "discard": "Descartar esta posición",
+      "restore": "Volver a incluir",
+      "confirmTitle": "Confirmá y subí",
+      "confirmHint": "Estas son las posiciones que se van a crear. Podés volver a editar cualquiera.",
+      "included": "Se crean ({count})",
+      "discarded": "Descartadas ({count})",
+      "edit": "Editar",
+      "noneLeft": "Descartaste todas las posiciones. Volvé a incluir alguna para seguir.",
+      "publish": "Publicar {count, plural, one {la oferta} other {las # ofertas}}",
+      "saveDrafts": "Guardar como borradores",
+      "failed": "No pudimos crear las ofertas. Probá de nuevo.",
+      "exit": {
+        "title": "¿Salir sin crear las ofertas?",
+        "description": "Vas a perder {count, plural, one {la posición generada} other {las # posiciones generadas}} y los cambios que hiciste.",
+        "stay": "Seguir revisando",
+        "leave": "Salir y descartar"
+      }
     }
   }
 }

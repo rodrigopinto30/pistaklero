@@ -31,6 +31,8 @@ export const FLASH_KEYS = [
   "externalUpdated",
   "jobDraftsCreated",
   "jobDraftsCreatedPartly",
+  "jobsPublished",
+  "jobsPublishedPartly",
   "cvAddedPartly",
   "jobShown",
   "jobDeleted",
