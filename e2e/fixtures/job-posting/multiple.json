@@ -1,0 +1,84 @@
+{
+  "isJobPosting": true,
+  "positions": [
+    {
+      "title": "Desarrolladora Backend Semi Senior",
+      "description": "Buscamos personas para sumarse al equipo de producto.\n\n**Backend:**\n- Node.js y PostgreSQL.\n\n#Hiring #Cordoba",
+      "language": "es",
+      "seniority": "semi_senior",
+      "employmentType": "full_time",
+      "workMode": "hybrid",
+      "countries": [
+        "AR"
+      ],
+      "city": "Córdoba",
+      "salaryMin": null,
+      "salaryMax": null,
+      "salaryCurrency": null,
+      "salaryPeriod": null,
+      "salaryBasis": null,
+      "requirements": [
+        {
+          "name": "Node.js",
+          "years": 3
+        },
+        {
+          "name": "PostgreSQL",
+          "years": null
+        }
+      ],
+      "applyUrl": null,
+      "inferred": []
+    },
+    {
+      "title": "Diseñadora UX/UI Junior",
+      "description": "Buscamos personas para sumarse al equipo de producto.\n\n**Diseño:**\n- Figma y prototipado.\n\n#Hiring #Cordoba",
+      "language": "es",
+      "seniority": "junior",
+      "employmentType": "full_time",
+      "workMode": "hybrid",
+      "countries": [
+        "AR"
+      ],
+      "city": "Córdoba",
+      "salaryMin": null,
+      "salaryMax": null,
+      "salaryCurrency": null,
+      "salaryPeriod": null,
+      "salaryBasis": null,
+      "requirements": [
+        {
+          "name": "Figma",
+          "years": null
+        }
+      ],
+      "applyUrl": null,
+      "inferred": []
+    },
+    {
+      "title": "QA Analyst Trainee",
+      "description": "Buscamos personas para sumarse al equipo de producto.\n\n**QA:**\n- Ganas de aprender testing.\n\n#Hiring #Cordoba",
+      "language": "es",
+      "seniority": "trainee",
+      "employmentType": "internship",
+      "workMode": "onsite",
+      "countries": [
+        "AR"
+      ],
+      "city": "Córdoba",
+      "salaryMin": null,
+      "salaryMax": null,
+      "salaryCurrency": null,
+      "salaryPeriod": null,
+      "salaryBasis": null,
+      "requirements": [
+        {
+          "name": "Testing manual",
+          "years": null
+        }
+      ],
+      "applyUrl": null,
+      "inferred": []
+    }
+  ]
+}

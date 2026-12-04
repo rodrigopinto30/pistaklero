@@ -1,0 +1,42 @@
+{
+  "isJobPosting": true,
+  "positions": [
+    {
+      "title": "Senior Software Engineer – Full Stack",
+      "description": "🚀 Looking for an experienced Senior Full Stack Engineer to design and build scalable, high-performance applications!\n\n**Key Requirements:**\n- 8–12 years of software development experience.\n- Strong Python (FastAPI) and/or TypeScript (Node.js).\n- Frontend experience with React / Next.js.\n\n⭐ Experience with vector databases (Pinecone, Qdrant, pgvector) is a plus.\n\n#Hiring #FullStackDeveloper #RemoteJobs",
+      "language": "en",
+      "seniority": "senior",
+      "employmentType": null,
+      "workMode": "remote",
+      "countries": [],
+      "city": null,
+      "salaryMin": null,
+      "salaryMax": null,
+      "salaryCurrency": null,
+      "salaryPeriod": null,
+      "salaryBasis": null,
+      "requirements": [
+        {
+          "name": "Software development",
+          "years": 8
+        },
+        {
+          "name": "Python",
+          "years": null
+        },
+        {
+          "name": "TypeScript",
+          "years": null
+        },
+        {
+          "name": "React",
+          "years": null
+        }
+      ],
+      "applyUrl": null,
+      "inferred": [
+        "workMode"
+      ]
+    }
+  ]
+}

@@ -1258,7 +1258,7 @@
         },
         "providers": {
           "title": "Proveedores",
-          "body": "Los datos se alojan en Supabase y el sitio en Vercel. Los emails se envían con Resend. Si elegís entrar con Google, Google confirma tu identidad; no recibimos tu contraseña ni nada más de tu cuenta de Google. Para cargar ofertas de otros sitios usamos Claude (Anthropic) solo con el texto de esas ofertas, nunca con datos de candidatas o candidatos. Si usás «Completar con mi CV», el PDF se envía a Anthropic (Claude) solo para leerlo; no lo guardamos."
+          "body": "Los datos se alojan en Supabase y el sitio en Vercel. Los emails se envían con Resend. Si elegís entrar con Google, Google confirma tu identidad; no recibimos tu contraseña ni nada más de tu cuenta de Google. Para cargar ofertas de otros sitios usamos Claude (Anthropic) solo con el texto de esas ofertas, nunca con datos de candidatas o candidatos. Si usás «Completar con mi CV», el PDF se envía a Anthropic (Claude) solo para leerlo; no lo guardamos. Si una empresa crea ofertas desde una imagen o un texto, se envían a Claude solo para leerlos; tampoco los guardamos."
         },
         "rights": {
           "title": "Tus derechos",
@@ -1477,7 +1477,9 @@
     "cvAdded": "Agregamos lo de tu CV a tu perfil ✨",
     "cvAddedPartly": "Agregamos lo de tu CV. Algunos datos no se pudieron cargar: revisalos a mano.",
     "jobEnded": "Finalizaste la búsqueda. Le avisamos a cada persona que seguía en carrera.",
-    "externalUpdated": "Actualizamos tu postulación."
+    "externalUpdated": "Actualizamos tu postulación.",
+    "jobDraftsCreated": "Creamos los borradores. Revisá cada uno y publicalo cuando esté listo.",
+    "jobDraftsCreatedPartly": "Creamos algunos borradores. A los que les faltaba algo, cargalos a mano."
   },
   "Saved": {
     "metaTitle": "Guardados",
@@ -2149,5 +2151,60 @@
       "error": "No pudimos agregarlo. Probá de nuevo."
     },
     "checking": "Revisando el archivo…"
+  },
+  "JobImport": {
+    "title": "Crear desde una imagen o un texto",
+    "image": {
+      "title": "Desde una imagen",
+      "file": "Imagen o PDF de la oferta",
+      "hint": "Subí una captura, un flyer o un PDF de la oferta (PNG, JPG, WebP o PDF, hasta 5 MB) y completamos el formulario. Si trae varias posiciones, armamos una por una."
+    },
+    "text": {
+      "title": "Desde un texto",
+      "label": "Texto de la oferta",
+      "hint": "Pegá la oferta tal cual (de LinkedIn, un email o un documento) y completamos el formulario. También puede traer varias posiciones.",
+      "tooShort": "Pegá al menos {min} caracteres."
+    },
+    "button": "Generar oferta",
+    "reading": "Analizando la oferta…",
+    "checking": "Revisando el archivo…",
+    "privacy": "Usamos la imagen o el texto solo para completar los campos y no los guardamos. Más detalles en <link>Privacidad</link>.",
+    "filled": "¡Listo! Completamos el formulario. Revisalo antes de publicar.",
+    "goToForm": "Ir al formulario",
+    "reviewIntro": "Revisá especialmente:",
+    "reasons": {
+      "inferred": "lo dedujimos de una pista, como un hashtag",
+      "missing": "no estaba en la oferta, dejamos el valor de siempre"
+    },
+    "fields": {
+      "seniority": "Seniority",
+      "employmentType": "Tipo de contrato",
+      "workMode": "Modalidad",
+      "countries": "Países",
+      "language": "Idioma de la oferta",
+      "salary": "Salario"
+    },
+    "errors": {
+      "disabled": "Esta función no está disponible por ahora.",
+      "no_input": "Elegí un archivo o pegá el texto de la oferta.",
+      "bad_type": "El archivo tiene que ser una imagen PNG, JPG o WebP, o un PDF.",
+      "too_large": "El archivo pesa más de 5 MB. Probá con una captura más liviana.",
+      "too_many_pages": "El PDF tiene más de 10 páginas. Subí solo la oferta.",
+      "too_short": "El texto es muy corto para ser una oferta.",
+      "company_limit": "Tu empresa ya generó 10 ofertas hoy. Probá de nuevo mañana o completá el formulario a mano.",
+      "site_limit": "Hoy ya se generaron muchas ofertas en Pistaklero. Probá de nuevo mañana o completá el formulario a mano.",
+      "refused": "No pudimos leer eso. Probá con otra imagen o texto.",
+      "not_a_posting": "No parece una oferta de trabajo. Probá con otra imagen o texto.",
+      "failed": "No pudimos leer la oferta. Probá de nuevo en un rato."
+    },
+    "drafts": {
+      "title": "Encontramos {count} posiciones",
+      "hint": "Elegí cuáles crear. Quedan como borradores, sin publicar: revisá cada una y publicala cuando esté lista.",
+      "legend": "Posiciones a crear",
+      "create": "Crear borradores",
+      "discard": "Descartar",
+      "none_picked": "Elegí al menos una posición.",
+      "failed": "No pudimos crear los borradores. Probá de nuevo o cargalos a mano."
+    }
   }
 }

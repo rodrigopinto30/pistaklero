@@ -6,7 +6,8 @@ import { findTemplate, JOB_TEMPLATES } from "@/lib/jobs/templates";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { loadJobFormOptions } from "../_components/form-data";
-import { JobForm } from "../_components/job-form";
+import { NewJobComposer } from "../_components/new-job-composer";
+import { isJobImportEnabled } from "@/lib/ai/extract-posting";
 import { Emoji } from "@/components/emoji";
 import { BackLink } from "@/components/back-link";
 
@@ -34,43 +35,12 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
         <p className="text-muted-foreground">{t("newSubtitle")}</p>
       </div>
 
-      <nav aria-labelledby="templates-title" className="flex flex-col gap-3 rounded-2xl bg-card shadow-soft p-5">
-        <h2 id="templates-title" className="flex items-center gap-2 font-semibold">
-          <FileText aria-hidden="true" className="size-4 text-primary" />
-          {t("templates.title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("templates.hint")}</p>
-        <ul className="flex flex-wrap gap-2">
-          {JOB_TEMPLATES.map((item) => {
-            const current = item.slug === template?.slug;
-            return (
-              <li key={item.slug}>
-                <Link
-                  href={{ pathname: "/dashboard/jobs/new", query: { plantilla: item.slug } }}
-                  aria-current={current ? "true" : undefined}
-                  className={`${chip} ${current ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-muted"}`}
-                >
-                  {item[locale].title}
-                </Link>
-              </li>
-            );
-          })}
-          {template && (
-            <li>
-              <Link href="/dashboard/jobs/new" className={`${chip} text-muted-foreground underline underline-offset-4`}>
-                {t("templates.blank")}
-              </Link>
-            </li>
-          )}
-        </ul>
-      </nav>
-
-      {/* La key rearma el formulario al cambiar de plantilla (los campos usan defaultValue). */}
-      <JobForm
-        key={template?.slug ?? "blank"}
+      {/* La key rearma el formulario al cambiar de plantilla (los campos usan defaultValue); lo leído de una imagen o texto, también. */}
+      <NewJobComposer
+        formKey={template?.slug ?? "blank"}
         locale={locale}
-        mode="draft"
         countries={countries}
+        importEnabled={isJobImportEnabled()}
         saved={{
           language: locale,
           seniority: template?.seniority ?? "junior",
@@ -87,7 +57,38 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
           ...(copy ? { title: copy.title, description: copy.description } : {}),
           requirements: JSON.stringify((template?.requirements ?? []).map((r) => ({ name: r[locale], years: "" }))),
         }}
-      />
+      >
+        <nav aria-labelledby="templates-title" className="flex flex-col gap-3 rounded-2xl bg-card shadow-soft p-5">
+          <h2 id="templates-title" className="flex items-center gap-2 font-semibold">
+            <FileText aria-hidden="true" className="size-4 text-primary" />
+            {t("templates.title")}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t("templates.hint")}</p>
+          <ul className="flex flex-wrap gap-2">
+            {JOB_TEMPLATES.map((item) => {
+              const current = item.slug === template?.slug;
+              return (
+                <li key={item.slug}>
+                  <Link
+                    href={{ pathname: "/dashboard/jobs/new", query: { plantilla: item.slug } }}
+                    aria-current={current ? "true" : undefined}
+                    className={`${chip} ${current ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-muted"}`}
+                  >
+                    {item[locale].title}
+                  </Link>
+                </li>
+              );
+            })}
+            {template && (
+              <li>
+                <Link href="/dashboard/jobs/new" className={`${chip} text-muted-foreground underline underline-offset-4`}>
+                  {t("templates.blank")}
+                </Link>
+              </li>
+            )}
+          </ul>
+        </nav>
+      </NewJobComposer>
     </div>
   );
 }

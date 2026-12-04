@@ -8,6 +8,7 @@ import { getCurrentRecruiter } from "@/lib/auth/recruiter";
 import { dbErrorCode, errorState, type FormErrorCode, type FormState, formValues, successState, zodFieldErrors } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { jobInputFromForm, jobSchema, requirementsFromForm } from "@/lib/validation/job";
+import { jobRow } from "@/lib/jobs/row";
 import { redirect } from "@/i18n/navigation";
 import { parseLocale } from "@/i18n/locale";
 
@@ -51,28 +52,7 @@ export async function saveJob(_prev: FormState, formData: FormData): Promise<For
   }
   const validThrough = new Date(Math.min(Date.now() + Number(d.validDays) * DAY_MS, createdAt + 90 * DAY_MS - 60_000));
 
-  const hasSalary = d.salaryMin !== undefined && d.salaryMax !== undefined;
-  const row = {
-    title: d.title,
-    description: d.description,
-    language: d.language,
-    seniority: d.seniority,
-    employment_type: d.employmentType,
-    work_mode: d.workMode,
-    countries: d.countryScope === "countries" ? d.countries : [],
-    is_global: d.countryScope === "global",
-    city: d.city || null,
-    // Sin salario, la oferta dice "a convenir" (y no se guardan moneda, período ni bruto/neto).
-    salary_min: hasSalary ? d.salaryMin! : null,
-    salary_max: hasSalary ? d.salaryMax! : null,
-    salary_currency: hasSalary ? d.salaryCurrency : null,
-    salary_period: hasSalary ? d.salaryPeriod : null,
-    salary_basis: hasSalary ? d.salaryBasis : null,
-    salary_negotiable: hasSalary && d.salaryNegotiable,
-    valid_through: validThrough.toISOString(),
-    // Con link externo, "Postularme" lleva a ese sitio; sin link, se postula acá (postulación rápida).
-    external_url: d.applyMode === "external" ? (d.externalUrl ?? null) : null,
-  };
+  const row = jobRow(d, validThrough);
 
   let id = jobId?.data;
   if (id) {
