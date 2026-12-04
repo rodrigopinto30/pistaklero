@@ -1258,7 +1258,7 @@
         },
         "providers": {
           "title": "Providers",
-          "body": "Data is hosted on Supabase and the site on Vercel. Emails are sent with Resend. If you choose to sign in with Google, Google confirms your identity; we never receive your password or anything else from your Google account. To import jobs from other sites we use Claude (Anthropic) only with the text of those jobs, never with candidates' data. If you use “Fill in with my CV”, the PDF is sent to Anthropic (Claude) only to read it; we don't store it."
+          "body": "Data is hosted on Supabase and the site on Vercel. Emails are sent with Resend. If you choose to sign in with Google, Google confirms your identity; we never receive your password or anything else from your Google account. To import jobs from other sites we use Claude (Anthropic) only with the text of those jobs, never with candidates' data. If you use “Fill in with my CV”, the PDF is sent to Anthropic (Claude) only to read it; we don't store it. If a company creates jobs from an image or text, they're sent to Claude only to read them; we don't store them either."
         },
         "rights": {
           "title": "Your rights",
@@ -1477,7 +1477,9 @@
     "cvAdded": "We added your CV to your profile ✨",
     "cvAddedPartly": "We added your CV. Some items couldn't be loaded: review them by hand.",
     "jobEnded": "You ended the search. We let everyone still in the running know.",
-    "externalUpdated": "We updated your application."
+    "externalUpdated": "We updated your application.",
+    "jobDraftsCreated": "We created the drafts. Review each one and publish it when it's ready.",
+    "jobDraftsCreatedPartly": "We created some drafts. Add the ones that were missing something by hand."
   },
   "Saved": {
     "metaTitle": "Saved",
@@ -2149,5 +2151,60 @@
       "error": "We couldn't add it. Please try again."
     },
     "checking": "Checking the file…"
+  },
+  "JobImport": {
+    "title": "Create from an image or text",
+    "image": {
+      "title": "From an image",
+      "file": "Image or PDF of the job",
+      "hint": "Upload a screenshot, flyer or PDF of the job (PNG, JPG, WebP or PDF, up to 5 MB) and we fill in the form. If it has several positions, we set up each one."
+    },
+    "text": {
+      "title": "From text",
+      "label": "Job text",
+      "hint": "Paste the job as is (from LinkedIn, an email or a document) and we fill in the form. It can have several positions too.",
+      "tooShort": "Paste at least {min} characters."
+    },
+    "button": "Generate job",
+    "reading": "Analyzing the job…",
+    "checking": "Checking the file…",
+    "privacy": "We use the image or text only to fill in the fields and don't store them. More in <link>Privacy</link>.",
+    "filled": "Done! We filled in the form. Review it before publishing.",
+    "goToForm": "Go to the form",
+    "reviewIntro": "Check in particular:",
+    "reasons": {
+      "inferred": "we deduced it from a hint, like a hashtag",
+      "missing": "it wasn't in the job, we left the usual value"
+    },
+    "fields": {
+      "seniority": "Seniority",
+      "employmentType": "Employment type",
+      "workMode": "Work mode",
+      "countries": "Countries",
+      "language": "Job language",
+      "salary": "Salary"
+    },
+    "errors": {
+      "disabled": "This isn't available right now.",
+      "no_input": "Choose a file or paste the job text.",
+      "bad_type": "The file must be a PNG, JPG or WebP image, or a PDF.",
+      "too_large": "The file is over 5 MB. Try a lighter screenshot.",
+      "too_many_pages": "The PDF has more than 10 pages. Upload just the job.",
+      "too_short": "The text is too short to be a job posting.",
+      "company_limit": "Your company already generated 10 jobs today. Try again tomorrow or fill in the form by hand.",
+      "site_limit": "Many jobs were generated on Pistaklero today. Try again tomorrow or fill in the form by hand.",
+      "refused": "We couldn't read that. Try another image or text.",
+      "not_a_posting": "That doesn't look like a job posting. Try another image or text.",
+      "failed": "We couldn't read the job. Try again in a while."
+    },
+    "drafts": {
+      "title": "We found {count} positions",
+      "hint": "Choose which ones to create. They stay as drafts, unpublished: review each one and publish it when it's ready.",
+      "legend": "Positions to create",
+      "create": "Create drafts",
+      "discard": "Discard",
+      "none_picked": "Choose at least one position.",
+      "failed": "We couldn't create the drafts. Try again or add them by hand."
+    }
   }
 }

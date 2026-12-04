@@ -595,6 +595,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"job_imports": {
+                  Row: {
+                    "company_id": string,"created_at": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "job_imports_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"job_questions": {
                   Row: {
                     "id": string,"job_id": string,"options": (string)[] | null,"position": number,"prompt": string,"required": boolean,"type": Database["public"]['Enums']["question_type"]
@@ -1476,6 +1496,9 @@ isOneToOne: false
 { Args: { "p_jobs": Json,"p_skipped"?: number,"p_source_id": string }; Returns: Json
                            },
 "take_cv_import_slot":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"take_job_import_slot":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "talent_cards":

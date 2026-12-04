@@ -1,0 +1,37 @@
+import { z } from "zod";
+import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "@/lib/validation/profile";
+import { EMPLOYMENT_TYPES, SENIORITIES, WORK_MODES } from "@/lib/validation/job";
+
+/** Los campos que Claude puede deducir por pistas (un hashtag, el tono) y conviene revisar. */
+export const INFERABLE_FIELDS = ["seniority", "employmentType", "workMode", "countries", "language"] as const;
+export type InferableField = (typeof INFERABLE_FIELDS)[number];
+
+/**
+ * Lo que devuelve Claude al leer una oferta (imagen, PDF o texto). Puede traer varias posiciones.
+ * Es solo una propuesta: normalize.ts la limpia y la empresa la revisa antes de publicar.
+ */
+export const extractedPostingSchema = z.object({
+  isJobPosting: z.boolean(),
+  positions: z.array(
+    z.object({
+      title: z.string(),
+      description: z.string(),
+      language: z.enum(["es", "en"]),
+      seniority: z.enum(SENIORITIES).nullable(),
+      employmentType: z.enum(EMPLOYMENT_TYPES).nullable(),
+      workMode: z.enum(WORK_MODES).nullable(),
+      countries: z.array(z.string()),
+      city: z.string().nullable(),
+      salaryMin: z.number().nullable(),
+      salaryMax: z.number().nullable(),
+      salaryCurrency: z.enum(CURRENCIES).nullable(),
+      salaryPeriod: z.enum(SALARY_PERIODS).nullable(),
+      salaryBasis: z.enum(SALARY_BASES).nullable(),
+      requirements: z.array(z.object({ name: z.string(), years: z.number().nullable() })),
+      applyUrl: z.string().nullable(),
+      inferred: z.array(z.enum(INFERABLE_FIELDS)),
+    })
+  ),
+});
+export type ExtractedPosting = z.infer<typeof extractedPostingSchema>;
+export type ExtractedPosition = ExtractedPosting["positions"][number];
