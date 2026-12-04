@@ -1,0 +1,106 @@
+# Copia diaria de producción: la base (usuarios incluidos) y los archivos de los buckets, cifrada con
+# age y guardada en Cloudflare R2. Después de subirla, la restaura en un Supabase local vacío para
+# probar que sirve; si algo falla, GitHub avisa por mail. Se guardan las últimas 30.
+#
+# Configuración (Settings → Secrets and variables → Actions):
+#   Secretos   BACKUP_DB_URL          conexión "Session pooler" de Supabase (la directa es solo IPv6)
+#              R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
+#   Variable   BACKUP_AGE_RECIPIENT   clave pública de age (age1...). La privada NO va a GitHub.
+#
+# Ojo: este repo es público y sus logs también. Los scripts no imprimen datos.
+# Para restaurar: scripts/backup-restore.sh.
+name: Copia diaria
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # 03:17 en Argentina
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copia-diaria
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Copia
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      BACKUP_SUPABASE_URL: https://bpbsqxttcnqcypuydeci.supabase.co
+      COPY_DIR: ${{ github.workspace }}/.backups/copia
+      KEEP: 30
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      # R2 no acepta las sumas de verificación que la CLI de AWS manda por defecto desde la 2.23.
+      AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+      AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
+      R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - name: Revisar la configuración
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          missing=""
+          for name in BACKUP_DB_URL R2_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_BUCKET BACKUP_AGE_RECIPIENT; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Falta configurar:$missing (ver el comentario de .github/workflows/copia-diaria.yml)."
+            exit 1
+          fi
+          [[ "$BACKUP_AGE_RECIPIENT" =~ ^age1[0-9a-z]{58}$ ]] || { echo "::error::BACKUP_AGE_RECIPIENT no parece una clave pública de age."; exit 1; }
+
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: |
+          pnpm install --frozen-lockfile
+          sudo apt-get update -qq && sudo apt-get install -y -qq age >/dev/null
+
+      - name: Copiar la base y los archivos
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+        run: bash scripts/backup.sh "$COPY_DIR"
+
+      - name: Cifrar y subir a R2
+        id: upload
+        env:
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          name="pistaklero-$(date -u +%Y-%m-%dT%H%MZ).tar.gz.age"
+          tar -C "$COPY_DIR" -czf - . | age -r "$BACKUP_AGE_RECIPIENT" > "$RUNNER_TEMP/$name"
+          aws s3 cp "$RUNNER_TEMP/$name" "s3://$R2_BUCKET/$name" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          rm "$RUNNER_TEMP/$name"
+          echo "Subida: $name ($(du -h "$COPY_DIR" --max-depth=0 | cut -f1) sin comprimir)."
+
+      - name: Probar que se restaura
+        run: bash scripts/backup-verify.sh "$COPY_DIR"
+
+      # Solo si la copia nueva se subió y se restauró bien: nunca se borra la última buena.
+      - name: Borrar las copias viejas
+        run: |
+          keys=$(aws s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix pistaklero- --endpoint-url "$R2_ENDPOINT" \
+            --query 'Contents[].Key' --output text | tr '\t' '\n' | grep -E '^pistaklero-.*\.tar\.gz\.age$' | sort)
+          old=$(echo "$keys" | head -n -"$KEEP")
+          for key in $old; do
+            aws s3 rm "s3://$R2_BUCKET/$key" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          done
+          echo "Copias guardadas: $(( $(echo "$keys" | grep -c .) - $(echo "$old" | grep -c . || true) ))."
+
+      - name: Borrar la copia sin cifrar
+        if: always()
+        run: rm -rf "$COPY_DIR" "$COPY_DIR-verificacion"
