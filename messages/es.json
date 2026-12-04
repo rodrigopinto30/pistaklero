@@ -494,7 +494,7 @@
     "metaNew": "Publicar oferta",
     "metaEdit": "Editar oferta",
     "newTitle": "Publicar una oferta",
-    "newSubtitle": "Una sola página. El salario es obligatorio: así las personas deciden rápido.",
+    "newSubtitle": "Una sola página. El salario es opcional: si lo cargás, las personas deciden más rápido.",
     "editTitle": "Editar oferta",
     "sections": {
       "basics": "La oferta",
