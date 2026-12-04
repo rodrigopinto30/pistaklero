@@ -1,6 +1,7 @@
 "use client";
 
 import { CharacterCount, Placeholder } from "@tiptap/extensions";
+import { textLength } from "./rich-textarea";
 import { Markdown } from "@tiptap/markdown";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { useTranslations } from "next-intl";
@@ -94,7 +95,10 @@ export function RichTitleInput({ className, defaultValue, id, maxLength, placeho
     return () => form.removeEventListener("reset", onReset);
   }, [editor]);
 
-  const characters = useEditorState({ editor, selector: ({ editor }) => editor?.storage.characterCount?.characters() ?? 0 });
+  // El largo se calcula al dibujar; useEditorState solo avisa que hubo cambios (su valor guardado quedaba
+  // en 0 con el contenido inicial, hasta la primera edición).
+  useEditorState({ editor, selector: ({ editor }) => editor?.state.doc });
+  const characters = editor ? textLength(editor.state.doc) : 0;
 
   return (
     <div className="flex flex-col rounded-lg border border-input bg-field focus-within:outline-2 focus-within:outline-ring">

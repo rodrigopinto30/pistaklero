@@ -105,7 +105,9 @@ export function RichTextarea({ className, defaultValue, id, maxLength, placehold
   const counts = useEditorState({
     editor,
     selector: ({ editor }) => ({
-      characters: editor?.storage.characterCount?.characters() ?? 0,
+      // Cambia con cada edición: así se vuelve a dibujar y el contador (que se calcula al dibujar, porque el
+      // valor guardado acá quedaba en 0 con el contenido inicial) se actualiza.
+      doc: editor?.state.doc,
       gifs: editor ? countGifs(editor.getMarkdown()) : countGifs(initial),
     }),
   });
@@ -148,9 +150,14 @@ export function RichTextarea({ className, defaultValue, id, maxLength, placehold
       )}
       {maxLength && (
         <p className="border-t border-input/40 px-3 py-1 text-right text-xs text-muted-foreground tabular-nums">
-          {t("counter", { count: ready ? (counts?.characters ?? 0) : initial.length, max: maxLength })}
+          {t("counter", { count: editor ? textLength(editor.state.doc) : initial.length, max: maxLength })}
         </p>
       )}
     </div>
   );
+}
+
+/** Caracteres del documento, igual que los cuenta CharacterCount (modo "textSize"). */
+export function textLength(doc: { textBetween: (from: number, to: number, block?: string, leaf?: string) => string; content: { size: number } }) {
+  return doc.textBetween(0, doc.content.size, undefined, " ").length;
 }
