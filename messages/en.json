@@ -494,7 +494,7 @@
     "metaNew": "Post a job",
     "metaEdit": "Edit job",
     "newTitle": "Post a job",
-    "newSubtitle": "A single page. Salary is required: it helps people decide fast.",
+    "newSubtitle": "A single page. Salary is optional: if you add it, people decide faster.",
     "editTitle": "Edit job",
     "sections": {
       "basics": "The job",
