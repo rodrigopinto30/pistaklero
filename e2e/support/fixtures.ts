@@ -431,7 +431,7 @@ function gotoWaitsForHydration(page: Page) {
 /** Contextos (pestañas con su propia sesión) que abrió el test en curso. */
 const extraContexts: BrowserContext[] = [];
 
-export const test = base.extend<{ consoleErrors: string[]; closeExtraContexts: void }, object>({
+export const test = base.extend<{ consoleErrors: string[]; closeExtraContexts: void; ciDiagnostics: void }, object>({
   // Cada page.goto espera la hidratación (salvo en las pruebas sin JavaScript).
   page: async ({ page, javaScriptEnabled }, provide) => {
     await provide(javaScriptEnabled === false ? page : gotoWaitsForHydration(page));
@@ -459,6 +459,35 @@ export const test = base.extend<{ consoleErrors: string[]; closeExtraContexts: v
     async ({}, use) => {
       await use();
       await Promise.all(extraContexts.splice(0).map((context) => context.close().catch(() => {})));
+    },
+    { auto: true },
+  ],
+  // En CI, si un intento falla, deja una anotación con dónde quedó cada pestaña (dirección, título y avisos).
+  // Los logs y las trazas de Actions piden sesión; las anotaciones no. Sirve para los que fallan de a ratos.
+  // Depende de closeExtraContexts para correr antes de que se cierren las otras pestañas.
+  ciDiagnostics: [
+    async ({ page, closeExtraContexts }, use, testInfo) => {
+      void closeExtraContexts;
+      await use();
+      if (!process.env.GITHUB_ACTIONS || testInfo.status === testInfo.expectedStatus) return;
+      const read = (locator: Locator) =>
+        locator
+          .allInnerTexts()
+          .then((texts) => texts.map((text) => text.trim().replace(/\s+/g, " ")).filter(Boolean).join(" / ").slice(0, 300))
+          .catch(() => "?");
+      // El contexto de `page` también pasa por browser.newContext: sin el Set, aparecería dos veces.
+      const pages = [...new Set([page, ...extraContexts.flatMap((context) => context.pages())])];
+      const lines = await Promise.all(
+        pages.map(async (tab, i) =>
+          tab.isClosed()
+            ? `pestaña ${i + 1}: cerrada`
+            : `pestaña ${i + 1}: ${tab.url()} · h1: ${await read(tab.locator("h1"))} · avisos: ${await read(tab.getByRole("alert").or(tab.getByRole("status")))}`
+        )
+      );
+      // Formato de los comandos de Actions: los saltos de línea y % van escapados; en el título, también , y :.
+      const escape = (text: string) => text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+      const title = escape(`Diagnóstico (intento ${testInfo.retry + 1}) ${testInfo.title}`).replace(/,/g, "%2C").replace(/:/g, "%3A");
+      console.log(`::warning file=${testInfo.file.slice(testInfo.file.indexOf("e2e/"))},line=${testInfo.line},title=${title}::${escape(lines.join("\n"))}`);
     },
     { auto: true },
   ],
