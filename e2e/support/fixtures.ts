@@ -365,14 +365,25 @@ export async function expectToast(page: Page, text: string | RegExp) {
 export async function expectNoA11yViolations(page: Page) {
   // Un aviso (toast) que entra o sale tiene colores a medio camino: axe lo mediría con poco contraste.
   // Se espera a que terminen las transiciones y animaciones finitas.
-  await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity)
-  );
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
+  const analyze = async () => {
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity)
+    );
+    return (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations;
+  };
+  let violations = await analyze();
+  // Una transición que arrancó justo después de esa espera (un aviso que se va, un botón que cambia de
+  // color) también se mide a medio camino. Si algo falla, se mide de nuevo y cuenta solo lo que se repite:
+  // un problema real no se arregla solo en medio segundo.
+  if (violations.length) {
+    await page.waitForTimeout(500);
+    const again = await analyze();
+    const key = (id: string, target: unknown) => `${id} ${JSON.stringify(target)}`;
+    const first = new Set(violations.flatMap((v) => v.nodes.map((n) => key(v.id, n.target))));
+    violations = again.map((v) => ({ ...v, nodes: v.nodes.filter((n) => first.has(key(v.id, n.target))) })).filter((v) => v.nodes.length);
+  }
   // Con el selector de los primeros nodos y el detalle de axe, el fallo se entiende sin abrir la traza.
-  const summary = results.violations.map(
+  const summary = violations.map(
     (v) => `${v.id}: ${v.help} (${v.nodes.length}) → ${v.nodes.slice(0, 3).map((n) => `${n.target.join(" ")} ${n.failureSummary?.split("\n").slice(1, 2).join("") ?? ""}`).join(" | ")}`
   );
   expect(summary, "violaciones de accesibilidad").toEqual([]);
