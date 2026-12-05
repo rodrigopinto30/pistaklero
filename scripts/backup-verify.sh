@@ -22,6 +22,19 @@ echo "▸ Supabase vacío para restaurar…"
 supabase init >/dev/null
 # 543xx → 553xx: no choca con el Supabase de desarrollo.
 sed -i -E 's/\b543([0-9]{2})\b/553\1/g' "$stack/supabase/config.jsonc"
+# Las mismas versiones de Auth y Storage que producción (las anotó scripts/backup.sh): sus tablas cambian
+# entre versiones y el volcado trae las columnas de producción.
+mkdir -p "$stack/supabase/.temp"
+for service in auth storage; do
+  version=$(node -e 'const m = require(process.argv[1]); process.stdout.write(m.versions?.[process.argv[2]] ?? "")' "$(realpath "$dir/manifest.json")" "$service")
+  file=$([ "$service" = auth ] && echo gotrue-version || echo storage-version)
+  if [ -n "$version" ]; then
+    echo "$version" > "$stack/supabase/.temp/$file"
+    echo "  $service: $version (la de producción)"
+  else
+    echo "  $service: no sé qué versión usa producción; va la de la CLI"
+  fi
+done
 supabase start -x realtime,imgproxy,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor >/dev/null
 eval "$(supabase status -o env | grep -E '^(API_URL|DB_URL|SECRET_KEY)=')"
 

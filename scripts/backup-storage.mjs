@@ -91,6 +91,7 @@ async function download() {
     createdAt: new Date().toISOString(),
     commit: process.env.GITHUB_SHA ?? gitCommit(),
     lastMigration: migration?.version ?? null,
+    versions: await serviceVersions(base),
     buckets: buckets.map((bucket) => bucket.id),
     files: objects.filter((object) => !missing.includes(object)),
     // Filas de storage.objects sin archivo (p. ej. borrado a medias): se anotan, no frenan la copia.
@@ -98,6 +99,25 @@ async function download() {
   };
   await writeFile(path.join(dir, "manifest.json"), JSON.stringify(manifest, null, 2));
   console.log(`Archivos: ${manifest.files.length} bajados${missing.length ? `, ${missing.length} sin archivo en el storage` : ""}.`);
+}
+
+// Las versiones de Auth y Storage de producción: la prueba de restauración (scripts/backup-verify.sh)
+// levanta las mismas, porque sus tablas cambian entre versiones. Auth pide la clave publishable (es pública).
+async function serviceVersions(base) {
+  const tag = (value) => (typeof value === "string" && /^v?\d+\.\d+\.\d+$/.test(value.trim()) ? `v${value.trim().replace(/^v/, "")}` : null);
+  const read = async (url, init, pick) => {
+    try {
+      const response = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });
+      return response.ok ? tag(await pick(response)) : null;
+    } catch {
+      return null;
+    }
+  };
+  const key = process.env.BACKUP_SUPABASE_PUBLISHABLE_KEY;
+  return {
+    storage: await read(`${base}/storage/v1/version`, {}, (response) => response.text()),
+    auth: key ? await read(`${base}/auth/v1/health`, { headers: { apikey: key } }, async (response) => (await response.json()).version) : null,
+  };
 }
 
 function gitCommit() {
