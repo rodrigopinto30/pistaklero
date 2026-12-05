@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test as base, type Browser, type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
+import { test as base, type Browser, type BrowserContext, expect, type Locator, type Page, type Response as PageResponse } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
@@ -401,14 +401,19 @@ export async function clickWhenReady(locator: Locator) {
  * Test con chequeo automático: falla si la página tiene errores de consola o bloqueos de la CSP.
  * Los 404 esperados (por ejemplo, la página de "no encontrado") no cuentan.
  */
-/** page.goto espera, además, a que React haya hidratado la página (si la respuesta es HTML). */
+/**
+ * page.goto y page.reload esperan, además, a que React haya hidratado la página (si la respuesta es HTML).
+ * Sin esto, un clic justo después de recargar podía llegar antes que React (fallaba de a ratos en CI).
+ */
 function gotoWaitsForHydration(page: Page) {
-  const goto = page.goto.bind(page);
-  page.goto = async (...args: Parameters<Page["goto"]>) => {
-    const response = await goto(...args);
+  const hydrated = async (response: PageResponse | null) => {
     if (response?.ok() && response.headers()["content-type"]?.includes("text/html")) await waitForHydration(page);
     return response;
   };
+  const goto = page.goto.bind(page);
+  page.goto = async (...args: Parameters<Page["goto"]>) => hydrated(await goto(...args));
+  const reload = page.reload.bind(page);
+  page.reload = async (...args: Parameters<Page["reload"]>) => hydrated(await reload(...args));
   return page;
 }
 
