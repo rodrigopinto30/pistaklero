@@ -6,6 +6,8 @@
 #   Secretos   BACKUP_DB_URL          conexión "Session pooler" de Supabase (la directa es solo IPv6)
 #              R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
 #   Variable   BACKUP_AGE_RECIPIENT   clave pública de age (age1...). La privada NO va a GitHub.
+#   Variable   BACKUP_SUPABASE_PUBLISHABLE_KEY   la clave publishable (sb_publishable_...; es pública):
+#              con ella se sabe qué versión de Auth usa producción, para probar la restauración con la misma.
 #
 # Ojo: este repo es público y sus logs también. Los scripts no imprimen datos.
 # Para restaurar: scripts/backup-restore.sh.
@@ -46,9 +48,10 @@ jobs:
           BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+          BACKUP_SUPABASE_PUBLISHABLE_KEY: ${{ vars.BACKUP_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           missing=""
-          for name in BACKUP_DB_URL R2_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_BUCKET BACKUP_AGE_RECIPIENT; do
+          for name in BACKUP_DB_URL R2_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_BUCKET BACKUP_AGE_RECIPIENT BACKUP_SUPABASE_PUBLISHABLE_KEY; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
@@ -56,6 +59,11 @@ jobs:
             exit 1
           fi
           [[ "$BACKUP_AGE_RECIPIENT" =~ ^age1[0-9a-z]{58}$ ]] || { echo "::error::BACKUP_AGE_RECIPIENT no parece una clave pública de age."; exit 1; }
+          [[ "$BACKUP_DB_URL" =~ ^postgres(ql)?://[^[:space:]]+@[^[:space:]]+\.pooler\.supabase\.com:5432/postgres$ ]] || {
+            echo "::error::BACKUP_DB_URL tiene que ser la conexión Session pooler completa: postgresql://postgres.<ref>:<contraseña>@<host>.pooler.supabase.com:5432/postgres"
+            exit 1
+          }
+          [[ "$BACKUP_SUPABASE_PUBLISHABLE_KEY" == sb_publishable_* ]] || { echo "::error::BACKUP_SUPABASE_PUBLISHABLE_KEY tiene que empezar con sb_publishable_."; exit 1; }
 
       - uses: actions/checkout@v5
 
@@ -74,6 +82,7 @@ jobs:
       - name: Copiar la base y los archivos
         env:
           BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          BACKUP_SUPABASE_PUBLISHABLE_KEY: ${{ vars.BACKUP_SUPABASE_PUBLISHABLE_KEY }}
         run: bash scripts/backup.sh "$COPY_DIR"
 
       - name: Cifrar y subir a R2
