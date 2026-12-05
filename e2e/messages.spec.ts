@@ -15,6 +15,8 @@ async function lastEmailTo(email: string) {
 }
 
 test("una empresa le escribe a una candidata: solicitud, respuesta, denuncia y bloqueo", async ({ page, browser }) => {
+  // Tres cuentas (empresa, candidata y admin) en un mismo test: en CI pasaba el minuto.
+  test.slow();
   const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const name = `Mia Mensajes${run}`;
 
