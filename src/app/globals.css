@@ -143,6 +143,8 @@
      * (o al abrir un menú) el contenido no se corre de costado.
      */
     scrollbar-gutter: stable;
+    /* Lo que se enfoca o se scrollea queda debajo del encabezado fijo, no tapado (lo mide HeaderHeight). */
+    scroll-padding-top: calc(var(--header-height, 0px) + 0.75rem);
   }
 
   body {
