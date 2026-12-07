@@ -33,6 +33,7 @@ test("una empresa sin reclamar se reclama al registrarse con un email del domini
   // Primero arma la página de la empresa reclamada (con sus datos ya cargados), después el panel.
   await page.waitForURL("/es/panel/empresa");
   await expect(page.getByLabel(/^Nombre/).first()).toHaveValue(`Reclamo ${run}`);
+  await page.getByLabel(/^Industria/).selectOption({ label: "Software y tecnología" });
   await page.getByRole("button", { name: "Finalizar registro" }).click();
   await page.waitForURL("/es/panel");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(`Reclamo ${run}`);

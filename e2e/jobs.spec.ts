@@ -9,6 +9,7 @@ async function newCompany(page: Page) {
 
 async function fillJob(page: Page, title: string, { min = "1000", max = "1500" } = {}) {
   await page.getByRole("main").getByLabel(/^Puesto/).fill(title);
+  await page.getByRole("main").getByRole("combobox", { name: "Área" }).selectOption({ label: "Tecnología y desarrollo" });
   // El editor visual: el formato se da con atajos (o con la barra), como en cualquier procesador de texto.
   await page.getByRole("textbox", { name: /^Descripción/ }).click();
   await page.keyboard.type("Vas a trabajar con ");
@@ -129,6 +130,7 @@ test("una oferta puede no tener salario, ser para varios países o global, y mar
   await page.goto("/es/panel/ofertas/nueva");
   const title = `Analista de datos ${Date.now().toString(36)}`;
   await page.getByRole("main").getByLabel(/^Puesto/).fill(title);
+  await page.getByRole("main").getByRole("combobox", { name: "Área" }).selectOption({ label: "Datos y analítica" });
   await page.getByRole("textbox", { name: /^Descripción/ }).click();
   await page.keyboard.type("Vas a armar tableros y reportes para el equipo comercial.");
   const reqs = page.getByRole("group", { name: "Requisitos" });

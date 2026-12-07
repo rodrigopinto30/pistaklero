@@ -9,6 +9,7 @@ import {
   signInWithPassword,
   test,
   uniqueEmail,
+  chooseArea,
 } from "./support/fixtures";
 
 const token = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -58,6 +59,7 @@ test("sin cuenta: guardar un empleo, crear la cuenta y volver con el empleo guar
 
   await page.waitForURL(/\/es\/bienvenida\?role=candidate/);
   await fillPersonName(page, "Nina Nueva");
+  await chooseArea(page);
   await page.getByRole("button", { name: "Continuar" }).click();
 
   // Termina de crear la cuenta y vuelve a la búsqueda, con el empleo ya guardado.

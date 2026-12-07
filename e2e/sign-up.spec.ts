@@ -1,4 +1,4 @@
-import { codeFromEmail, expect, expectNoA11yViolations, fillNewPassword, fillPersonName, test, uniqueEmail } from "./support/fixtures";
+import { chooseArea, codeFromEmail, expect, expectNoA11yViolations, fillNewPassword, fillPersonName, test, uniqueEmail } from "./support/fixtures";
 
 test("registro en tres pasos: qué buscás, la cuenta (con código) y los datos personales", async ({ page }) => {
   const email = uniqueEmail("registro");
@@ -61,6 +61,7 @@ test("registro en tres pasos: qué buscás, la cuenta (con código) y los datos 
   await expectNoA11yViolations(page);
   await fillPersonName(page, "Rita Registro");
   await page.getByLabel(/Titular/).fill("Data Analyst Jr");
+  await chooseArea(page, "Datos y analítica");
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.waitForURL("/es/perfil");
 });

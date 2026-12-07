@@ -21,7 +21,9 @@ test("el admin publica ofertas como Pistaklero, ve Talento y sigue moderando", a
   const title = `Soporte a usuarios ${Date.now().toString(36)}`;
   await page.getByRole("banner").getByRole("link", { name: "Publicar empleo" }).click();
   await page.waitForURL("/es/panel/ofertas/nueva");
-  await page.getByRole("main").getByLabel(/^Puesto/).fill(title);
+  await expect(page.getByRole("heading", { level: 1, name: /Publicar una oferta/ })).toBeVisible();
+  await page.getByRole("main").getByRole("textbox", { name: "Puesto" }).fill(title);
+  await page.getByRole("main").getByRole("combobox", { name: "Área" }).selectOption({ label: "Ventas y atención al cliente" });
   await page.getByRole("textbox", { name: /^Descripción/ }).click();
   await page.keyboard.type("Ayudar a candidatas y empresas a usar Pistaklero, por chat y por mail.");
   await page.getByLabel(/^Mínimo/).fill("1000");
