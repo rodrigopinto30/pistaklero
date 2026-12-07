@@ -85,12 +85,12 @@ const renderers: { [K in EmailTemplate]: (locale: Locale, data: EmailTemplates[K
       locale === "en"
         ? {
             subject: `${companyName} is taking longer than usual`,
-            intro: `It's been 14 days without news about your application to ${jobTitle}. ${companyName} is taking longer than usual: don't put your search on hold. If they don't reply within 30 days, we'll close the application so you're not left waiting.`,
+            intro: `It's been 14 days without news about your application to ${jobTitle}. ${companyName} is taking longer than usual: don't put your search on hold. Your application is still open: we'll let you know as soon as there's news.`,
             cta: "View my applications",
           }
         : {
             subject: `${companyName} está demorando más de lo habitual`,
-            intro: `Pasaron 14 días sin novedades de tu postulación a ${jobTitle}. ${companyName} está demorando más de lo habitual: no frenes tu búsqueda. Si no responden en 30 días, cerramos la postulación para que no te quedes esperando.`,
+            intro: `Pasaron 14 días sin novedades de tu postulación a ${jobTitle}. ${companyName} está demorando más de lo habitual: no frenes tu búsqueda. Tu postulación sigue abierta: te avisamos apenas haya novedades.`,
             cta: "Ver mis postulaciones",
           };
     const url = applicationsUrl(locale);

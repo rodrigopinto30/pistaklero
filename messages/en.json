@@ -718,10 +718,10 @@
       "native": {
         "apply": "You apply with your profile, in one click.",
         "review": "The company reviews your profile; you see when they open it.",
-        "reviewDays": "The company reviews your profile: it usually replies in ~{days, plural, one {# day} other {# days}}.",
-        "reviewHours": "The company reviews your profile: it usually replies in less than a day.",
         "interview": "If you move forward: shortlist and interview.",
-        "answer": "You always get an answer: if none arrives in 30 days, we close it and let you know."
+        "answerDays": "Based on its track record, this company usually replies in ~{days, plural, one {# day} other {# days}}. We'll let you know about every update.",
+        "answerHours": "Based on its track record, this company usually replies in less than a day. We'll let you know about every update.",
+        "answerNew": "We don't have a track record for this company yet, so we don't know how long it usually takes. We'll let you know about every update."
       },
       "external": {
         "apply": "You apply on the company's site.",

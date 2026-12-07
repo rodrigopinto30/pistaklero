@@ -718,10 +718,10 @@
       "native": {
         "apply": "Te postulás con tu perfil, en un clic.",
         "review": "La empresa revisa tu perfil; ves cuándo lo abre.",
-        "reviewDays": "La empresa revisa tu perfil: suele responder en ~{days, plural, one {# día} other {# días}}.",
-        "reviewHours": "La empresa revisa tu perfil: suele responder en menos de un día.",
         "interview": "Si avanzás: preselección y entrevista.",
-        "answer": "Siempre tenés una respuesta: si no llega en 30 días, la cerramos y te avisamos."
+        "answerDays": "Según su historial, esta empresa suele responder en ~{days, plural, one {# día} other {# días}}. Te avisamos de cada novedad.",
+        "answerHours": "Según su historial, esta empresa suele responder en menos de un día. Te avisamos de cada novedad.",
+        "answerNew": "Todavía no tenemos historial de esta empresa, así que no sabemos cuánto suele tardar. Te avisamos de cada novedad."
       },
       "external": {
         "apply": "Te postulás en el sitio de la empresa.",

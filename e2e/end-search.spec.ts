@@ -30,12 +30,13 @@ test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona"
   const process = candidate.getByRole("region", { name: "Cómo sigue" });
   await expect(process.getByRole("listitem")).toHaveCount(4);
   await expect(process).toContainText("ves cuándo lo abre");
-  await expect(process).toContainText("si no llega en 30 días, la cerramos");
+  await expect(process).toContainText("Todavía no tenemos historial de esta empresa");
+  await expect(process).not.toContainText("30 días");
   // Con historial, cuánto suele tardar en responder.
   const { data: company } = await admin.from("companies").select("id").eq("name", companyName).single();
   await admin.from("company_response_stats").upsert({ company_id: company!.id, window_applications: 10, median_first_response_hours: 60, responded_within_14d_pct: 0.9, badge: "medium" });
   await candidate.reload();
-  await expect(process).toContainText("suele responder en ~3 días");
+  await expect(process).toContainText("Según su historial, esta empresa suele responder en ~3 días");
   await candidate.getByRole("button", { name: "Postularme rápidamente" }).click();
   await expect(candidate.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
 
