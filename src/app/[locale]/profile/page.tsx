@@ -23,6 +23,9 @@ import { avatarUrl, candidateCoverUrl } from "@/lib/storage";
 import { BackLink } from "@/components/back-link";
 import { CvImport } from "./_components/cv-import";
 import { isCvImportEnabled } from "@/lib/ai/extract-cv";
+import { SurveySection } from "@/components/surveys/survey-section";
+import { SurveyCheck } from "@/components/surveys/survey-check";
+import { answersFromRow } from "@/lib/surveys/questions";
 
 // "Completar con mi CV" espera a que Claude lea el PDF (puede tardar cerca de un minuto).
 export const maxDuration = 120;
@@ -46,7 +49,7 @@ export default async function ProfilePage() {
   const userId = profile!.id;
 
   const supabase = await createClient();
-  const [person, candidate, catalog, skills, experiences, education, certifications, projects, salary, blocked] = await Promise.all([
+  const [person, candidate, catalog, skills, experiences, education, certifications, projects, salary, blocked, survey] = await Promise.all([
     supabase.from("people").select("first_name, middle_name, last_name, full_name, avatar_path").eq("user_id", userId).single(),
     supabase.from("candidates").select("*").eq("user_id", userId).single(),
     supabase.from("skills").select("id, name_es, name_en, category").order("slug"),
@@ -57,6 +60,7 @@ export default async function ProfilePage() {
     supabase.from("candidate_projects").select("*").eq("candidate_id", userId).order("created_at", { ascending: false }),
     supabase.from("candidate_salary_expectations").select("*").eq("candidate_id", userId).maybeSingle(),
     supabase.from("candidate_blocked_companies").select("company_id, companies(name)").eq("candidate_id", userId),
+    supabase.from("candidate_surveys").select("*").eq("user_id", userId).maybeSingle(),
   ]);
 
   const t = await getTranslations("Profile");
@@ -135,6 +139,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
+      <SurveyCheck />
       <BackLink fallback="/" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
@@ -216,6 +221,9 @@ export default async function ProfilePage() {
           </Section>
         </div>
         <div className="flex flex-col gap-6">
+          <Section id="survey" title={t("survey.title")} description={t("survey.hint")}>
+            <SurveySection audience="candidate" answers={survey.data ? answersFromRow("candidate", survey.data) : null} />
+          </Section>
           <Section id="preferences" title={t("preferences.title")}>
             <PreferencesForm availability={c.availability} visibility={c.visibility} />
           </Section>

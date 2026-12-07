@@ -10,6 +10,8 @@ import { NewJobComposer } from "../_components/new-job-composer";
 import { isJobImportEnabled } from "@/lib/ai/extract-posting";
 import { Emoji } from "@/components/emoji";
 import { BackLink } from "@/components/back-link";
+import { type SurveyStats, SurveyInsights } from "@/components/surveys/survey-insights";
+import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Jobs");
@@ -26,6 +28,8 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
   const { countries } = await loadJobFormOptions(locale);
   const template = findTemplate((await searchParams).plantilla);
   const copy = template?.[locale];
+  // Lo que esperan quienes buscan trabajo (totales anónimos; null hasta que haya respuestas suficientes).
+  const { data: stats } = await (await createClient()).rpc("candidate_survey_stats");
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
@@ -34,6 +38,8 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
         <h1 className="text-3xl font-semibold tracking-tight">{t("newTitle")} <Emoji symbol="📣" /></h1>
         <p className="text-muted-foreground">{t("newSubtitle")}</p>
       </div>
+
+      {stats && <SurveyInsights audience="candidate" stats={stats as unknown as SurveyStats} />}
 
       {/* La key rearma el formulario al cambiar de plantilla (los campos usan defaultValue); lo leído de una imagen o texto, también. */}
       <NewJobComposer

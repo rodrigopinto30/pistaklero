@@ -41,6 +41,11 @@ test("el alta de la candidata es un solo formulario con 'Finalizar registro'", a
 
   // Listo: el perfil pasa a editarse por secciones, con todo lo cargado.
   await expectToast(page, "Tu perfil ya está en Pistaklero");
+  // Terminada el alta, aparece el cuestionario (se puede dejar para más tarde).
+  const survey = page.getByRole("dialog", { name: "¿Qué esperás de una empresa?" });
+  await expect(survey).toBeVisible();
+  await survey.getByRole("button", { name: "Completar más tarde" }).click();
+  await expect(survey).toBeHidden();
   await expect(page.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Experiencia" }).getByRole("heading", { name: "Pasante" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Proyectos" }).getByRole("heading", { name: "Mi portfolio" })).toBeVisible();

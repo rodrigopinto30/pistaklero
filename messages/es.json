@@ -307,6 +307,10 @@
       "submit": "Finalizar registro",
       "submitting": "Guardando…",
       "certificationHint": "Cursos y certificados que sumen a tu perfil."
+    },
+    "survey": {
+      "title": "Qué esperás de una empresa",
+      "hint": "Tus respuestas son anónimas: las empresas ven solo totales."
     }
   },
   "PublicProfile": {
@@ -410,6 +414,10 @@
       "submitting": "Guardando…",
       "pending": "Terminá de armar la página de tu empresa: así las personas saben a quién se postulan.",
       "pendingLink": "Completar ahora"
+    },
+    "survey": {
+      "title": "Cómo suman a quien está empezando",
+      "hint": "Las respuestas son de la empresa y anónimas: quienes buscan trabajo ven solo totales."
     }
   },
   "Dashboard": {
@@ -1260,7 +1268,7 @@
         },
         "visibility": {
           "title": "Quién ve qué",
-          "body": "Por defecto, tu perfil lo ven solo las empresas registradas; podés hacerlo público u ocultarlo. Las empresas que bloquees nunca lo ven. Tu expectativa salarial es privada salvo que elijas compartirla con las empresas donde te postulás."
+          "body": "Por defecto, tu perfil lo ven solo las empresas registradas; podés hacerlo público u ocultarlo. Las empresas que bloquees nunca lo ven. Tu expectativa salarial es privada salvo que elijas compartirla con las empresas donde te postulás. Si respondés el cuestionario opcional («¿Qué esperás de una empresa?»), tus respuestas son privadas: nadie ve las tuyas, y afuera solo se muestran totales anónimos, cuando hay al menos 20 respuestas."
         },
         "cookies": {
           "title": "Cookies",
@@ -1789,7 +1797,9 @@
       "job_paused": "{company} pausó la oferta «{job}». Tu postulación sigue guardada.",
       "job_removed": "{company} eliminó la oferta «{job}». Tu postulación queda en tu historial.",
       "external_followup": "¿Hubo novedades con «{job}»? Contanos cómo va en Mis postulaciones.",
-      "external_stale": "Pasó un mes sin novedades de «{job}». ¿La marcamos como «Sin respuesta»?"
+      "external_stale": "Pasó un mes sin novedades de «{job}». ¿La marcamos como «Sin respuesta»?",
+      "survey_pending": "Contanos qué esperás de una empresa: son 8 preguntas y ayudan a que las ofertas sean más claras.",
+      "survey_pending_company": "Cuéntenles a quienes buscan trabajo cómo suman a quien está empezando: son 8 preguntas."
     }
   },
   "Editor": {
@@ -2252,6 +2262,249 @@
         "description": "Vas a perder {count, plural, one {la posición generada} other {las # posiciones generadas}} y los cambios que hiciste.",
         "stay": "Seguir revisando",
         "leave": "Salir y descartar"
+      }
+    }
+  },
+  "Surveys": {
+    "close": "Cerrar",
+    "steps": "Secciones del cuestionario",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "send": "Enviar",
+    "save": "Guardar cambios",
+    "later": "Completar más tarde",
+    "closeNote": "Si lo cerrás, no te lo volvemos a mostrar. Podés completarlo cuando quieras desde tu perfil.",
+    "closeNoteCompany": "Si lo cerrás, no se lo volvemos a mostrar. Pueden completarlo cuando quieran desde la página de la empresa.",
+    "anonymous": "Las respuestas son anónimas: nadie ve quién respondió qué, solo totales. Se pueden cambiar cuando quieras.",
+    "thanks": "¡Gracias! Tus respuestas ya suman.",
+    "updated": "Respuestas actualizadas.",
+    "failed": "No pudimos guardar las respuestas. Probá de nuevo.",
+    "answeredNote": "Ya respondiste. Podés cambiar las respuestas cuando quieras.",
+    "start": "Completar cuestionario",
+    "edit": "Editar respuestas",
+    "hints": {
+      "range": "Mové las manijas hasta el rango que te parezca.",
+      "single": "Elegí una opción.",
+      "upTo": "Elegí hasta {max}.",
+      "many": "Elegí todas las que correspondan."
+    },
+    "errors": {
+      "range": "Marcá un rango moviendo las manijas.",
+      "single": "Elegí una opción.",
+      "multi": "Elegí al menos una opción."
+    },
+    "range": {
+      "from": "Desde",
+      "to": "Hasta",
+      "years": "{count, plural, one {# año} other {# años}}",
+      "yearsOrMore": "{count} años o más",
+      "between": "Entre {from} y {to}",
+      "exactly": "{years}",
+      "untouched": "Todavía sin marcar",
+      "span": "{from} a {to}"
+    },
+    "insights": {
+      "basedOn": "Según {count, plural, one {# respuesta anónima} other {# respuestas anónimas}}.",
+      "percent": "{pct} %",
+      "barLabel": "{label}: {pct} %"
+    },
+    "candidate": {
+      "title": "¿Qué esperás de una empresa?",
+      "intro": "Son 8 preguntas y te llevan menos de 2 minutos. Con tus respuestas, las empresas ven qué valora la gente que busca trabajo justo cuando arman una oferta: así publican ofertas más claras, con requisitos acordes y la información que de verdad te importa.",
+      "sectionHint": "8 preguntas, menos de 2 minutos. Ayudan a que las empresas publiquen ofertas más claras y con requisitos acordes.",
+      "sections": {
+        "experience": "Experiencia",
+        "offers": "Las ofertas",
+        "process": "El proceso"
+      },
+      "questions": {
+        "trainee": {
+          "label": "¿Cuántos años de experiencia creés que corresponden a un puesto Trainee?"
+        },
+        "junior": {
+          "label": "¿Y a un puesto Junior?"
+        },
+        "priorities": {
+          "label": "Cuando ves una oferta, ¿qué es lo que más pesa para vos?",
+          "options": {
+            "salary": "El salario",
+            "schedule": "El horario",
+            "work_mode": "La modalidad (remoto, híbrido o presencial)",
+            "daily_tasks": "Las tareas del día a día",
+            "tech_stack": "Las tecnologías",
+            "requirements": "Los requisitos",
+            "team": "El equipo y el ambiente",
+            "training": "La capacitación y el acompañamiento",
+            "growth": "La posibilidad de crecer"
+          }
+        },
+        "transparency": {
+          "label": "¿Qué tiene que tener una oferta para que te parezca transparente?",
+          "options": {
+            "salary_range": "El rango salarial publicado",
+            "schedule": "El horario bien definido",
+            "work_mode_location": "La modalidad y la ubicación claras",
+            "daily_tasks": "Qué vas a hacer en el día a día",
+            "tech_stack": "Las tecnologías concretas",
+            "process_steps": "Las etapas y los tiempos del proceso",
+            "company_name": "El nombre de la empresa a la vista"
+          }
+        },
+        "red_flags": {
+          "label": "¿Qué te hace dudar o descartar una oferta?",
+          "options": {
+            "experience_mismatch": "Piden más experiencia de la que dice el puesto",
+            "long_stack": "Una lista larguísima de tecnologías",
+            "no_salary": "No dice el salario",
+            "vague_phrases": "Frases vagas («ambiente dinámico») sin tareas concretas",
+            "no_work_mode": "No aclara la modalidad",
+            "long_process": "Un proceso de selección muy largo"
+          }
+        },
+        "support": {
+          "label": "¿Qué acompañamiento esperás en tus primeros meses?",
+          "options": {
+            "mentor": "Una persona de referencia (mentor)",
+            "onboarding": "Un onboarding ordenado",
+            "pairing_reviews": "Trabajar en pareja y que revisen mi trabajo",
+            "paid_training": "Capacitación paga",
+            "self_learning": "Aprender por mi cuenta, con alguien a quien consultar"
+          }
+        },
+        "take_home": {
+          "label": "Si te piden una prueba técnica para hacer en casa, ¿cuánto tiempo te parece razonable?",
+          "options": {
+            "up_to_2h": "Hasta 2 horas",
+            "half_day": "Medio día",
+            "one_day": "Un día",
+            "longer_with_feedback": "Más, si hay devolución",
+            "live_only": "Prefiero pruebas en vivo"
+          }
+        },
+        "response_time": {
+          "label": "Después de postularte, ¿en cuánto tiempo esperás una respuesta?",
+          "options": {
+            "lt_1w": "Menos de una semana",
+            "w1_2": "De 1 a 2 semanas",
+            "w2_4": "De 2 a 4 semanas",
+            "gt_1m": "Más de un mes"
+          }
+        }
+      },
+      "insights": {
+        "title": "Qué esperan quienes buscan trabajo",
+        "hint": "Para que tu oferta sea clara y con requisitos acordes.",
+        "rangeLine": "El {pct} % considera que un puesto {level} pide {span} de experiencia.",
+        "levels": {
+          "trainee": "Trainee",
+          "junior": "Junior"
+        },
+        "headings": {
+          "priorities": "Lo que más pesa en una oferta",
+          "transparency": "Qué hace transparente a una oferta",
+          "red_flags": "Lo que hace dudar o descartar una oferta",
+          "support": "El acompañamiento que esperan",
+          "take_home": "Cuánto tiempo les parece razonable para una prueba en casa",
+          "response_time": "En cuánto tiempo esperan una respuesta"
+        }
+      }
+    },
+    "company": {
+      "title": "¿Cómo suman a quien está empezando?",
+      "intro": "Son 8 preguntas sobre cómo incorporan a gente al comienzo de su carrera. Las personas que buscan trabajo ven solo totales, sin nombres de empresas: así se preparan mejor y se postulan donde encajan, y a ustedes les llegan postulaciones más acordes.",
+      "sectionHint": "8 preguntas sobre cómo incorporan a quien empieza. Responde una persona por empresa, y cualquiera del equipo puede cambiar las respuestas.",
+      "sections": {
+        "experience": "Experiencia",
+        "team": "El equipo",
+        "process": "El proceso"
+      },
+      "questions": {
+        "trainee": {
+          "label": "¿Cuántos años de experiencia esperan para un puesto Trainee?"
+        },
+        "junior": {
+          "label": "¿Y para un puesto Junior?"
+        },
+        "valued": {
+          "label": "Al evaluar a alguien que recién empieza, ¿qué pesa más?",
+          "options": {
+            "own_projects": "Proyectos propios",
+            "degree": "Título o carrera en curso",
+            "courses": "Cursos o bootcamps",
+            "prior_experience": "Experiencia previa, aunque sea de otro rubro",
+            "internships": "Prácticas o pasantías",
+            "eagerness": "Ganas de aprender",
+            "english": "Inglés",
+            "our_stack": "Que conozca nuestras tecnologías"
+          }
+        },
+        "support": {
+          "label": "¿Qué acompañamiento ofrecen en los primeros meses?",
+          "options": {
+            "mentor": "Una persona de referencia (mentor)",
+            "onboarding": "Un onboarding ordenado",
+            "pairing": "Trabajo en pareja",
+            "code_reviews": "Revisiones del trabajo",
+            "paid_training": "Capacitación paga",
+            "course_budget": "Presupuesto para cursos",
+            "none": "Nada formal por ahora"
+          }
+        },
+        "stages": {
+          "label": "¿Qué etapas tiene su proceso de selección?",
+          "options": {
+            "intro_interview": "Entrevista inicial",
+            "take_home": "Prueba para hacer en casa",
+            "live_test": "Prueba en vivo",
+            "technical_interview": "Entrevista técnica",
+            "team_chat": "Charla con el equipo"
+          }
+        },
+        "time_to_offer": {
+          "label": "¿Cuánto suele tardar, de la postulación a la propuesta?",
+          "options": {
+            "lt_1w": "Menos de una semana",
+            "w1_2": "De 1 a 2 semanas",
+            "w2_4": "De 2 a 4 semanas",
+            "gt_1m": "Más de un mes"
+          }
+        },
+        "feedback": {
+          "label": "Si alguien no avanza en el proceso, ¿qué le comunican?",
+          "options": {
+            "always_reason": "Siempre le avisamos, con el motivo",
+            "notice_only": "Le avisamos, sin el motivo",
+            "sometimes": "A veces le avisamos",
+            "none": "Por ahora, nada"
+          }
+        },
+        "junior_to_ssr": {
+          "label": "En su equipo, ¿cuánto suele tardar alguien en pasar de Junior a Semi Senior?",
+          "options": {
+            "lt_1y": "Menos de un año",
+            "y1_2": "De 1 a 2 años",
+            "y2_3": "De 2 a 3 años",
+            "gt_3y": "Más de 3 años",
+            "no_levels": "No usamos esos niveles"
+          }
+        }
+      },
+      "insights": {
+        "title": "Cómo contratan las empresas",
+        "hint": "Lo que cuentan las empresas sobre cómo suman a quien empieza.",
+        "rangeLine": "El {pct} % de las empresas pide {span} de experiencia para un puesto {level}.",
+        "levels": {
+          "trainee": "Trainee",
+          "junior": "Junior"
+        },
+        "headings": {
+          "valued": "Lo que más pesa al evaluar",
+          "support": "El acompañamiento que ofrecen",
+          "stages": "Las etapas del proceso",
+          "time_to_offer": "Cuánto tardan en hacer una propuesta",
+          "feedback": "Si avisan cuando alguien no avanza",
+          "junior_to_ssr": "Cuánto se tarda en pasar de Junior a Semi Senior"
+        }
       }
     }
   }

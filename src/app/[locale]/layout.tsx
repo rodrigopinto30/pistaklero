@@ -8,6 +8,8 @@ import { AccountProvider } from "@/components/account/account-context";
 import { BackToTop } from "@/components/back-to-top";
 import { FeaturesProvider } from "@/components/features";
 import { ExternalApplyCheck } from "@/components/jobs/external-apply-check";
+import { SurveyPrompt } from "@/components/surveys/survey-prompt";
+import { COMPANY_SURVEY_ENABLED } from "@/lib/surveys/questions";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { SiteFooter } from "@/components/site-footer";
 import { Toaster } from "@/components/toaster";
@@ -90,6 +92,9 @@ export default async function LocaleLayout({
           <SiteFooter />
           <BackToTop />
           {profile?.role === "candidate" && <ExternalApplyCheck />}
+          {/* El cuestionario, al terminar el alta (el de empresas todavía no se muestra). */}
+          {profile?.role === "candidate" && <SurveyPrompt audience="candidate" />}
+          {COMPANY_SURVEY_ENABLED && profile && profile.role !== "candidate" && <SurveyPrompt audience="company" />}
           <Toaster />
           </FeaturesProvider>
           </AccountProvider>
