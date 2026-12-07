@@ -1338,6 +1338,11 @@
     "firstName": "First name",
     "middleName": "Middle name",
     "lastName": "Last name",
+    "cover": {
+      "file": "Cover image",
+      "hint": "JPG, PNG or WebP up to 4 MB. It shows at the top of your profile and on your Talent card. Without one, we use a gradient in your color.",
+      "upload": "Save cover"
+    },
     "avatar": {
       "file": "Profile photo",
       "hint": "JPG, PNG or WebP up to 4 MB. We crop it into a circle.",
@@ -1677,6 +1682,10 @@
     "removeCover": {
       "title": "Remove the cover?",
       "description": "Cards show the company gradient."
+    },
+    "removeMyCover": {
+      "title": "Remove your cover image?",
+      "description": "Your profile and card show a gradient in your color."
     },
     "removePhoto": {
       "title": "Remove your photo?",

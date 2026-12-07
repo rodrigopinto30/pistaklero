@@ -180,4 +180,31 @@ test.describe("perfil del candidato", () => {
     await confirmDialog(page, "Sí, quitar");
     await expect(page.getByRole("region", { name: "Datos personales" }).locator("img[src*='/avatars/']")).toHaveCount(0);
   });
+  test("la portada se sube, se ve arriba del perfil público y se puede quitar", async ({ page }) => {
+    await signIn(page, uniqueEmail("portada"));
+    await onboardAsCandidate(page, "Pato Portada");
+    const person = page.getByRole("region", { name: "Datos personales" });
+
+    await person.getByLabel(/^Portada/).setInputFiles({ name: "portada.png", mimeType: "image/png", buffer: PNG });
+    await person.getByRole("button", { name: "Guardar portada" }).click();
+    await expectToast(page, "Portada actualizada.");
+    const cover = person.locator("img[src*='/candidate-covers/']");
+    await expect(cover).toBeVisible();
+    expect(await cover.getAttribute("src")).toMatch(/\/candidate-covers\/[0-9a-f-]{36}\/[0-9a-f]{32}\.webp$/);
+
+    // El perfil público la muestra arriba, con la foto (o las iniciales) montada sobre el borde.
+    const preferences = page.getByRole("region", { name: "Disponibilidad y privacidad" });
+    await preferences.getByLabel(/Cualquiera con el enlace/).check();
+    await preferences.getByRole("button", { name: "Guardar" }).click();
+    await expectToast(page, "Cambios guardados.");
+    await page.getByRole("link", { name: "Vista previa" }).click();
+    await expect(page.getByRole("main").locator("img[src*='/candidate-covers/']")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Pato Portada" })).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    await page.goto("/es/perfil");
+    await page.getByRole("region", { name: "Datos personales" }).getByRole("button", { name: "Quitar", exact: true }).click();
+    await confirmDialog(page, "Sí, quitar");
+    await expect(page.getByRole("region", { name: "Datos personales" }).locator("img[src*='/candidate-covers/']")).toHaveCount(0);
+  });
 });

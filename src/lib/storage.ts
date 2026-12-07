@@ -23,3 +23,9 @@ export function companyCoverUrl(path: string | null | undefined) {
   if (!path) return null;
   return `${getPublicEnv().NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/company-covers/${path}`;
 }
+
+/** URL pública de la portada de una persona (bucket candidate-covers). */
+export function candidateCoverUrl(path: string | null | undefined) {
+  if (!path) return null;
+  return `${getPublicEnv().NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/candidate-covers/${path}`;
+}

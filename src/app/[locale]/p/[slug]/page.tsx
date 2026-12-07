@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cache, type ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
+import { PersonCover } from "@/components/talent/person-cover";
 import { Masonry } from "@/components/masonry";
 import { PostCard } from "@/components/posts/post-card";
 import { getCurrentProfile, getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
@@ -144,30 +145,41 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
     <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-4 px-4 py-8 md:grid-cols-3">
       <BackLink fallback="/" className="md:col-span-3" />
       {moderated && <AccountModeration account={{ id, name: candidate.people?.full_name ?? "", suspended: Boolean(moderated.suspended_at) }} locale={locale} className="md:col-span-3" />}
-      {/* Encabezado */}
-      <section className="flex flex-col gap-4 rounded-2xl bg-card shadow-soft p-6 md:col-span-3 md:flex-row md:items-center">
-        <Avatar path={candidate.people?.avatar_path} name={candidate.people?.full_name ?? ""} size="xl" />
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight">{candidate.people?.full_name}</h1>
-          {candidate.headline && <p className="text-lg text-muted-foreground">{candidate.headline}</p>}
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="rounded-full bg-primary px-3 py-1 font-medium text-primary-foreground">
-              {t("availability", { value: tp(`preferences.availabilityOptions.${candidate.availability}`) })}
-            </span>
-            {location && (
-              <span className="inline-flex items-center gap-1 text-muted-foreground">
-                <MapPin aria-hidden="true" className="size-4" />
-                {location}
-              </span>
+      {/* Como en LinkedIn: la portada arriba y la foto montada sobre su borde. */}
+      <section className="overflow-hidden rounded-2xl bg-card shadow-soft md:col-span-3">
+        <PersonCover
+          name={candidate.people?.full_name ?? ""}
+          coverPath={candidate.cover_path}
+          tooltip={tImages("coverOf", { name: candidate.people?.full_name ?? "" })}
+          className="aspect-[4/1] max-h-56 min-h-28 w-full"
+        />
+        <div className="flex flex-col gap-3 px-6 pb-6">
+          {/* La foto se monta sobre el borde de la portada; los botones, a su derecha. */}
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <Avatar path={candidate.people?.avatar_path} name={candidate.people?.full_name ?? ""} size="xl" className="-mt-12 ring-4 ring-card md:-mt-16 md:size-32" />
+            {(viewerIsRecruiter || canMessage) && (
+              <div className="flex flex-wrap gap-2 pt-3">
+                {canMessage && <MessageButton userId={id} name={candidate.people?.full_name ?? ""} />}
+                {viewerIsRecruiter && <SaveCandidateButton candidateId={id} name={candidate.people?.full_name ?? ""} saved={saved} variant="full" />}
+              </div>
             )}
           </div>
-        </div>
-        {(viewerIsRecruiter || canMessage) && (
-          <div className="flex flex-wrap gap-2 md:self-start">
-            {canMessage && <MessageButton userId={id} name={candidate.people?.full_name ?? ""} />}
-            {viewerIsRecruiter && <SaveCandidateButton candidateId={id} name={candidate.people?.full_name ?? ""} saved={saved} variant="full" />}
+          <div className="flex min-w-0 flex-col gap-2">
+            <h1 className="text-3xl font-semibold tracking-tight">{candidate.people?.full_name}</h1>
+            {candidate.headline && <p className="text-lg text-muted-foreground">{candidate.headline}</p>}
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="rounded-full bg-primary px-3 py-1 font-medium text-primary-foreground">
+                {t("availability", { value: tp(`preferences.availabilityOptions.${candidate.availability}`) })}
+              </span>
+              {location && (
+                <span className="inline-flex items-center gap-1 text-muted-foreground">
+                  <MapPin aria-hidden="true" className="size-4" />
+                  {location}
+                </span>
+              )}
+            </div>
           </div>
-        )}
+        </div>
       </section>
 
       {/* Dos columnas que crecen por separado: ninguna tarjeta se estira para igualar a la de al lado. */}
