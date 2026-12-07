@@ -21,6 +21,11 @@ export function formatSalaryRange(job: Salary, locale: string) {
     : format.formatRange(job.salary_min, job.salary_max);
 }
 
+/** "US$ 1.200" en el formato del idioma, sin decimales. */
+export function formatMoney(value: number, currency: string, locale: string) {
+  return new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
+}
+
 /**
  * Dónde es la oferta: "Córdoba, Argentina", "Argentina, Uruguay +2", "Global". Null si no lo dice.
  * `globalLabel` es el texto de "Global" en el idioma de la página.

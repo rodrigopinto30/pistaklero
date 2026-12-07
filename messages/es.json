@@ -592,6 +592,14 @@
       "skills": "Requisitos",
       "company": "La empresa",
       "salaryNotInformed": "Salario a convenir",
+      "salaryEstimate": {
+        "title": "Referencia Pistaklero",
+        "range": "Ofertas parecidas pagan entre {low} y {high}",
+        "around": "Ofertas parecidas pagan alrededor de {median}",
+        "details": "{currency} · {period} · {basis} · la del medio, {median}",
+        "basedOn": "Lo calculamos con {count} ofertas {seniority} parecidas de los últimos 12 meses.",
+        "disclaimer": "Es una referencia nuestra, no lo que ofrece esta empresa. ¡Preguntalo en la entrevista!"
+      },
       "applyExternal": "Postularme",
       "external": "Oferta externa",
       "closed": "Esta oferta ya no recibe postulaciones.",

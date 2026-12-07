@@ -592,6 +592,14 @@
       "skills": "Requirements",
       "company": "The company",
       "salaryNotInformed": "Salary to be agreed",
+      "salaryEstimate": {
+        "title": "Pistaklero estimate",
+        "range": "Similar jobs pay between {low} and {high}",
+        "around": "Similar jobs pay around {median}",
+        "details": "{currency} · {period} · {basis} · middle value, {median}",
+        "basedOn": "Based on {count} similar {seniority} jobs from the last 12 months.",
+        "disclaimer": "It's our own reference, not what this company offers. Feel free to ask in the interview!"
+      },
       "applyExternal": "Apply",
       "external": "External job",
       "closed": "This job no longer accepts applications.",

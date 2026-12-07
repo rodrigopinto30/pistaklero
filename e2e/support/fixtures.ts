@@ -189,6 +189,8 @@ type SeedJob = {
   salary_currency?: "USD" | "ARS";
   country?: string | null;
   language?: "es" | "en";
+  /** [mínimo, máximo]; por defecto 1.000–1.500. */
+  salary?: [number, number];
 };
 
 /**
@@ -217,8 +219,8 @@ export async function seedCompanyWithJobs(companyName: string, jobs: SeedJob[]) 
       employment_type: job.employment_type ?? "full_time",
       work_mode: job.work_mode ?? "remote",
       countries: job.work_mode && job.work_mode !== "remote" ? [job.country ?? "AR"] : [],
-      salary_min: 1000,
-      salary_max: 1500,
+      salary_min: job.salary?.[0] ?? 1000,
+      salary_max: job.salary?.[1] ?? 1500,
       salary_currency: job.salary_currency ?? "USD",
       salary_period: "month" as const,
       salary_basis: "gross" as const,

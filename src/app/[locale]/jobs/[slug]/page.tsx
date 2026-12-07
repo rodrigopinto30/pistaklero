@@ -9,7 +9,8 @@ import { ResponseBadge } from "@/components/jobs/response-badge";
 import { ApplyProcess } from "@/components/jobs/apply-process";
 import { Markdown } from "@/components/markdown";
 import { buttonVariants } from "@/components/ui/button";
-import { formatSalaryRange, isExpired, jobLocation } from "@/lib/jobs/format";
+import { Emoji } from "@/components/emoji";
+import { formatMoney, formatSalaryRange, isExpired, jobLocation } from "@/lib/jobs/format";
 import { jobPostingJsonLd, serializeJsonLd } from "@/lib/jobs/json-ld";
 import { getPublicEnv } from "@/lib/env";
 import { getPathname } from "@/i18n/navigation";
@@ -74,10 +75,13 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   const tImages = await getTranslations("Images");
   const format = await getFormatter();
   const supabase = await createClient();
-  const [{ data: requirements }, { data: posters }] = await Promise.all([
+  const [{ data: requirements }, { data: posters }, { data: estimates }] = await Promise.all([
     supabase.from("job_requirements").select("name, years").eq("job_id", job.id).order("position"),
     supabase.rpc("job_poster", { p_job_id: job.id }),
+    // Si no publica el salario: una referencia con ofertas parecidas (vacía si no hay suficientes).
+    job.salary_min == null ? supabase.rpc("job_salary_estimate", { p_job_id: job.id }) : Promise.resolve({ data: null }),
   ]);
+  const estimate = estimates?.[0] ?? null;
   const poster = posters?.[0] ?? null;
   const viewerId = (await getCurrentUser())?.id ?? null;
 
@@ -133,6 +137,35 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
               <span className="text-base font-normal text-muted-foreground">{t("detail.salaryNotInformed")}</span>
             )}
           </p>
+          {!salary && estimate && (
+            // Siempre rotulada como referencia de Pistaklero: no es lo que ofrece la empresa.
+            <section aria-labelledby="salary-estimate" className="flex flex-col gap-1 rounded-xl bg-violet/5 p-4 text-sm">
+              <h2 id="salary-estimate" className="font-semibold">
+                <Emoji symbol="💡" /> {t("detail.salaryEstimate.title")}
+              </h2>
+              <p className="text-base font-semibold">
+                {estimate.salary_low === estimate.salary_high
+                  ? t("detail.salaryEstimate.around", { median: formatMoney(estimate.salary_median, estimate.currency, locale) })
+                  : t("detail.salaryEstimate.range", {
+                      low: formatMoney(estimate.salary_low, estimate.currency, locale),
+                      high: formatMoney(estimate.salary_high, estimate.currency, locale),
+                    })}{" "}
+                <Emoji symbol="💰" />
+              </p>
+              <p className="text-muted-foreground">
+                {t("detail.salaryEstimate.details", {
+                  currency: estimate.currency,
+                  period: t(`periodShort.${estimate.period}`),
+                  basis: t(`basisShort.${estimate.basis}`),
+                  median: formatMoney(estimate.salary_median, estimate.currency, locale),
+                })}
+              </p>
+              <p className="text-muted-foreground">
+                {t("detail.salaryEstimate.basedOn", { count: estimate.sample, seniority: t(`seniorityOptions.${job.seniority}`) })}{" "}
+                {t("detail.salaryEstimate.disclaimer")} <Emoji symbol="😉" />
+              </p>
+            </section>
+          )}
           <ul className="flex flex-wrap gap-2 text-sm">
             <li className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1">
               <Laptop aria-hidden="true" className="size-4 text-violet" />

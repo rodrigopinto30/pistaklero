@@ -1345,6 +1345,11 @@ isOneToOne: false
               "avatar_path": string,"full_name": string,"job_title": string,"user_id": string
             }[]
                            },
+"job_salary_estimate":
+{ Args: { "p_job_id": string }; Returns: {
+              "basis": Database["public"]['Enums']["salary_basis"],"currency": Database["public"]['Enums']["currency"],"period": Database["public"]['Enums']["salary_period"],"salary_high": number,"salary_low": number,"salary_median": number,"sample": number
+            }[]
+                           },
 "languages_valid":
 { Args: { "p_languages": Json }; Returns: boolean
                            },
@@ -1452,6 +1457,9 @@ isOneToOne: false
                            },
 "report_post":
 { Args: { "p_post_id": string,"p_reason": Database["public"]['Enums']["post_report_reason"] }; Returns: undefined
+                           },
+"round_salary":
+{ Args: { "p_value": number }; Returns: number
                            },
 "save_my_name":
 { Args: { "p_first_name": string,"p_last_name": string,"p_middle_name": string }; Returns: undefined
