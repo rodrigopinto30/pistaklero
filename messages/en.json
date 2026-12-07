@@ -2078,6 +2078,8 @@
     "logoOf": "{name} logo",
     "coverOf": "{name} cover image",
     "previewOf": "Preview of {title}",
+    "expand": "View larger: {label}",
+    "close": "Close",
     "providerPhoto": "Your {provider} photo"
   },
   "DateField": {

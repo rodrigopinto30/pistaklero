@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { ExpandableImage } from "@/components/expandable-image";
 import { ImageTooltip } from "@/components/image-tooltip";
 import { avatarUrl } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ export function Avatar({
   className,
   tooltip = true,
   inCard = false,
+  expandable = false,
 }: {
   path: string | null | undefined;
   name: string;
@@ -39,6 +41,8 @@ export function Avatar({
   className?: string;
   tooltip?: boolean;
   inCard?: boolean;
+  /** Se amplía al hacer clic (en los perfiles; no en tarjetas ni botones). */
+  expandable?: boolean;
 }) {
   const t = useTranslations("Images");
   const src = avatarUrl(path);
@@ -46,6 +50,13 @@ export function Avatar({
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element -- WebP de 256 px ya optimizado, desde nuestro Storage.
     const image = <img src={src} alt="" width={256} height={256} className={cn(base, "bg-muted object-cover")} />;
+    if (expandable) {
+      return (
+        <ExpandableImage src={src} label={t("photoOf", { name })} shape="round">
+          {image}
+        </ExpandableImage>
+      );
+    }
     return tooltip ? (
       <ImageTooltip label={t("photoOf", { name })} inCard={inCard}>
         {image}

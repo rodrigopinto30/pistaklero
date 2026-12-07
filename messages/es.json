@@ -2078,6 +2078,8 @@
     "logoOf": "Logo de {name}",
     "coverOf": "Portada de {name}",
     "previewOf": "Vista previa de {title}",
+    "expand": "Ver en grande: {label}",
+    "close": "Cerrar",
     "providerPhoto": "Tu foto de {provider}"
   },
   "DateField": {
