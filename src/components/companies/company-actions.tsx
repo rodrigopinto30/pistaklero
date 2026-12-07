@@ -30,7 +30,7 @@ export function CompanyActions({ companyId, name, liked, saved, likes, guestRetu
   const base =
     variant === "overlay"
       ? "relative z-10 inline-flex size-10 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow-soft backdrop-blur transition-colors hover:bg-white disabled:opacity-80"
-      : "inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-secondary px-4 text-sm font-medium hover:bg-muted disabled:opacity-80";
+      : "inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-action px-4 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover disabled:opacity-80";
 
   const run = (kind: "like" | "save") =>
     startTransition(async () => {

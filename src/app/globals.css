@@ -21,6 +21,9 @@
   --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-action: var(--action);
+  --color-action-foreground: var(--action-foreground);
+  --color-action-hover: var(--action-hover);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
@@ -38,6 +41,11 @@
   --color-verified: var(--verified);
 
   /* Sombras suaves en lugar de bordes: separan sin recargar. */
+  /* Transiciones: un poco más largas que las de Tailwind (150 ms) y con una curva que frena suave al final. */
+  --default-transition-duration: 220ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+
   --shadow-soft: 0 1px 2px rgb(17 21 19 / 0.05), 0 4px 14px rgb(17 21 19 / 0.06);
   --shadow-soft-lg: 0 2px 6px rgb(17 21 19 / 0.06), 0 14px 32px rgb(17 21 19 / 0.10);
   --shadow-header: 0 1px 0 rgb(17 21 19 / 0.03), 0 8px 24px -16px rgb(17 21 19 / 0.25);
@@ -75,6 +83,11 @@
 
   --secondary: #eceee9;
   --secondary-foreground: #111513;
+  /* Botones de acción que no son el principal (Guardar, Seguir…): verde suave, para no confundirse con
+     algo apagado. Texto 7.0:1; al pasar el mouse, 6.5:1. */
+  --action: #dfebcb;
+  --action-foreground: #2f5506;
+  --action-hover: #d2e4b5;
   --muted: #eceee9;
   --muted-foreground: #535b56; /* 6.5:1 sobre background, 6.0:1 sobre muted */
   --accent: #eceee9;
@@ -114,6 +127,9 @@
 
   --secondary: #1c211e;
   --secondary-foreground: #eef1ef; /* 14.4:1 */
+  --action: #26301a;
+  --action-foreground: #d4f78a;
+  --action-hover: #2f3b1f;
   --muted: #1c211e;
   --muted-foreground: #9aa39e; /* 7.0:1 sobre card, 6.3:1 sobre muted */
   --accent: #1c211e;
@@ -186,6 +202,38 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Los diálogos (<dialog>) aparecen con un fundido y un leve acercamiento; el fondo oscuro, de a poco. */
+dialog[open] {
+  animation: dialog-in 220ms var(--ease-smooth);
+}
+dialog[open]::backdrop {
+  animation: backdrop-in 220ms var(--ease-smooth);
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 6px;
+  }
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* El fundido entre pestañas (<ViewTransition>): suave y corto. */
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-smooth);
 }
 
 /*

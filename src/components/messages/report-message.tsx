@@ -31,7 +31,7 @@ export function ReportMessage({ messageId }: { messageId: string }) {
             </label>
           ))}
         </fieldset>
-        <button type="submit" disabled={pending} className="self-start rounded-full bg-secondary px-4 py-2 text-sm font-medium hover:bg-muted">
+        <button type="submit" disabled={pending} className="self-start rounded-full bg-action px-4 py-2 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover">
           {t("reportSend")}
         </button>
       </form>

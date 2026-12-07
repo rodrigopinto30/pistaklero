@@ -101,7 +101,7 @@ export default async function NotificationsPage() {
                 <Link
                   href={item.href}
                   className={cn(
-                    "flex items-start gap-3 rounded-2xl p-4 shadow-soft transition-shadow hover:shadow-soft-lg",
+                    "flex items-start gap-3 rounded-2xl p-4 shadow-soft transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-soft-lg",
                     n.read_at ? "bg-card" : "bg-primary/8 ring-1 ring-primary/30"
                   )}
                 >

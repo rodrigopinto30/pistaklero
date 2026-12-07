@@ -228,7 +228,7 @@ async function MyJobRow({ row, highlighted, locale }: { row: Row; highlighted: b
       id={`oferta-${row.id}`}
       aria-labelledby={`my-job-${row.id}`}
       data-highlighted={highlighted || undefined}
-      className={cn("flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-soft transition-shadow hover:shadow-soft-lg", highlighted && "bg-primary/5 ring-2 ring-primary")}
+      className={cn("flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-soft transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-soft-lg", highlighted && "bg-primary/5 ring-2 ring-primary")}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1.5">

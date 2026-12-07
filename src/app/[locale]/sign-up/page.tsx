@@ -62,7 +62,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/
               <li key={option.role}>
                 <Link
                   href={{ pathname: "/sign-up", query: returnTo ? { role: option.role, next: returnTo } : { role: option.role } }}
-                  className="flex h-full flex-col gap-3 rounded-2xl bg-card p-5 shadow-soft transition-shadow hover:shadow-soft-lg"
+                  className="flex h-full flex-col gap-3 rounded-2xl bg-card p-5 shadow-soft transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-soft-lg"
                 >
                   <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
                     <option.icon className="size-5" />

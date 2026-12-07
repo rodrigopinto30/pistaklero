@@ -28,7 +28,7 @@ export async function CompanyCard({ company, locale, signedIn }: { company: Comp
   const guestReturnTo = signedIn ? undefined : getPathname({ locale: locale as AppLocale, href: "/companies" });
 
   return (
-    <article aria-labelledby={`company-${company.id}`} className={cn("group relative overflow-hidden rounded-3xl bg-muted shadow-soft transition-shadow hover:shadow-soft-lg", SHAPES[brandHue(company.name) % SHAPES.length])}>
+    <article aria-labelledby={`company-${company.id}`} className={cn("group relative overflow-hidden rounded-3xl bg-muted shadow-soft transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-soft-lg", SHAPES[brandHue(company.name) % SHAPES.length])}>
       <CompanyCover name={company.name} coverPath={company.cover_path} logoPath={company.logo_path} className="absolute inset-0 size-full transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
       {/* Degradé para que el texto blanco se lea sobre cualquier portada. */}
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />

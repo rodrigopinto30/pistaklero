@@ -70,7 +70,7 @@ export function CvImport({ mode, locale, onRead }: { mode: "setup" | "profile"; 
             onChange={choose}
             aria-invalid={problem ? true : undefined}
             aria-describedby={problem ? `${id}-problem ${id}-privacy` : `${id}-privacy`}
-            className="text-sm file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border-0 file:bg-secondary file:px-4 file:text-sm file:font-medium file:text-secondary-foreground hover:file:bg-secondary/80"
+            className="text-sm file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border-0 file:bg-action file:px-4 file:text-sm file:font-medium file:text-action-foreground hover:file:bg-action-hover"
           />
           {problem && (
             <p id={`${id}-problem`} className="text-sm text-destructive">

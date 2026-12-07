@@ -201,7 +201,7 @@ export function SearchBar({ countries }: { countries: Option[] }) {
             id={panelId}
             inert={!open}
             className={cn(
-              "grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none",
+              "grid transition-[grid-template-rows,opacity] duration-300 ease-smooth motion-reduce:transition-none",
               open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
             )}
           >
@@ -263,7 +263,7 @@ export function SearchBar({ countries }: { countries: Option[] }) {
                     <span />
                   )}
                   {/* Con JavaScript los filtros se aplican al tocarlos; sin JavaScript, con este botón. */}
-                  <button type="submit" className="inline-flex h-10 items-center rounded-full bg-secondary px-5 text-sm font-medium hover:bg-muted">
+                  <button type="submit" className="inline-flex h-10 items-center rounded-full bg-action px-5 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover">
                     {t("apply")}
                   </button>
                 </div>

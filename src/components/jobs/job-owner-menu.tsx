@@ -104,7 +104,7 @@ export function JobOwnerMenu({
           role="menu"
           aria-label={t("label", { title })}
           onKeyDown={onMenuKey}
-          className="absolute top-full right-0 z-50 mt-1 w-56 rounded-xl border border-border bg-card p-1 text-foreground shadow-soft-lg"
+          className="absolute top-full right-0 z-50 mt-1 w-56 origin-top-right rounded-xl border border-border bg-card p-1 text-foreground shadow-soft-lg transition-[opacity,scale] starting:scale-95 starting:opacity-0"
         >
           <Link role="menuitem" tabIndex={-1} href={{ pathname: "/dashboard/jobs/[id]/edit", params: { id: jobId } }} className={item}>
             <Pencil aria-hidden="true" className="size-4 text-muted-foreground" />

@@ -82,7 +82,7 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
   const location = jobLocation(job, locale, t("detail.global"));
 
   return (
-    <article id={index ? `resultado-${index}` : undefined} aria-labelledby={`job-${job.id}`} className="relative flex h-full flex-col gap-3 rounded-2xl bg-card shadow-soft p-5 transition-shadow hover:shadow-soft-lg">
+    <article id={index ? `resultado-${index}` : undefined} aria-labelledby={`job-${job.id}`} className="relative flex h-full flex-col gap-3 rounded-2xl bg-card shadow-soft p-5 transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-soft-lg">
       <div className="flex items-center gap-3">
         {logo ? (
           <ImageTooltip label={tImages("logoOf", { name: job.company_name })} inCard>

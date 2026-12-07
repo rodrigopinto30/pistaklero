@@ -36,8 +36,9 @@ export function SaveJobButton({ jobId, title, saved, variant = "icon", className
       aria-label={variant === "icon" ? label : undefined}
       className={cn(
         "relative z-10 inline-flex shrink-0 items-center justify-center gap-2 rounded-full transition-colors disabled:opacity-70",
-        variant === "icon" ? "size-10 hover:bg-muted" : "h-10 bg-secondary px-4 text-sm font-medium hover:bg-muted",
-        optimistic ? "text-primary" : "text-muted-foreground hover:text-foreground",
+        variant === "icon"
+          ? cn("size-10 hover:bg-muted", optimistic ? "text-primary" : "text-muted-foreground hover:text-foreground")
+          : "h-10 bg-action px-4 text-sm font-medium text-action-foreground hover:bg-action-hover",
         className
       )}
     >
