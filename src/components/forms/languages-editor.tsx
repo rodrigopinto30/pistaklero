@@ -94,7 +94,7 @@ export function LanguagesEditor({
                 type="button"
                 onClick={() => remove(index)}
                 aria-label={t("remove", { n: index + 1 })}
-                className="col-start-2 row-start-1 inline-flex size-10 items-center justify-center rounded-lg text-destructive hover:bg-destructive/10 sm:col-start-auto"
+                className="col-start-2 row-start-1 inline-flex size-10 items-center justify-center rounded-lg text-destructive hover:bg-destructive/10 sm:col-start-auto sm:row-start-auto"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
