@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, SlidersHorizontal } from "lucide-react";
 import { JobOwnerMenu } from "@/components/jobs/job-owner-menu";
 import type { Metadata } from "next";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -8,6 +8,7 @@ import { Emoji } from "@/components/emoji";
 import { FilterChips, queryWithout } from "@/components/filter-chips";
 import { JobStatusBadge } from "@/components/jobs/job-status-badge";
 import { buttonVariants } from "@/components/ui/button";
+import { filtersButtonClass } from "@/components/ui/filters-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -158,7 +159,8 @@ export default async function MyJobsPage({ searchParams }: PageProps<"/[locale]/
             ))}
           </NativeSelect>
         </div>
-        <button type="submit" className={buttonVariants({ variant: "secondary" })}>
+        <button type="submit" className={filtersButtonClass({ active: Boolean(status || creator || mode || sort !== "recent") })}>
+          <SlidersHorizontal aria-hidden="true" className="size-4" />
           {t("apply")}
         </button>
       </form>

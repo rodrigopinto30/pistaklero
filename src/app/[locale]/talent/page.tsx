@@ -1,3 +1,4 @@
+import { SlidersHorizontal } from "lucide-react";
 import type { Metadata } from "next";
 import { CountryPicker } from "@/components/forms/country-picker";
 import { connection } from "next/server";
@@ -5,6 +6,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Emoji } from "@/components/emoji";
 import { TalentCard } from "@/components/talent/talent-card";
 import { buttonVariants } from "@/components/ui/button";
+import { filtersButtonClass } from "@/components/ui/filters-button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
@@ -98,7 +100,8 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
             ))}
           </NativeSelect>
         </div>
-        <button type="submit" className={buttonVariants({ variant: "secondary" })}>
+        <button type="submit" className={filtersButtonClass({ active: Boolean(skill || country || availability) })}>
+          <SlidersHorizontal aria-hidden="true" className="size-4" />
           {t("apply")}
         </button>
       </form>

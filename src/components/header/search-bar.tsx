@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { openCommandPalette } from "@/components/command-palette";
+import { filtersButtonClass } from "@/components/ui/filters-button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { EMPLOYMENT_TYPES, SENIORITIES, WORK_MODES } from "@/lib/validation/job";
 import { parseSearchParams } from "@/lib/validation/search";
@@ -169,10 +170,7 @@ export function SearchBar({ countries }: { countries: Option[] }) {
               onClick={() => setOpenSection(open ? null : section)}
               aria-expanded={open}
               aria-controls={panelId}
-              className={cn(
-                "inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors hover:bg-muted sm:px-4",
-                (open || active > 0) && "bg-secondary"
-              )}
+              className={filtersButtonClass({ active: open || active > 0 })}
             >
               <SlidersHorizontal aria-hidden="true" className="size-4" />
               <span className="hidden sm:inline">{t("filters")}</span>
