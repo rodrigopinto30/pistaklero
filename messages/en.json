@@ -671,6 +671,7 @@
     "ownerMenu": {
       "label": "Options for “{title}”",
       "edit": "Edit",
+      "applicantsItem": "View applicants",
       "hideItem": "Hide",
       "showItem": "Show again",
       "deleteItem": "Delete",
