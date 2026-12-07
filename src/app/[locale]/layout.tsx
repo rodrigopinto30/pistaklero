@@ -12,6 +12,7 @@ import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { SiteFooter } from "@/components/site-footer";
 import { Toaster } from "@/components/toaster";
 import { SiteHeader } from "@/components/site-header";
+import { SectionSkeleton } from "@/components/section-skeleton";
 import { routing } from "@/i18n/routing";
 import { getPublicEnv } from "@/lib/env";
 import { getTheme } from "@/lib/theme/server";
@@ -84,7 +85,7 @@ export default async function LocaleLayout({
           {/* Al menos el alto de la pantalla: mientras llega el contenido de una página, el pie queda
               abajo, fuera de la vista, y no salta. */}
           <main id="main-content" tabIndex={-1} className="flex min-h-dvh flex-1 flex-col outline-none">
-            {children}
+            <SectionSkeleton>{children}</SectionSkeleton>
           </main>
           <SiteFooter />
           <BackToTop />
