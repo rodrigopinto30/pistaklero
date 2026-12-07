@@ -4,6 +4,7 @@
     "description": "Jobs with visible salaries and companies that reply."
   },
   "Layout": {
+    "loading": "Loading…",
     "skipToContent": "Skip to content",
     "homeLink": "Pistaklero, go to home",
     "myProfile": "My profile",

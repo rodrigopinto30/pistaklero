@@ -236,6 +236,44 @@ dialog[open]::backdrop {
   }
 }
 
+/* Skeletons: un gris "platinado" con un brillo que lo cruza y una luz que sube y baja. */
+.skeleton {
+  background-color: color-mix(in srgb, var(--muted), var(--foreground) 6%);
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklch, var(--card) 75%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation:
+    skeleton-shine 1.6s var(--ease-smooth) infinite,
+    skeleton-pulse 1.6s ease-in-out infinite;
+}
+@keyframes skeleton-shine {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.65;
+  }
+}
+/* Aparece de a poco y recién a los 150 ms: si la página llega antes, ni se ve. */
+.skeleton-appear {
+  animation: skeleton-appear 240ms var(--ease-smooth) 150ms both;
+}
+@keyframes skeleton-appear {
+  from {
+    opacity: 0;
+  }
+}
+
 /* El fundido entre pestañas (<ViewTransition>): suave y corto. */
 ::view-transition-old(*),
 ::view-transition-new(*) {
