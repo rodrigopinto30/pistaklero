@@ -90,10 +90,13 @@ test("recuperar la contraseña con un código, sin links", async ({ page }) => {
   await expect(page.getByRole("textbox", { name: "Contraseña nueva" })).toHaveValue("");
   // El código escrito se conserva: solo hay que corregir la contraseña.
   await expect(page.getByLabel("Código de 6 dígitos")).toHaveValue("000000");
+  // Los casilleros (lo que se ve) muestran lo mismo que el campo.
+  await expect(page.locator("[data-code-slots]")).toHaveText("000000");
   await fillNewPassword(page, "Mi-Nueva-Frase-2026");
   await page.getByRole("button", { name: "Guardar la contraseña" }).click();
   await expect(page.getByText("El código no es correcto o ya venció")).toBeVisible();
   await expect(page.getByLabel("Código de 6 dígitos")).toHaveValue("");
+  await expect(page.locator("[data-code-slots]")).toHaveText("");
   await expectNoA11yViolations(page);
 
   await page.getByLabel("Código de 6 dígitos").fill(code);

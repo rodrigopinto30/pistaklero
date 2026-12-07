@@ -1,13 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ReactNode, useActionState, useEffect, useId, useRef } from "react";
+import { type ReactNode, useActionState, useEffect, useId, useRef, useState } from "react";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { notify } from "@/components/toaster";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 import {
   type ChangePasswordState,
   type CodeState,
@@ -153,20 +154,82 @@ export function SignUpForm({ locale, role, next }: { locale: string; role: SignU
 
 // ─── Código de 6 dígitos ─────────────────────────────────────────────────────
 
+const CODE_LENGTH = 6;
+
+/**
+ * El código de 6 dígitos, como en las apps de los bancos: un casillero por dígito con un guion debajo,
+ * y el que toca escribir resaltado. Por dentro es un solo campo (invisible, encima de los casilleros):
+ * así se puede pegar el código entero, el celular lo completa solo desde el mail o el SMS
+ * (autocomplete="one-time-code") y los lectores de pantalla leen un campo normal con su rótulo.
+ */
 function CodeInput({ defaultValue, ...props }: ControlProps & { defaultValue?: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [value, setValue] = useState(defaultValue ?? "");
+  const [focused, setFocused] = useState(false);
+
+  // Después de enviar, React vuelve el formulario a lo que trajo la respuesta (el código escrito si el
+  // problema era otro, vacío si el código no servía): los casilleros muestran eso.
+  useEffect(() => {
+    const form = input.current?.form;
+    if (!form) return;
+    const onReset = () => setTimeout(() => setValue(input.current?.value ?? ""), 0);
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, []);
+
+  const onInput = (event: React.FormEvent<HTMLInputElement>) => {
+    const element = event.currentTarget;
+    // Solo dígitos: al pegar "123 456" o "Código: 123456" queda 123456.
+    const digits = element.value.replace(/\D/g, "").slice(0, CODE_LENGTH);
+    if (digits !== element.value) element.value = digits;
+    setValue(digits);
+  };
+
+  const active = Math.min(value.length, CODE_LENGTH - 1);
+  const invalid = Boolean(props["aria-invalid"]);
   return (
-    <Input
-      {...props}
-      defaultValue={defaultValue}
-      name="code"
-      inputMode="numeric"
-      autoComplete="one-time-code"
-      pattern="[0-9]{6}"
-      maxLength={6}
-      required
-      // El código se ve grande y espaciado, fácil de comparar con el del email.
-      className="h-12 text-center font-mono text-2xl tracking-[0.5em] md:text-2xl"
-    />
+    <div className="relative">
+      <input
+        {...props}
+        ref={input}
+        defaultValue={defaultValue}
+        name="code"
+        type="text"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="[0-9]{6}"
+        maxLength={CODE_LENGTH}
+        required
+        onInput={onInput}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        // Encima de los casilleros y transparente: el clic, el pegado y el foco van al campo real.
+        // text-base: en iPhone, con menos de 16 px el navegador hace zoom al enfocar.
+        className="absolute inset-0 z-10 h-full w-full cursor-text text-base opacity-0"
+      />
+      <div aria-hidden="true" data-code-slots="" className="grid grid-cols-6 gap-2 sm:gap-3">
+        {Array.from({ length: CODE_LENGTH }, (_, i) => {
+          const digit = value[i];
+          const current = focused && i === active;
+          return (
+            <div key={i} className={cn("flex h-16 flex-col items-center justify-end gap-2 rounded-xl pb-2 transition-colors", current && "bg-primary/5")}>
+              <span className="relative flex h-9 items-center font-mono text-3xl font-semibold tabular-nums">
+                {digit}
+                {current && !digit && <span className="h-8 w-0.5 animate-caret rounded-full bg-primary" />}
+              </span>
+              <span
+                className={cn(
+                  "h-0.5 w-full max-w-10 rounded-full bg-input transition-[background-color,height]",
+                  digit && "bg-foreground",
+                  current && "h-[3px] bg-primary",
+                  invalid && !current && "bg-destructive"
+                )}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
