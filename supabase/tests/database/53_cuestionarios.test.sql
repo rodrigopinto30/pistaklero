@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(22);
+select plan(24);
 
 select tests.create_user('ana@encuesta.pgtap.test') as ana \gset
 select tests.authenticate_as(:'ana');
@@ -37,16 +37,23 @@ reset role;
 
 select tests.authenticate_as(:'beto');
 select public.complete_candidate_setup();
+reset role;
+-- Como las cuentas de antes: alta terminada y sin aviso (a ellas les llega la notificación).
+delete from public.survey_prompts where user_id = :'beto';
+select tests.authenticate_as(:'beto');
+select is(public.my_survey_status(), 'off', 'con el alta de antes, no se abre solo');
 select public.dismiss_my_survey();
 select is(public.my_survey_status(), 'off', 'cerrarlo lo apaga');
 reset role;
 
 -- Guardar
+select public.notify(:'ana', 'survey_pending', '{"audience": "candidate"}', 'survey_pending');
 select tests.authenticate_as(:'ana');
 select lives_ok($$select public.save_my_candidate_survey(0, 1, 1, 3, array['salary', 'tech_stack', 'salary'], array['salary_range'],
   array['no_salary'], 'mentor', 'up_to_2h', 'w1_2')$$, 'guarda sus respuestas');
 select is((select priorities from public.candidate_surveys where user_id = :'ana'), array['salary', 'tech_stack'], 'sin repetidos');
 select is(public.my_survey_status(), 'done', 'respondido, no aparece más');
+select ok((select read_at is not null from public.notifications where user_id = :'ana' and kind = 'survey_pending'), 'y la notificación queda leída');
 select lives_ok($$select public.save_my_candidate_survey(0, 2, 1, 2, array['team'], array['schedule'], array['long_process'],
   'onboarding', 'half_day', 'lt_1w')$$, 'las puede cambiar');
 select is((select junior_max from public.candidate_surveys where user_id = :'ana'), 2::smallint, 'queda la última respuesta');

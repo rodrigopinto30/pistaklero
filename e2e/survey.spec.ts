@@ -119,6 +119,8 @@ test("a quien ya tenía cuenta le llega una notificación que lo abre", async ({
   // Lo mismo que hace la migración con quienes ya estaban.
   await admin.from("notifications").insert({ user_id: userId, kind: "survey_pending", data: { audience: "candidate" }, group_key: "survey_pending" });
   await signIn(page, email, "/es/notificaciones");
+  // Al verla queda leída (esperamos a que termine antes de seguir).
+  await expect.poll(async () => (await admin.from("notifications").select("read_at").eq("user_id", userId).eq("kind", "survey_pending").single()).data?.read_at).not.toBeNull();
 
   await page.getByRole("link", { name: /Contanos qué esperás de una empresa/ }).click();
   await page.waitForURL(/\/es\/perfil/);
@@ -130,8 +132,7 @@ test("a quien ya tenía cuenta le llega una notificación que lo abre", async ({
   await answerAll(page);
   await dialog.getByRole("button", { name: "Enviar" }).click();
   await expectToast(page, "¡Gracias! Tus respuestas ya suman.");
-  // Respondido, la notificación queda leída.
-  await expect.poll(async () => (await admin.from("notifications").select("read_at").eq("user_id", userId).eq("kind", "survey_pending").single()).data?.read_at).not.toBeNull();
+  await expect.poll(async () => (await admin.from("candidate_surveys").select("user_id").eq("user_id", userId)).data?.length).toBe(1);
 });
 
 test("al armar una oferta, la empresa ve qué esperan quienes buscan trabajo (solo totales)", async ({ page }) => {

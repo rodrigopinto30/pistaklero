@@ -174,7 +174,12 @@ begin
 
   select * into v_prompt from public.survey_prompts where user_id = v_uid;
   if not found then
-    return 'wait';
+    -- Sin el alta terminada, todavía no; con el alta ya hecha (cuentas de antes), le llega la notificación.
+    if (v_role = 'candidate' and exists (select 1 from public.candidates where user_id = v_uid and setup_completed_at is null))
+       or (v_role <> 'candidate' and exists (select 1 from public.companies where id = public.my_company_id() and setup_completed_at is null)) then
+      return 'wait';
+    end if;
+    return 'off';
   end if;
   if v_prompt.dismissed_at is not null or v_prompt.snoozes >= 3 or v_prompt.show_after > now() then
     return 'off';
