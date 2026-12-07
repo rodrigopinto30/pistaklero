@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 /*
  * Tarea diaria (Vercel Cron la llama con GET y "Authorization: Bearer $CRON_SECRET"):
- * 1. Anti-ghosting: recordatorios de 7 días, avisos de 14, cierres de 30 y badges de respuesta.
+ * 1. Anti-ghosting: recordatorios de 7 días, avisos de 14 y badges de respuesta (nada se cierra solo).
  * 2. Avisa a cada candidata cuántos empleos nuevos coinciden con sus habilidades (la campana).
  * 3. Recordatorios de las postulaciones en otros sitios (14 días sin novedades; a los 30, "¿Sin respuesta?").
  * 4. Envía todo lo encolado (también reintenta lo que haya fallado antes).

@@ -32,19 +32,19 @@ insert into public.applications (job_id, candidate_id, created_at, status_change
 
 -- La tarea recorre toda la base: se verifica solo lo de esta empresa (la base local puede tener datos de los e2e).
 select lives_ok('select public.daily_maintenance()', 'la tarea diaria corre');
-select is((select status from public.applications where candidate_id = :'c31'), 'no_response'::public.application_status, 'queda como "Sin respuesta"');
-select is((select actor_type from public.application_events where to_status = 'no_response' and application_id = (select id from public.applications where candidate_id = :'c31')),
-  'system'::public.actor_type, 'el cierre lo registra el sistema');
+-- Nada se cierra solo: a los 31 días sigue abierta (y con el aviso de los 14).
+select is((select status from public.applications where candidate_id = :'c31'), 'received'::public.application_status, 'a los 31 días sigue abierta');
+select is((select count(*)::int from public.email_outbox where template = 'application_status' and to_user_id = :'c31'), 0, 'no se le avisa ningún cierre');
 select isnt((select candidate_warned_at from public.applications where candidate_id = :'c15'), null, 'avisa a la candidata de 15 días');
 select is((select candidate_warned_at from public.applications where candidate_id = :'c8'), null, 'la de 8 días todavía no recibe aviso');
 select is((select count(*)::int from public.email_outbox where template = 'recruiter_reminder' and to_user_id = :'owner'), 1,
   'la empresa recibe un solo recordatorio agrupado');
-select is((select (payload ->> 'pending')::int from public.email_outbox where template = 'recruiter_reminder' and to_user_id = :'owner'), 2,
-  'con las 2 postulaciones que esperan hace más de 7 días');
+select is((select (payload ->> 'pending')::int from public.email_outbox where template = 'recruiter_reminder' and to_user_id = :'owner'), 3,
+  'con las 3 postulaciones que esperan hace más de 7 días');
 
 -- Idempotente
 select public.daily_maintenance();
-select is((select count(*)::int from public.email_outbox where template in ('application_slow', 'recruiter_reminder') and payload ->> 'companyName' = 'Fantasma'), 2,
+select is((select count(*)::int from public.email_outbox where template in ('application_slow', 'recruiter_reminder') and payload ->> 'companyName' = 'Fantasma'), 3,
   'correrla de nuevo no duplica avisos');
 
 -- Badge: con menos de 5 postulaciones es "nueva"
@@ -57,7 +57,7 @@ select :'job', c.user_id, 'viewed', now() - interval '20 days', now() - interval
 from public.candidates c join auth.users u on u.id = c.user_id where u.email like 'f_@ghost.pgtap.test';
 select public.daily_maintenance();
 select is((select badge from public.company_response_stats where company_id = :'company'), 'medium'::public.response_badge,
-  '5 rápidas + 1 cerrada sin respuesta + 1 con aviso: "tarda ~1 semana"');
+  '5 rápidas + 2 sin respuesta pasados los 14 días: "tarda ~1 semana"');
 
 -- El badge es público y llega a la búsqueda
 select tests.authenticate_as_anon();
