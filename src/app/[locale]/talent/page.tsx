@@ -4,6 +4,7 @@ import { CountryPicker } from "@/components/forms/country-picker";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Emoji } from "@/components/emoji";
+import { Masonry } from "@/components/masonry";
 import { TalentCard } from "@/components/talent/talent-card";
 import { buttonVariants } from "@/components/ui/button";
 import { filtersButtonClass } from "@/components/ui/filters-button";
@@ -125,13 +126,13 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
       </p>
 
       {people.length > 0 ? (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Masonry label={t("title")} className="xl:columns-3">
           {people.map((person) => (
             <li key={person.user_id}>
               <TalentCard person={person} locale={locale} saved={person.saved} />
             </li>
           ))}
-        </ul>
+        </Masonry>
       ) : (
         <div className="flex flex-col items-start gap-3 rounded-2xl bg-card p-6 shadow-soft">
           <p>

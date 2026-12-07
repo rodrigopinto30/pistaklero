@@ -68,13 +68,13 @@ export default async function SavedPage() {
           {savedPeople.length === 0 ? (
             <p className="rounded-2xl bg-card p-6 text-muted-foreground shadow-soft">{tPeople("empty")}</p>
           ) : (
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Masonry className="xl:columns-3">
               {savedPeople.map((person) => (
                 <li key={person.user_id}>
                   <TalentCard person={person} locale={locale} saved headingLevel={3} note={person.saved_by_name ? tPeople("savedBy", { name: person.saved_by_name }) : undefined} />
                 </li>
               ))}
-            </ul>
+            </Masonry>
           )}
         </section>
       )}

@@ -1846,6 +1846,8 @@
     "apply": "Filter",
     "count": "{count, plural, one {# profile} other {# profiles}}",
     "countFor": "{count, plural, one {# profile} other {# profiles}} for “{query}”",
+    "currentRole": "{title} at {company}",
+    "currentRoleLabel": "Current role",
     "skills": "Skills",
     "empty": "We couldn't find profiles with those filters.",
     "clear": "See all",

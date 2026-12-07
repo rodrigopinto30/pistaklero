@@ -1466,7 +1466,7 @@ isOneToOne: false
                            },
 "saved_candidate_cards":
 { Args: Record<PropertyKey, never>; Returns: {
-              "availability": Database["public"]['Enums']["availability"],"avatar_path": string,"city": string,"country": string,"full_name": string,"headline": string,"saved_at": string,"saved_by_name": string,"skills": Json,"slug": string,"user_id": string
+              "availability": Database["public"]['Enums']["availability"],"avatar_path": string,"city": string,"country": string,"cover_path": string,"current_company": string,"current_title": string,"full_name": string,"headline": string,"saved_at": string,"saved_by_name": string,"skills": Json,"slug": string,"user_id": string
             }[]
                            },
 "saved_job_cards":
@@ -1514,7 +1514,7 @@ isOneToOne: false
                            },
 "talent_cards":
 { Args: { "p_availability"?: Database["public"]['Enums']["availability"],"p_country"?: string,"p_limit"?: number,"p_offset"?: number,"p_query"?: string,"p_skill"?: string }; Returns: {
-              "availability": Database["public"]['Enums']["availability"],"avatar_path": string,"city": string,"country": string,"full_name": string,"headline": string,"saved": boolean,"skills": Json,"slug": string,"total_count": number,"user_id": string
+              "availability": Database["public"]['Enums']["availability"],"avatar_path": string,"city": string,"country": string,"cover_path": string,"current_company": string,"current_title": string,"full_name": string,"headline": string,"saved": boolean,"skills": Json,"slug": string,"total_count": number,"user_id": string
             }[]
                            },
 "toggle_company_like":
