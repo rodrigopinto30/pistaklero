@@ -2,10 +2,10 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Carpetas de Storage con archivos de la persona (por su id): se borran con la cuenta. */
-const USER_BUCKETS = ["avatars", "project-previews"] as const;
+const USER_BUCKETS = ["avatars", "candidate-covers", "project-previews"] as const;
 
 /**
- * Borra una cuenta y, en cascada, todos sus datos; también sus archivos (foto de perfil y vistas
+ * Borra una cuenta y, en cascada, todos sus datos; también sus archivos (foto de perfil, portada y vistas
  * previas de proyectos). Lo usan quien borra su propia cuenta y el admin. Recién cuando se borró
  * queda en el registro de auditoría, que sobrevive a la cuenta (no tiene FK).
  */

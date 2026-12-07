@@ -8,6 +8,7 @@ import { countryOptions, formatMonth, languageOptions } from "@/lib/geo";
 import { createClient } from "@/lib/supabase/server";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
 import { AvatarForm } from "@/components/account/avatar-form";
+import { MyCoverForm } from "@/components/account/cover-form";
 import { PersonalForm } from "@/components/account/personal-form";
 import { BasicsForm } from "./_components/basics-form";
 import { CandidateSetupForm } from "./_components/candidate-setup-form";
@@ -18,7 +19,7 @@ import { SalaryForm } from "./_components/salary-form";
 import { SectionCard as Section } from "@/components/section-card";
 import { SkillsSection } from "./_components/skills-section";
 import { Emoji } from "@/components/emoji";
-import { avatarUrl } from "@/lib/storage";
+import { avatarUrl, candidateCoverUrl } from "@/lib/storage";
 import { BackLink } from "@/components/back-link";
 import { CvImport } from "./_components/cv-import";
 import { isCvImportEnabled } from "@/lib/ai/extract-cv";
@@ -169,6 +170,7 @@ export default async function ProfilePage() {
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <Section id="person" className="lg:col-span-3" title={t("person.title")} description={t("person.hint")}>
           <AvatarForm photoUrl={avatarUrl(person.data?.avatar_path)} name={person.data?.full_name ?? ""} />
+          <MyCoverForm coverUrl={candidateCoverUrl(c.cover_path)} />
           <PersonalForm
             saved={{
               firstName: person.data?.first_name ?? "",

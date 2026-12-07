@@ -1338,6 +1338,11 @@
     "firstName": "Nombre",
     "middleName": "Segundo nombre",
     "lastName": "Apellido",
+    "cover": {
+      "file": "Portada",
+      "hint": "JPG, PNG o WebP de hasta 4 MB. Se ve arriba de tu perfil y en tu tarjeta de Talento. Sin portada, usamos un degradé con tu color.",
+      "upload": "Guardar portada"
+    },
     "avatar": {
       "file": "Foto de perfil",
       "hint": "JPG, PNG o WebP de hasta 4 MB. La recortamos en un círculo.",
@@ -1677,6 +1682,10 @@
     "removeCover": {
       "title": "¿Quitar la portada?",
       "description": "Las tarjetas muestran el degradé de la empresa."
+    },
+    "removeMyCover": {
+      "title": "¿Quitar tu portada?",
+      "description": "Tu perfil y tu tarjeta muestran un degradé con tu color."
     },
     "removePhoto": {
       "title": "¿Quitar tu foto?",
