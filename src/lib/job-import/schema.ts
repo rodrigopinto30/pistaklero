@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "@/lib/validation/profile";
 import { EMPLOYMENT_TYPES, SENIORITIES, WORK_MODES } from "@/lib/validation/job";
+import { AREAS } from "@/lib/areas";
 
 /** Los campos que Claude puede deducir por pistas (un hashtag, el tono) y conviene revisar. */
-export const INFERABLE_FIELDS = ["seniority", "employmentType", "workMode", "countries", "language"] as const;
+export const INFERABLE_FIELDS = ["area", "seniority", "employmentType", "workMode", "countries", "language"] as const;
 export type InferableField = (typeof INFERABLE_FIELDS)[number];
 
 /**
@@ -17,6 +18,7 @@ export const extractedPostingSchema = z.object({
       title: z.string(),
       description: z.string(),
       language: z.enum(["es", "en"]),
+      area: z.enum(AREAS).nullable(),
       seniority: z.enum(SENIORITIES).nullable(),
       employmentType: z.enum(EMPLOYMENT_TYPES).nullable(),
       workMode: z.enum(WORK_MODES).nullable(),

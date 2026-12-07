@@ -6,6 +6,7 @@ const base: ExtractedPosition = {
   title: "Senior Software Engineer – Full Stack",
   description: "Looking for an experienced engineer.\n\n#Hiring #RemoteJobs",
   language: "en",
+  area: "technology",
   seniority: "senior",
   employmentType: null,
   workMode: "remote",

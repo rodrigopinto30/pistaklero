@@ -91,7 +91,8 @@
       "company_unclaimed": "Esa página está sin reclamar. Para que sea tuya, ingresá con un email de ese dominio (por ejemplo, nombre@empresa.com).",
       "firstName": "Escribí tu nombre (hasta 50 caracteres).",
       "middleName": "El segundo nombre puede tener hasta 50 caracteres.",
-      "lastName": "Escribí tu apellido (hasta 50 caracteres)."
+      "lastName": "Escribí tu apellido (hasta 50 caracteres).",
+      "areas": "Elegí entre 1 y 3 áreas."
     },
     "firstName": "Nombre",
     "middleName": "Segundo nombre",
@@ -99,7 +100,9 @@
     "chosen": "Te registrás para: {role}.",
     "change": "Cambiar",
     "detailsTitle": "Tus datos",
-    "detailsSubtitle": "Último paso: contanos quién sos."
+    "detailsSubtitle": "Último paso: contanos quién sos.",
+    "areas": "¿En qué área trabajás o querés trabajar?",
+    "areasHint": "Elegí hasta {max}."
   },
   "Form": {
     "required": "(obligatorio)",
@@ -311,6 +314,12 @@
     "survey": {
       "title": "Qué esperás de una empresa",
       "hint": "Tus respuestas son anónimas: las empresas ven solo totales."
+    },
+    "areas": {
+      "title": "Área de trabajo",
+      "hint": "Elegí hasta {max} áreas en las que trabajás o querés trabajar.",
+      "error": "Elegí entre 1 y {max} áreas.",
+      "missing": "Todavía no elegiste tu área de trabajo. Completala para que tu perfil quede al día."
     }
   },
   "PublicProfile": {
@@ -366,7 +375,8 @@
         "series_a_plus": "Serie A o posterior",
         "bootstrapped": "Bootstrapped",
         "established": "Consolidada"
-      }
+      },
+      "industryMissing": "Elegí la industria de la empresa: ahora es obligatoria."
     },
     "website": {
       "title": "Sitio web y verificación",
@@ -736,7 +746,10 @@
         "confirm": "Al volver te preguntamos si te postulaste.",
         "track": "Llevás el seguimiento en Mis postulaciones (entrevista, oferta…) y te recordamos actualizarlo."
       }
-    }
+    },
+    "area": "Área",
+    "areaHint": "Qué va a hacer la persona (no a qué se dedica la empresa).",
+    "areaPlaceholder": "Elegí un área"
   },
   "Search": {
     "submit": "Buscar",
@@ -1799,7 +1812,9 @@
       "external_followup": "¿Hubo novedades con «{job}»? Contanos cómo va en Mis postulaciones.",
       "external_stale": "Pasó un mes sin novedades de «{job}». ¿La marcamos como «Sin respuesta»?",
       "survey_pending": "Contanos qué esperás de una empresa: son 8 preguntas y ayudan a que las ofertas sean más claras.",
-      "survey_pending_company": "Cuéntenles a quienes buscan trabajo cómo suman a quien está empezando: son 8 preguntas."
+      "survey_pending_company": "Cuéntenles a quienes buscan trabajo cómo suman a quien está empezando: son 8 preguntas.",
+      "complete_profile_areas": "Completá tu perfil: elegí tu área de trabajo.",
+      "complete_profile_industry": "Completá la página de la empresa: elegí su industria."
     }
   },
   "Editor": {
@@ -2217,7 +2232,8 @@
       "workMode": "Modalidad",
       "countries": "Países",
       "language": "Idioma de la oferta",
-      "salary": "Salario"
+      "salary": "Salario",
+      "area": "Área"
     },
     "errors": {
       "disabled": "Esta función no está disponible por ahora.",
@@ -2507,5 +2523,22 @@
         }
       }
     }
+  },
+  "Areas": {
+    "technology": "Tecnología y desarrollo",
+    "data": "Datos y analítica",
+    "design": "Diseño",
+    "product": "Producto",
+    "telecom": "Telecomunicaciones",
+    "marketing": "Marketing y comunicación",
+    "sales": "Ventas y atención al cliente",
+    "admin_finance": "Administración y finanzas",
+    "hr": "RR. HH.",
+    "legal": "Legal",
+    "logistics": "Logística y operaciones",
+    "engineering": "Ingeniería (no software)",
+    "health": "Salud",
+    "education": "Educación",
+    "other": "Otra área"
   }
 }

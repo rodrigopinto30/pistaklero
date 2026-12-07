@@ -5,6 +5,7 @@ const valid = {
   title: "Frontend Junior",
   description: "Vas a trabajar con React y TypeScript en un equipo chico.",
   language: "es",
+  area: "technology",
   seniority: "junior",
   employmentType: "full_time",
   workMode: "remote",

@@ -48,6 +48,7 @@ export default async function EditJobPage({ params }: PageProps<"/[locale]/dashb
           title: job.title,
           description: job.description,
           language: job.language,
+          area: job.area ?? "",
           seniority: job.seniority,
           employmentType: job.employment_type,
           workMode: job.work_mode,

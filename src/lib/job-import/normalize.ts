@@ -27,6 +27,7 @@ export function normalizePosition(position: ExtractedPosition): PostingPrefill {
     if (!review.some((item) => item.field === field)) review.push({ field, reason });
   };
   for (const field of position.inferred) flag(field, "inferred");
+  if (!position.area) flag("area", "missing");
   if (!position.seniority) flag("seniority", "missing");
   if (!position.employmentType) flag("employmentType", "missing");
   if (!position.workMode) flag("workMode", "missing");
@@ -59,6 +60,8 @@ export function normalizePosition(position: ExtractedPosition): PostingPrefill {
       title: clip(position.title, 100),
       description: clip(position.description, 8000),
       language: position.language,
+      // Sin pistas queda sin elegir: el formulario la pide.
+      area: position.area ?? "",
       seniority: position.seniority ?? "junior",
       employmentType: position.employmentType ?? "full_time",
       workMode: position.workMode ?? "remote",

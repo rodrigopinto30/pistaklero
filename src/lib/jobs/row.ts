@@ -7,6 +7,7 @@ export function jobRow(d: JobInput, validThrough: Date) {
     title: d.title,
     description: d.description,
     language: d.language,
+    area: d.area,
     seniority: d.seniority,
     employment_type: d.employmentType,
     work_mode: d.workMode,

@@ -126,6 +126,7 @@ export async function duplicateJob(formData: FormData) {
       title: job.title,
       description: job.description,
       language: job.language,
+      area: job.area,
       seniority: job.seniority,
       employment_type: job.employment_type,
       work_mode: job.work_mode,

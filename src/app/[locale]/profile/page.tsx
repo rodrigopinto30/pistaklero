@@ -24,6 +24,8 @@ import { BackLink } from "@/components/back-link";
 import { CvImport } from "./_components/cv-import";
 import { isCvImportEnabled } from "@/lib/ai/extract-cv";
 import { SurveySection } from "@/components/surveys/survey-section";
+import { AreasForm } from "./_components/areas-form";
+import type { Area } from "@/lib/areas";
 import { SurveyCheck } from "@/components/surveys/survey-check";
 import { answersFromRow } from "@/lib/surveys/questions";
 
@@ -221,6 +223,12 @@ export default async function ProfilePage() {
           </Section>
         </div>
         <div className="flex flex-col gap-6">
+          <Section id="areas" title={t("areas.title")}>
+            {c.areas.length === 0 && (
+              <p className="rounded-xl bg-warn/10 p-3 text-sm">{t("areas.missing")}</p>
+            )}
+            <AreasForm saved={c.areas as Area[]} />
+          </Section>
           <Section id="survey" title={t("survey.title")} description={t("survey.hint")}>
             <SurveySection audience="candidate" answers={survey.data ? answersFromRow("candidate", survey.data) : null} />
           </Section>

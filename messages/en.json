@@ -91,7 +91,8 @@
       "company_unclaimed": "That page is unclaimed. To make it yours, sign in with an email from that domain (for example, name@company.com).",
       "firstName": "Enter your first name (up to 50 characters).",
       "middleName": "The middle name can have up to 50 characters.",
-      "lastName": "Enter your last name (up to 50 characters)."
+      "lastName": "Enter your last name (up to 50 characters).",
+      "areas": "Choose between 1 and 3 areas."
     },
     "firstName": "First name",
     "middleName": "Middle name",
@@ -99,7 +100,9 @@
     "chosen": "You're signing up for: {role}.",
     "change": "Change",
     "detailsTitle": "Your details",
-    "detailsSubtitle": "Last step: tell us who you are."
+    "detailsSubtitle": "Last step: tell us who you are.",
+    "areas": "What area do you work in, or want to work in?",
+    "areasHint": "Choose up to {max}."
   },
   "Form": {
     "required": "(required)",
@@ -311,6 +314,12 @@
     "survey": {
       "title": "What you expect from a company",
       "hint": "Your answers are anonymous: companies only see totals."
+    },
+    "areas": {
+      "title": "Work area",
+      "hint": "Choose up to {max} areas you work in or want to work in.",
+      "error": "Choose between 1 and {max} areas.",
+      "missing": "You haven't chosen your work area yet. Add it to keep your profile up to date."
     }
   },
   "PublicProfile": {
@@ -366,7 +375,8 @@
         "series_a_plus": "Series A or later",
         "bootstrapped": "Bootstrapped",
         "established": "Established"
-      }
+      },
+      "industryMissing": "Choose the company's industry: it's now required."
     },
     "website": {
       "title": "Website and verification",
@@ -736,7 +746,10 @@
         "confirm": "When you're back we ask whether you applied.",
         "track": "You keep track in My applications (interview, offer…) and we remind you to update it."
       }
-    }
+    },
+    "area": "Area",
+    "areaHint": "What the person will do (not what the company does).",
+    "areaPlaceholder": "Choose an area"
   },
   "Search": {
     "submit": "Search",
@@ -1799,7 +1812,9 @@
       "external_followup": "Any news about “{job}”? Tell us how it's going in My applications.",
       "external_stale": "A month with no news about “{job}”. Mark it as “No response”?",
       "survey_pending": "Tell us what you expect from a company: it's 8 questions and helps make job posts clearer.",
-      "survey_pending_company": "Tell job seekers how you bring in people who are starting out: it's 8 questions."
+      "survey_pending_company": "Tell job seekers how you bring in people who are starting out: it's 8 questions.",
+      "complete_profile_areas": "Complete your profile: choose your work area.",
+      "complete_profile_industry": "Complete the company page: choose its industry."
     }
   },
   "Editor": {
@@ -2217,7 +2232,8 @@
       "workMode": "Work mode",
       "countries": "Countries",
       "language": "Job language",
-      "salary": "Salary"
+      "salary": "Salary",
+      "area": "Area"
     },
     "errors": {
       "disabled": "This isn't available right now.",
@@ -2507,5 +2523,22 @@
         }
       }
     }
+  },
+  "Areas": {
+    "technology": "Technology and development",
+    "data": "Data and analytics",
+    "design": "Design",
+    "product": "Product",
+    "telecom": "Telecommunications",
+    "marketing": "Marketing and communications",
+    "sales": "Sales and customer service",
+    "admin_finance": "Administration and finance",
+    "hr": "HR",
+    "legal": "Legal",
+    "logistics": "Logistics and operations",
+    "engineering": "Engineering (non-software)",
+    "health": "Health",
+    "education": "Education",
+    "other": "Other area"
   }
 }

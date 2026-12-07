@@ -34,17 +34,20 @@ export async function completeOnboarding(
   formData: FormData
 ): Promise<OnboardingState> {
   const locale = parseLocale(formData.get("locale"));
-  const values: FormValues = Object.fromEntries(
-    FIELDS.map((field) => [field, String(formData.get(field) ?? "")])
-  );
+  const areas = formData.getAll("areas").map(String);
+  const values: FormValues = {
+    ...Object.fromEntries(FIELDS.map((field) => [field, String(formData.get(field) ?? "")])),
+    // Las áreas (casillas) se conservan como lista separada por comas después de un error.
+    areas: areas.join(","),
+  };
   const usePhoto = formData.get("useProviderPhoto") === "1";
 
-  const parsed = onboardingSchema.safeParse(values);
+  const parsed = onboardingSchema.safeParse({ ...values, areas });
   if (!parsed.success) {
     const fieldErrors: Partial<Record<OnboardingField, true>> = {};
     for (const issue of parsed.error.issues) {
       const field = issue.path[0];
-      if (typeof field === "string" && (FIELDS as string[]).includes(field)) {
+      if (typeof field === "string" && (field === "areas" || (FIELDS as string[]).includes(field))) {
         fieldErrors[field as OnboardingField] = true;
       }
     }
@@ -63,6 +66,7 @@ export async function completeOnboarding(
           p_last_name: data.lastName,
           p_headline: data.headline,
           p_locale: locale,
+          p_areas: data.areas,
         })
       : await supabase.rpc("onboard_recruiter", {
           p_first_name: data.firstName,

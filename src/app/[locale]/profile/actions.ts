@@ -5,6 +5,7 @@ import { languagesFromForm } from "@/lib/languages";
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
+import { areasSchema } from "@/lib/areas";
 import { getCurrentProfile } from "@/lib/auth/session";
 import {
   dbErrorCode,
@@ -90,6 +91,25 @@ export async function updatePreferences(_prev: FormState, formData: FormData): P
     .eq("user_id", auth.userId);
   if (error) return errorState(values, {}, dbErrorCode(error));
 
+  refresh();
+  return successState();
+}
+
+/** Área de trabajo: de 1 a 3 (para, más adelante, avisarle de las ofertas de su área). */
+export async function saveAreas(_prev: FormState, formData: FormData): Promise<FormState> {
+  const areas = formData.getAll("areas").map(String);
+  const values = { areas: areas.join(",") };
+  const auth = await requireCandidate();
+  if (!auth) return unknownError(values);
+
+  const parsed = areasSchema.safeParse(areas);
+  if (!parsed.success) return errorState(values, { areas: { code: "invalid" } });
+
+  const { error } = await auth.supabase.from("candidates").update({ areas: parsed.data }).eq("user_id", auth.userId);
+  if (error) return errorState(values, {}, dbErrorCode(error));
+
+  // El aviso de "elegí tu área" ya cumplió.
+  await auth.supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("kind", "complete_profile").is("read_at", null);
   refresh();
   return successState();
 }

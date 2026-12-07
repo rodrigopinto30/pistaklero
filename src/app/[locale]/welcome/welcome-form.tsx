@@ -12,6 +12,7 @@ import type { SignUpRole } from "@/lib/auth/sign-up";
 import type { ProviderPhoto } from "@/lib/auth/provider-photo";
 import { Link } from "@/i18n/navigation";
 import { ImageTooltip } from "@/components/image-tooltip";
+import { AREAS, MAX_AREAS } from "@/lib/areas";
 import { completeOnboarding, type OnboardingState } from "./actions";
 
 const initialState: OnboardingState = { status: "idle" };
@@ -35,6 +36,7 @@ export function WelcomeForm({
   next?: string;
 }) {
   const t = useTranslations("Welcome");
+  const tAreas = useTranslations("Areas");
   const tImages = useTranslations("Images");
   const [state, formAction, pending] = useActionState(completeOnboarding, initialState);
   const formRef = useRef<HTMLFormElement>(null);
@@ -212,6 +214,39 @@ export function WelcomeForm({
           </p>
           {error("headline")}
         </div>
+        {/* Área de trabajo: hasta 3 (el tope lo controla el servidor, así funciona sin JavaScript). */}
+        <fieldset
+          className="flex flex-col gap-2"
+          aria-describedby={errors.areas ? "welcome-areas-hint welcome-areas-error" : "welcome-areas-hint"}
+        >
+          <legend className="mb-1 font-medium">{t("areas")}</legend>
+          <p id="welcome-areas-hint" className="-mt-1 text-sm text-muted-foreground">
+            {t("areasHint", { max: MAX_AREAS })}
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {AREAS.map((area, index) => (
+              <label
+                key={area}
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm shadow-soft hover:bg-muted has-checked:bg-primary/8 has-checked:ring-2 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+              >
+                <input
+                  type="checkbox"
+                  name="areas"
+                  value={area}
+                  defaultChecked={(values.areas ?? "").split(",").includes(area)}
+                  data-invalid={errors.areas && index === 0 ? true : undefined}
+                  className="size-4 shrink-0 accent-primary"
+                />
+                {tAreas(area)}
+              </label>
+            ))}
+          </div>
+          {errors.areas && (
+            <p id="welcome-areas-error" className="text-sm text-destructive">
+              {t("errors.areas")}
+            </p>
+          )}
+        </fieldset>
       </div>
 
       <div className="hidden flex-col gap-4 group-has-[#role-recruiter:checked]:flex">

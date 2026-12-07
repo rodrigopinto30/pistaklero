@@ -49,6 +49,8 @@ export async function updateCompanyDetails(_prev: FormState, formData: FormData)
     .eq("id", member.company.id);
   if (error) return errorState(values, {}, dbErrorCode(error));
 
+  // El aviso de "completá la industria" ya cumplió.
+  await member.supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("kind", "complete_profile").is("read_at", null);
   refresh();
   return successState();
 }

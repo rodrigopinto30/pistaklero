@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { areasSchema } from "@/lib/areas";
 import { personNameSchema } from "./person";
 
 /** Acepta "acme.com" o "https://acme.com" y devuelve siempre una URL https. Vacío = sin sitio. */
@@ -15,6 +16,7 @@ export const optionalHttpsUrl = z
 export const candidateOnboardingSchema = personNameSchema.extend({
   role: z.literal("candidate"),
   headline: z.string().trim().max(100),
+  areas: areasSchema,
 });
 
 export const recruiterOnboardingSchema = personNameSchema.extend({
@@ -28,4 +30,4 @@ export const onboardingSchema = z.discriminatedUnion("role", [
   recruiterOnboardingSchema,
 ]);
 
-export type OnboardingField = "role" | "firstName" | "middleName" | "lastName" | "headline" | "companyName" | "websiteUrl";
+export type OnboardingField = "role" | "firstName" | "middleName" | "lastName" | "headline" | "areas" | "companyName" | "websiteUrl";
