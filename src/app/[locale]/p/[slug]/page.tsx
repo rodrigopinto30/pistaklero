@@ -2,7 +2,7 @@ import { ExternalLink, Globe, MapPin } from "lucide-react";
 import { GitHubIcon, LinkedInIcon } from "@/components/brand/social-icons";
 import { linkHandle } from "@/lib/profile/links";
 import { describeLanguages } from "@/lib/languages";
-import { ImageTooltip } from "@/components/image-tooltip";
+import { ExpandableImage } from "@/components/expandable-image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -151,12 +151,13 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
           name={candidate.people?.full_name ?? ""}
           coverPath={candidate.cover_path}
           tooltip={tImages("coverOf", { name: candidate.people?.full_name ?? "" })}
+          expandable
           className="aspect-[4/1] max-h-56 min-h-28 w-full"
         />
         <div className="flex flex-col gap-3 px-6 pb-6">
           {/* La foto se monta sobre el borde de la portada; los botones, a su derecha. */}
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <Avatar path={candidate.people?.avatar_path} name={candidate.people?.full_name ?? ""} size="xl" className="-mt-12 ring-4 ring-card md:-mt-16 md:size-32" />
+            <Avatar path={candidate.people?.avatar_path} name={candidate.people?.full_name ?? ""} size="xl" expandable className="-mt-12 ring-4 ring-card md:-mt-16 md:size-32" />
             {(viewerIsRecruiter || canMessage) && (
               <div className="flex flex-wrap gap-2 pt-3">
                 {canMessage && <MessageButton userId={id} name={candidate.people?.full_name ?? ""} />}
@@ -196,10 +197,10 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
                 <li key={p.id} className="flex flex-col gap-2 overflow-hidden rounded-xl bg-muted/60 p-4">
                   {p.preview_path && (
                     // Decorativa: el título y el enlace dicen de qué se trata. WebP 1200×630 ya optimizado.
-                    <ImageTooltip label={tImages("previewOf", { title: p.title })} className="-mx-4 -mt-4 mb-1 flex w-[calc(100%+2rem)] max-w-none">
+                    <ExpandableImage src={projectPreviewUrl(p.preview_path)!} label={tImages("previewOf", { title: p.title })} shape="wide" className="-mx-4 -mt-4 mb-1 flex w-[calc(100%+2rem)] max-w-none">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={projectPreviewUrl(p.preview_path)!} alt="" width={1200} height={630} loading="lazy" className="aspect-[1200/630] w-full object-cover" />
-                    </ImageTooltip>
+                    </ExpandableImage>
                   )}
                   <h3 className="font-medium">{p.title}</h3>
                   {p.description && <div className="text-sm text-muted-foreground"><Markdown>{p.description}</Markdown></div>}
