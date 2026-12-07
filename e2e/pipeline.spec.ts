@@ -36,7 +36,8 @@ test("la empresa gestiona a quien se postuló y la candidata se entera de todo",
   const row = recruiter.getByRole("article").filter({ has: recruiter.getByRole("heading", { name: title }) });
   await expect(row.getByText("1 postulación", { exact: true })).toBeVisible();
   await expect(row.getByText("1 sin revisar", { exact: true })).toBeVisible();
-  await row.getByRole("link", { name: "Postulantes" }).click();
+  await row.getByRole("button", { name: `Opciones de «${title}»` }).click();
+  await recruiter.getByRole("menuitem", { name: "Ver postulantes" }).click();
   await recruiter.waitForURL(`/es/panel/ofertas/${job.id}/postulantes`);
   await expect(recruiter.getByRole("link", { name: "Nuevas 1" })).toHaveAttribute("aria-current", "page");
   await expect(recruiter.getByRole("heading", { name: "Carla Díaz" })).toBeVisible();

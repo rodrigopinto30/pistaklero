@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, Flag, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Flag, MoreVertical, Pencil, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { deleteJobFromCard, endJobSearch, setJobVisibilityFromCard } from "@/app/[locale]/dashboard/jobs/actions";
@@ -14,7 +14,8 @@ type Confirm = "hide" | "show" | "end" | "delete";
 
 /**
  * Menú ⋮ de una oferta propia (en las tarjetas de Empleos, de la página de la empresa y de Mis ofertas):
- * Editar, Ocultar (o Mostrar de nuevo), Finalizar búsqueda y Eliminar. Todo lo que no es editar pide
+ * Ver postulantes (en Mis ofertas), Editar, Ocultar (o Mostrar de nuevo), Finalizar búsqueda y Eliminar.
+ * Las tarjetas no muestran botones sueltos: todas las acciones van acá (más prolijo). Todo lo que no es editar pide
  * confirmación; finalizar pide además cómo terminó, y cierra las postulaciones abiertas con aviso.
  * - Patrón "menu button" de WAI-ARIA: flechas para moverse, Esc para cerrar, el foco vuelve al botón.
  * - Va por encima del enlace que cubre la tarjeta (z-10): abrir el menú no abre la oferta.
@@ -23,10 +24,13 @@ export function JobOwnerMenu({
   jobId,
   title,
   status,
+  applicants = false,
   className,
 }: {
   jobId: string;
   title: string;
+  /** Suma "Ver postulantes" (no en las ofertas que se postulan en el sitio de la empresa). */
+  applicants?: boolean;
   /** Publicada se puede ocultar; cerrada, volver a mostrar. Un borrador, una búsqueda finalizada (o lo que ocultó la moderación) no ofrece ninguna de las dos. */
   status: JobStatus;
   className?: string;
@@ -106,6 +110,12 @@ export function JobOwnerMenu({
           onKeyDown={onMenuKey}
           className="absolute top-full right-0 z-50 mt-1 w-56 origin-top-right rounded-xl border border-border bg-card p-1 text-foreground shadow-soft-lg transition-[opacity,scale] starting:scale-95 starting:opacity-0"
         >
+          {applicants && (
+            <Link role="menuitem" tabIndex={-1} href={{ pathname: "/dashboard/jobs/[id]/applicants", params: { id: jobId } }} className={item}>
+              <Users aria-hidden="true" className="size-4 text-muted-foreground" />
+              {t("applicantsItem")}
+            </Link>
+          )}
           <Link role="menuitem" tabIndex={-1} href={{ pathname: "/dashboard/jobs/[id]/edit", params: { id: jobId } }} className={item}>
             <Pencil aria-hidden="true" className="size-4 text-muted-foreground" />
             {t("edit")}

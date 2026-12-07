@@ -1,4 +1,4 @@
-import { Pencil, Plus, Users } from "lucide-react";
+import { Plus } from "lucide-react";
 import { JobOwnerMenu } from "@/components/jobs/job-owner-menu";
 import type { Metadata } from "next";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -243,19 +243,8 @@ async function MyJobRow({ row, highlighted, locale }: { row: Row; highlighted: b
           </h2>
           <p className="text-sm text-muted-foreground">{details.join(" · ")}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {!row.external && (
-            <Link href={{ pathname: "/dashboard/jobs/[id]/applicants", params }} className={buttonVariants({ variant: "outline", size: "sm" })}>
-              <Users aria-hidden="true" />
-              {t("actions.applicants")}
-            </Link>
-          )}
-          <Link href={{ pathname: "/dashboard/jobs/[id]/edit", params }} className={buttonVariants({ variant: "outline", size: "sm" })}>
-            <Pencil aria-hidden="true" />
-            {t("actions.edit")}
-          </Link>
-          <JobOwnerMenu jobId={row.id} title={row.title} status={row.status} className="self-center pl-1" />
-        </div>
+        {/* Todas las acciones van en el menú ⋮, como en el resto de las tarjetas. */}
+        <JobOwnerMenu jobId={row.id} title={row.title} status={row.status} applicants={!row.external} className="pr-1" />
       </div>
       <JobStatTiles stats={row} compact />
     </article>

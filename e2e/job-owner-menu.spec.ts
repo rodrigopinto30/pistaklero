@@ -38,7 +38,10 @@ test("la empresa oculta, vuelve a mostrar y elimina su oferta desde el menú de 
   // En Mis ofertas se puede volver a mostrar.
   await page.goto("/es/panel/ofertas");
   const row = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
+  // Ahí la tarjeta no tiene botones sueltos: todo va en el ⋮, que además lleva a los postulantes.
+  await expect(row.getByRole("link", { name: "Editar" })).toHaveCount(0);
   await row.getByRole("button", { name: `Opciones de «${title}»` }).click();
+  await expect(page.getByRole("menu", { name: `Opciones de «${title}»` }).getByRole("menuitem")).toHaveText(["Ver postulantes", "Editar", "Mostrar de nuevo", "Finalizar búsqueda", "Eliminar"]);
   await page.getByRole("menuitem", { name: "Mostrar de nuevo" }).click();
   await confirmDialog(page, "Sí, mostrar");
   await expectToast(page, "La oferta se ve de nuevo.");

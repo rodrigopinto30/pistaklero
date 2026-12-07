@@ -110,7 +110,9 @@ test("un borrador no es público hasta publicarlo", async ({ page, browser }) =>
   await page.waitForURL(/\/es\/panel\/ofertas\?nueva=[0-9a-f-]{36}$/);
   const draft = page.locator("article[data-highlighted]");
   await expect(draft.getByText("Borrador", { exact: true })).toBeVisible();
-  await draft.getByRole("link", { name: "Editar" }).click();
+  // En Mis ofertas todas las acciones van en el menú ⋮.
+  await draft.getByRole("button", { name: "Opciones de «Community Manager Trainee»" }).click();
+  await page.getByRole("menuitem", { name: "Editar" }).click();
   await expect(page.getByRole("link", { name: "Ver oferta publicada" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Publicar" }).click();

@@ -671,6 +671,7 @@
     "ownerMenu": {
       "label": "Opciones de «{title}»",
       "edit": "Editar",
+      "applicantsItem": "Ver postulantes",
       "hideItem": "Ocultar",
       "showItem": "Mostrar de nuevo",
       "deleteItem": "Eliminar",
