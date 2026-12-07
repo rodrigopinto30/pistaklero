@@ -113,7 +113,7 @@ export function WelcomeForm({
           <label
             key={role}
             className={cn(
-              "flex cursor-pointer gap-3 rounded-xl bg-card p-4 shadow-soft transition-shadow hover:shadow-soft-lg",
+              "flex cursor-pointer gap-3 rounded-xl bg-card p-4 shadow-soft transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-soft-lg",
               "has-checked:ring-2 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
             )}
           >

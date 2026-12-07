@@ -182,7 +182,7 @@ export function MessageComposer({
             </Tip>
             <Menu.Portal>
               <Menu.Positioner side="top" align="end" sideOffset={8} className="z-50 outline-none">
-                <Menu.Popup className="w-72 origin-[var(--transform-origin)] rounded-2xl bg-popover p-2 text-popover-foreground shadow-soft-lg outline-none transition-[scale,opacity] duration-150 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
+                <Menu.Popup className="w-72 origin-[var(--transform-origin)] rounded-2xl bg-popover p-2 text-popover-foreground shadow-soft-lg outline-none transition-[scale,opacity] duration-200 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
                   <Menu.Group>
                     <Menu.GroupLabel className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">{t("enterLabel")}</Menu.GroupLabel>
                     <Menu.RadioGroup value={enterSends ? "send" : "newline"} onValueChange={chooseEnter}>

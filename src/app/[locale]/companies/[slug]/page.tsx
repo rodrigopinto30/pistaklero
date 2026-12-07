@@ -4,7 +4,7 @@ import { VerifiedBadge } from "@/components/verified-badge";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
+import { type ReactNode, ViewTransition } from "react";
 import { CompanyCover } from "@/components/companies/company-cover";
 import { JobCard } from "@/components/jobs/job-card";
 import { ResponseBadge } from "@/components/jobs/response-badge";
@@ -163,7 +163,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
                 href={company.website_url}
                 rel="noopener noreferrer nofollow"
                 target="_blank"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-medium hover:bg-muted"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-action px-4 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover"
               >
                 {t("website")}
                 <ExternalLink aria-hidden="true" className="size-4" />
@@ -209,96 +209,99 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
         ))}
       </nav>
 
-      {tab === "about" ? (
-        <div className="grid items-start gap-6 lg:grid-cols-3">
-          <div className="flex flex-col gap-6 lg:col-span-2">
-            <Card id="company-about" title={t("about")}>
-              {company.description ? <Markdown>{company.description}</Markdown> : <p className="text-muted-foreground">{t("noAbout")}</p>}
-            </Card>
-            {(stack ?? []).length > 0 && (
-              <Card id="company-stack" title={t("stack")}>
-                <ul className="flex flex-wrap gap-2">
-                  {stack!.map((s, i) => (
-                    <li key={i} className="rounded-full bg-secondary px-3 py-1 text-sm">
-                      {(locale === "en" ? s.skills?.name_en : s.skills?.name_es) ?? ""}
-                    </li>
-                  ))}
-                </ul>
+      {/* Al cambiar de pestaña el contenido se funde (misma página, otro contenido). */}
+      <ViewTransition key={tab} name="company-tab" share="auto" enter="auto" default="none">
+        {tab === "about" ? (
+          <div className="grid items-start gap-6 lg:grid-cols-3">
+            <div className="flex flex-col gap-6 lg:col-span-2">
+              <Card id="company-about" title={t("about")}>
+                {company.description ? <Markdown>{company.description}</Markdown> : <p className="text-muted-foreground">{t("noAbout")}</p>}
               </Card>
-            )}
+              {(stack ?? []).length > 0 && (
+                <Card id="company-stack" title={t("stack")}>
+                  <ul className="flex flex-wrap gap-2">
+                    {stack!.map((s, i) => (
+                      <li key={i} className="rounded-full bg-secondary px-3 py-1 text-sm">
+                        {(locale === "en" ? s.skills?.name_en : s.skills?.name_es) ?? ""}
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+            </div>
+            <div className="flex flex-col gap-6">
+              {facts.length > 0 && (
+                <Card id="company-facts" title={t("facts")}>
+                  <dl className="flex flex-col gap-3">
+                    {facts.map((fact) => (
+                      <div key={fact.label} className="flex flex-col gap-0.5">
+                        <dt className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <fact.icon aria-hidden="true" className="size-4 shrink-0" />
+                          {fact.label}
+                        </dt>
+                        <dd className="pl-6 text-sm">{fact.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </Card>
+              )}
+              {links.length > 0 && (
+                <Card id="company-links" title={t("links")}>
+                  <ul className="flex flex-col gap-2">
+                    {links.map((link) => (
+                      <li key={link.url}>
+                        <a href={link.url} rel="noopener noreferrer nofollow" target="_blank" className="inline-flex items-center gap-1 text-violet underline-offset-4 hover:underline">
+                          {link.label}
+                          <ExternalLink aria-hidden="true" className="size-3.5" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+              {openJobs.length > 0 && (
+                <Link href={tabHref("jobs")} className="rounded-2xl bg-primary/10 p-5 text-sm font-medium text-primary hover:bg-primary/15">
+                  {t("seeJobs", { count: openJobs.length })}
+                </Link>
+              )}
+            </div>
           </div>
-          <div className="flex flex-col gap-6">
-            {facts.length > 0 && (
-              <Card id="company-facts" title={t("facts")}>
-                <dl className="flex flex-col gap-3">
-                  {facts.map((fact) => (
-                    <div key={fact.label} className="flex flex-col gap-0.5">
-                      <dt className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <fact.icon aria-hidden="true" className="size-4 shrink-0" />
-                        {fact.label}
-                      </dt>
-                      <dd className="pl-6 text-sm">{fact.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </Card>
+        ) : tab === "posts" ? (
+          <section aria-labelledby="company-posts" className="flex flex-col gap-4">
+            <h2 id="company-posts" className="sr-only">
+              {t("postsTab")}
+            </h2>
+            {posts.length === 0 ? (
+              <p className="rounded-2xl bg-card p-6 text-muted-foreground shadow-soft">{t("noPosts")}</p>
+            ) : (
+              <Masonry>
+                {posts.map((post) => (
+                  <li key={post.id}>
+                    <PostCard post={post} locale={locale} signedIn={signedIn} />
+                  </li>
+                ))}
+              </Masonry>
             )}
-            {links.length > 0 && (
-              <Card id="company-links" title={t("links")}>
-                <ul className="flex flex-col gap-2">
-                  {links.map((link) => (
-                    <li key={link.url}>
-                      <a href={link.url} rel="noopener noreferrer nofollow" target="_blank" className="inline-flex items-center gap-1 text-violet underline-offset-4 hover:underline">
-                        {link.label}
-                        <ExternalLink aria-hidden="true" className="size-3.5" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
+          </section>
+        ) : (
+          <section aria-labelledby="company-jobs" className="flex flex-col gap-4">
+            <h2 id="company-jobs" className="sr-only">
+              {t("jobs")}
+            </h2>
+            {openJobs.length === 0 ? (
+              <p className="rounded-2xl bg-card p-6 text-muted-foreground shadow-soft">{t("noJobs")}</p>
+            ) : (
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {openJobs.map((job) => (
+                  <li key={job.id}>
+                    <JobCard job={job} locale={locale} viewer={viewer ?? undefined} />
+                  </li>
+                ))}
+              </ul>
             )}
-            {openJobs.length > 0 && (
-              <Link href={tabHref("jobs")} className="rounded-2xl bg-primary/10 p-5 text-sm font-medium text-primary hover:bg-primary/15">
-                {t("seeJobs", { count: openJobs.length })}
-              </Link>
-            )}
-          </div>
-        </div>
-      ) : tab === "posts" ? (
-        <section aria-labelledby="company-posts" className="flex flex-col gap-4">
-          <h2 id="company-posts" className="sr-only">
-            {t("postsTab")}
-          </h2>
-          {posts.length === 0 ? (
-            <p className="rounded-2xl bg-card p-6 text-muted-foreground shadow-soft">{t("noPosts")}</p>
-          ) : (
-            <Masonry>
-              {posts.map((post) => (
-                <li key={post.id}>
-                  <PostCard post={post} locale={locale} signedIn={signedIn} />
-                </li>
-              ))}
-            </Masonry>
-          )}
-        </section>
-      ) : (
-        <section aria-labelledby="company-jobs" className="flex flex-col gap-4">
-          <h2 id="company-jobs" className="sr-only">
-            {t("jobs")}
-          </h2>
-          {openJobs.length === 0 ? (
-            <p className="rounded-2xl bg-card p-6 text-muted-foreground shadow-soft">{t("noJobs")}</p>
-          ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {openJobs.map((job) => (
-                <li key={job.id}>
-                  <JobCard job={job} locale={locale} viewer={viewer ?? undefined} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+          </section>
+        )}
+      </ViewTransition>
     </div>
   );
 }

@@ -148,7 +148,7 @@ export default async function ModerationHistoryPage({ searchParams }: PageProps<
       {entries.length === PAGE && (
         <Link
           href={{ pathname: "/admin/history", query: { ...(type ? { tipo: type } : {}), antes: String(entries[entries.length - 1].id) } }}
-          className="self-center rounded-full bg-secondary px-5 py-2.5 text-sm font-medium"
+          className="self-center rounded-full bg-action px-5 py-2.5 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover"
         >
           {t("more")}
         </Link>

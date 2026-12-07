@@ -19,7 +19,7 @@ export function Tip({ label, children, side = "top" }: { label: string | null | 
       <Tooltip.Trigger render={children} />
       <Tooltip.Portal>
         <Tooltip.Positioner side={side} sideOffset={8} className="z-[60]">
-          <Tooltip.Popup className="max-w-64 origin-[var(--transform-origin)] rounded-lg bg-foreground px-2.5 py-1.5 text-xs leading-snug text-background shadow-soft-lg transition-[scale,opacity] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
+          <Tooltip.Popup className="max-w-64 origin-[var(--transform-origin)] rounded-lg bg-foreground px-2.5 py-1.5 text-xs leading-snug text-background shadow-soft-lg transition-[scale,opacity] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
             {label}
           </Tooltip.Popup>
         </Tooltip.Positioner>

@@ -32,7 +32,7 @@ export async function PostCard({ post, locale, signedIn }: { post: PostCardData;
   const excerpt = cardExcerpt(post.excerpt, post.id);
 
   return (
-    <article aria-labelledby={`post-${post.id}`} className="relative flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-soft transition-shadow hover:shadow-soft-lg">
+    <article aria-labelledby={`post-${post.id}`} className="relative flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-soft transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-soft-lg">
       <div className="flex items-center gap-2.5">
         <Avatar path={post.author_avatar} name={post.author_name} size="sm" inCard />
         <div className="flex min-w-0 flex-col">

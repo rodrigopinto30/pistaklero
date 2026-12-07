@@ -213,7 +213,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
               returnTo={getPathname({ locale: locale as AppLocale, href: { pathname: "/jobs/[slug]", params: { slug: job.slug } } })}
               label={tActions("signInToSave", { title: job.title })}
               labelIsVisible
-              className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-full bg-secondary px-4 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-full bg-action px-4 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover"
             >
               <Bookmark aria-hidden="true" className="size-5" />
               {tActions("saveLabel")}

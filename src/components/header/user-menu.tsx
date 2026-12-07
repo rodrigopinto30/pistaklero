@@ -65,7 +65,7 @@ export function UserMenu({ name, email, photo, entries }: { name: string; email:
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Positioner sideOffset={8} align="end" className="z-50 outline-none">
-            <Menu.Popup className="w-72 origin-[var(--transform-origin)] rounded-2xl bg-popover p-2 text-popover-foreground shadow-soft-lg outline-none transition-[scale,opacity] duration-150 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
+            <Menu.Popup className="w-72 origin-[var(--transform-origin)] rounded-2xl bg-popover p-2 text-popover-foreground shadow-soft-lg outline-none transition-[scale,opacity] duration-200 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
               <div className="flex flex-col border-b border-border px-3 pt-2 pb-3 mb-1">
                 <span className="truncate text-sm font-medium">{name || email}</span>
                 {name && <span className="truncate text-xs text-muted-foreground">{email}</span>}
