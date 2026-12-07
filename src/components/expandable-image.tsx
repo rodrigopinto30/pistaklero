@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImageTooltip } from "@/components/image-tooltip";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +21,7 @@ const SHAPES = {
  * - Es un <dialog> modal nativo: el foco queda adentro y vuelve a la imagen al cerrar.
  * - La miniatura es un botón ("Ver en grande: …"), así que también se abre con el teclado.
  * - Al pasar el mouse sigue diciendo qué es (ImageTooltip).
+ * - La imagen grande se dibuja solo mientras está abierto (no se duplica en la página ni se descarga antes).
  */
 export function ExpandableImage({
   src,
@@ -40,7 +41,13 @@ export function ExpandableImage({
 }) {
   const t = useTranslations("Images");
   const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   const close = () => dialog.current?.close();
+
+  // Se abre recién cuando su contenido ya está dibujado (así el foco va a "Cerrar").
+  useEffect(() => {
+    if (open && !dialog.current?.open) dialog.current?.showModal();
+  }, [open]);
 
   return (
     <>
@@ -48,7 +55,7 @@ export function ExpandableImage({
         <button
           type="button"
           aria-haspopup="dialog"
-          onClick={() => dialog.current?.showModal()}
+          onClick={() => setOpen(true)}
           className={cn(
             "flex size-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             shape === "round" ? "rounded-full" : shape === "logo" ? "rounded-2xl" : "rounded-[inherit]"
@@ -61,25 +68,28 @@ export function ExpandableImage({
       <dialog
         ref={dialog}
         aria-label={label}
+        onClose={() => setOpen(false)}
         // Tocar afuera de la imagen (el fondo oscuro es parte del <dialog>) la cierra.
         onClick={(event) => {
           if (event.target === event.currentTarget) close();
         }}
         className="m-auto max-h-none max-w-none overflow-visible bg-transparent p-0 backdrop:bg-black/80"
       >
-        <div className="relative">
-          {/* eslint-disable-next-line @next/next/no-img-element -- La misma imagen ya optimizada, desde nuestro Storage. */}
-          <img src={src} alt={label} loading="lazy" className={cn("block shadow-soft-lg", SHAPES[shape])} />
-          <button
-            type="button"
-            autoFocus
-            onClick={close}
-            aria-label={t("close")}
-            className="absolute -top-3 -right-3 inline-flex size-10 items-center justify-center rounded-full bg-card text-foreground shadow-soft-lg transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
-            <X aria-hidden="true" className="size-5" />
-          </button>
-        </div>
+        {open && (
+          <div className="relative">
+            {/* eslint-disable-next-line @next/next/no-img-element -- La misma imagen ya optimizada, desde nuestro Storage. */}
+            <img src={src} alt={label} className={cn("block shadow-soft-lg", SHAPES[shape])} />
+            <button
+              type="button"
+              autoFocus
+              onClick={close}
+              aria-label={t("close")}
+              className="absolute -top-3 -right-3 inline-flex size-10 items-center justify-center rounded-full bg-card text-foreground shadow-soft-lg transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <X aria-hidden="true" className="size-5" />
+            </button>
+          </div>
+        )}
       </dialog>
     </>
   );
