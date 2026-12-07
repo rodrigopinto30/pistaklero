@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { CountryPicker } from "@/components/forms/country-picker";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
 import type { FieldError } from "@/lib/forms";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,8 @@ import { saveJob } from "../actions";
 import { RichTextarea } from "@/components/editor/rich-textarea";
 import { Tip } from "@/components/tip";
 import { RequirementsEditor } from "./requirements-editor";
+import { AREAS } from "@/lib/areas";
+import { useKeepOnReset } from "@/components/forms/use-keep-on-reset";
 
 /** Los requisitos guardados o enviados (JSON en los valores del formulario). */
 function parseRequirements(value: string): { name: string; years: string }[] {
@@ -122,6 +124,7 @@ export function JobFields({
 }) {
   const t = useTranslations("Jobs");
   const tForm = useTranslations("Form");
+  const tAreas = useTranslations("Areas");
   const [applyMode, setApplyMode] = useState<(typeof APPLY_MODES)[number]>(v("applyMode") === "external" ? "external" : "pistaklero");
   const [countryScope, setCountryScope] = useState(v("countryScope") || "unspecified");
 
@@ -146,6 +149,9 @@ export function JobFields({
           </Field>
           <Field id={`${prefix}-description`} name="description" label={t("description")} required hint={t("descriptionHint")} error={errors.description}>
             {(p) => <RichTextarea {...p} className="min-h-56" maxLength={8000} placeholder={t("descriptionPlaceholder")} defaultValue={v("description")} />}
+          </Field>
+          <Field id={`${prefix}-area`} name="area" label={t("area")} required hint={t("areaHint")} error={errors.area}>
+            {(p) => <AreaSelect {...p} initial={v("area")} placeholder={t("areaPlaceholder")} label={(area) => tAreas(area)} />}
           </Field>
           <Field id={`${prefix}-language`} name="language" label={t("language")} required error={errors.language}>
             {(p) => (
@@ -304,5 +310,22 @@ export function JobFields({
         </Fieldset>
         )}
     </>
+  );
+}
+
+/** El área de la oferta: se conserva después de un error (React reinicia el formulario tras cada envío). */
+function AreaSelect({ initial, placeholder, label, ...props }: React.ComponentProps<"select"> & { initial: string; placeholder: string; label: (area: (typeof AREAS)[number]) => string }) {
+  const [area, setArea] = useState(initial);
+  const ref = useRef<HTMLSelectElement>(null);
+  useKeepOnReset(ref, area);
+  return (
+    <NativeSelect {...props} ref={ref} value={area} onChange={(event) => setArea(event.target.value)}>
+      <option value="">{placeholder}</option>
+      {AREAS.map((option) => (
+        <option key={option} value={option}>
+          {label(option)}
+        </option>
+      ))}
+    </NativeSelect>
   );
 }

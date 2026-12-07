@@ -28,6 +28,7 @@ const EMOJI = {
   external_followup: "🔔",
   external_stale: "⏳",
   survey_pending: "💬",
+  complete_profile: "🧩",
 } as const;
 
 type Data = Record<string, string | number | undefined>;
@@ -74,6 +75,10 @@ export default async function NotificationsPage() {
         return text("audience") === "company"
           ? { text: t("kinds.survey_pending_company"), href: { pathname: "/dashboard/company" as const, query: { cuestionario: "1" } } }
           : { text: t("kinds.survey_pending"), href: { pathname: "/profile" as const, query: { cuestionario: "1" } } };
+      case "complete_profile":
+        return text("field") === "industry"
+          ? { text: t("kinds.complete_profile_industry"), href: "/dashboard/company" as const }
+          : { text: t("kinds.complete_profile_areas"), href: "/profile" as const };
       case "role_changed":
         return { text: t("kinds.role_changed", { role: t(`roles.${text("role") === "owner" ? "owner" : "member"}`), company: text("company") }), href: "/dashboard/team" as const };
     }

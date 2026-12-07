@@ -1,4 +1,5 @@
 import { richText } from "@/lib/editor/text";
+import { AREAS } from "@/lib/areas";
 import { z } from "zod";
 import { COUNTRY_CODES } from "@/lib/geo";
 import { optionalHttpsUrl } from "./onboarding";
@@ -48,6 +49,8 @@ export const jobSchema = z
     title: z.string().trim().min(3).max(100),
     description: richText(8000, 20),
     language: z.enum(["es", "en"]),
+    // A qué área pertenece el puesto (para avisarle, más adelante, a la gente de esa área).
+    area: z.enum(AREAS, { error: "required" }),
     seniority: z.enum(SENIORITIES),
     employmentType: z.enum(EMPLOYMENT_TYPES),
     workMode: z.enum(WORK_MODES),
@@ -116,6 +119,7 @@ export function jobInputFromForm(formData: FormData) {
     title: text("title"),
     description: text("description"),
     language: text("language"),
+    area: text("area"),
     seniority: text("seniority"),
     employmentType: text("employmentType"),
     workMode: text("workMode"),

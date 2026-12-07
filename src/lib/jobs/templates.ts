@@ -2,12 +2,14 @@
  * Plantillas de roles: completan puesto, descripción base, seniority y requisitos del formulario de ofertas.
  * Son contenido del producto (no datos de usuarios): viven en el código, traducidas, y se revisan en cada PR.
  */
+import type { Area } from "@/lib/areas";
 type Seniority = "trainee" | "junior" | "semi_senior" | "senior" | "lead";
 type Copy = { title: string; description: string };
 
 export type JobTemplate = {
   slug: string;
   seniority: Seniority;
+  area: Area;
   /** Requisitos sugeridos (sin años: la empresa los ajusta). */
   requirements: { es: string; en: string }[];
   es: Copy;
@@ -20,6 +22,7 @@ const r = (es: string, en = es) => ({ es, en });
 export const JOB_TEMPLATES: JobTemplate[] = [
   {
     slug: "frontend-junior",
+    area: "technology",
     seniority: "junior",
     requirements: [r("JavaScript"), r("TypeScript"), r("React"), r("HTML"), r("CSS"), r("Git")],
     es: {
@@ -63,6 +66,7 @@ export const JOB_TEMPLATES: JobTemplate[] = [
   },
   {
     slug: "backend-junior",
+    area: "technology",
     seniority: "junior",
     requirements: [r("Node.js"), r("SQL"), r("PostgreSQL"), r("APIs REST", "REST APIs"), r("Git"), r("Docker")],
     es: {
@@ -106,6 +110,7 @@ export const JOB_TEMPLATES: JobTemplate[] = [
   },
   {
     slug: "community-manager",
+    area: "marketing",
     seniority: "junior",
     requirements: [r("Community management"), r("Marketing de contenidos", "Content marketing"), r("Copywriting"), r("Meta Ads"), r("Canva")],
     es: {
@@ -149,6 +154,7 @@ export const JOB_TEMPLATES: JobTemplate[] = [
   },
   {
     slug: "ux-ui",
+    area: "design",
     seniority: "junior",
     requirements: [r("Figma"), r("Diseño UI", "UI design"), r("Investigación UX", "UX research"), r("Prototipado", "Prototyping"), r("Sistemas de diseño", "Design systems"), r("Accesibilidad web", "Web accessibility")],
     es: {
@@ -192,6 +198,7 @@ export const JOB_TEMPLATES: JobTemplate[] = [
   },
   {
     slug: "sdr",
+    area: "sales",
     seniority: "junior",
     requirements: [r("Prospección comercial", "Sales prospecting"), r("HubSpot"), r("Salesforce"), r("Comunicación", "Communication"), r("Inglés", "English")],
     es: {
@@ -235,6 +242,7 @@ export const JOB_TEMPLATES: JobTemplate[] = [
   },
   {
     slug: "data-analyst-jr",
+    area: "data",
     seniority: "junior",
     requirements: [r("SQL"), r("Excel"), r("Power BI"), r("Python"), r("Análisis de datos", "Data analysis")],
     es: {

@@ -46,7 +46,8 @@ export function industryFrom(choice: unknown, other: unknown): string {
 export const companyDetailsSchema = z.object({
   name: z.string().trim().min(2).max(80),
   description: richText(2000),
-  industry: z.string().trim().max(60),
+  // Obligatoria (a qué se dedica la empresa; no es el área de cada oferta).
+  industry: z.string().trim().min(1).max(60),
   size: z.preprocess(emptyToUndefined, z.enum(COMPANY_SIZES).optional()),
   stage: z.preprocess(emptyToUndefined, z.enum(COMPANY_STAGES).optional()),
   country: z.preprocess(emptyToUndefined, z.enum(COUNTRY_CODES).optional()),

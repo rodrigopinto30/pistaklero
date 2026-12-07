@@ -25,11 +25,10 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
   const locale = (await getLocale()) as AppLocale;
   await requireRecruiterPage(locale, "/dashboard/jobs/new");
   const t = await getTranslations("Jobs");
-  const { countries } = await loadJobFormOptions(locale);
+  // Lo que esperan quienes buscan trabajo (totales anónimos; null hasta que haya respuestas suficientes).
+  const [{ countries }, { data: stats }] = await Promise.all([loadJobFormOptions(locale), (await createClient()).rpc("candidate_survey_stats")]);
   const template = findTemplate((await searchParams).plantilla);
   const copy = template?.[locale];
-  // Lo que esperan quienes buscan trabajo (totales anónimos; null hasta que haya respuestas suficientes).
-  const { data: stats } = await (await createClient()).rpc("candidate_survey_stats");
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
@@ -49,6 +48,7 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
         importEnabled={isJobImportEnabled()}
         saved={{
           language: locale,
+          area: template?.area ?? "",
           seniority: template?.seniority ?? "junior",
           employmentType: "full_time",
           workMode: "remote",

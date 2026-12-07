@@ -91,6 +91,7 @@ export default async function CompanyEditPage() {
         <CoverForm coverUrl={companyCoverUrl(c.cover_path)} />
       </SectionCard>
       <SectionCard id="details" title={t("details.title")}>
+        {!c.industry?.trim() && <p className="rounded-xl bg-warn/10 p-3 text-sm">{t("details.industryMissing")}</p>}
         <DetailsForm saved={details} countries={countries} />
       </SectionCard>
       <SectionCard id="website" title={t("website.title")}>

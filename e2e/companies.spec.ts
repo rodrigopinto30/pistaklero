@@ -1,4 +1,4 @@
-import { expect, expectNoA11yViolations, expectToast, fillPersonName, seedCompanyWithJobs, signIn, test, uniqueEmail, clickWhenReady } from "./support/fixtures";
+import { expect, expectNoA11yViolations, expectToast, fillPersonName, seedCompanyWithJobs, signIn, test, uniqueEmail, clickWhenReady, chooseArea } from "./support/fixtures";
 
 test("explorar empresas, darles me gusta y guardarlas", async ({ page }) => {
   const name = `Exploradora ${Date.now().toString(36)}`;
@@ -17,6 +17,7 @@ test("explorar empresas, darles me gusta y guardarlas", async ({ page }) => {
   await signIn(page, uniqueEmail("exploradora"));
   await page.getByLabel(/Busco trabajo/).check();
   await fillPersonName(page, "Eva Explora");
+  await chooseArea(page);
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.waitForURL(/\/es\/empresas\?q=/);
   await expectToast(page, "Listo: le diste me gusta.");

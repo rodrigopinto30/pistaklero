@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { companyDetailsSchema } from "./company";
 
-const base = { name: "Acme", description: "", industry: "", size: "", stage: "", country: "", city: "", linkedinUrl: "", xUrl: "", instagramUrl: "" };
+const base = { name: "Acme", description: "", industry: "software", size: "", stage: "", country: "", city: "", linkedinUrl: "", xUrl: "", instagramUrl: "" };
 
 describe("companyDetailsSchema", () => {
   it("acepta los campos vacíos como no informados", () => {
@@ -16,7 +16,7 @@ describe("companyDetailsSchema", () => {
     expect(result).toMatchObject({ size: "11-50", stage: "seed", country: "AR" });
   });
 
-  it.each([{ size: "2-5" }, { stage: "series_z" }, { name: "A" }, { instagramUrl: "javascript:alert(1)" }])(
+  it.each([{ size: "2-5" }, { stage: "series_z" }, { name: "A" }, { industry: "" }, { instagramUrl: "javascript:alert(1)" }])(
     "rechaza %o",
     (override) => {
       expect(companyDetailsSchema.safeParse({ ...base, ...override }).success).toBe(false);

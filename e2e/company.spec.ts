@@ -28,6 +28,9 @@ test("una empresa arma su página y se ve en público", async ({ page }) => {
   await page.keyboard.type("Con equipo propio.");
   await details.getByLabel(/^Etapa/).selectOption("seed");
   await details.getByLabel(/^Tamaño/).selectOption("11-50");
+  // Sin industria se pide completarla (es obligatoria).
+  await expect(details.getByText("Elegí la industria de la empresa", { exact: false })).toBeVisible();
+  await details.getByLabel(/^Industria/).selectOption({ label: "Software y tecnología" });
   await details.getByRole("button", { name: "Guardar" }).click();
   await expectToast(page, "Cambios guardados.");
   // Al volver, un texto de varias líneas ya guardado no cuenta como cambio: no hay nada que guardar.

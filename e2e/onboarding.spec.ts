@@ -1,4 +1,4 @@
-import { admin, expect, expectNoA11yViolations, fillPersonName, openAccountMenu, signIn, test, uniqueEmail } from "./support/fixtures";
+import { admin, chooseArea, expect, expectNoA11yViolations, fillPersonName, openAccountMenu, signIn, test, uniqueEmail } from "./support/fixtures";
 
 test("una candidata elige su rol y queda registrada", async ({ page }) => {
   await signIn(page, uniqueEmail("candidata"));
@@ -11,6 +11,12 @@ test("una candidata elige su rol y queda registrada", async ({ page }) => {
   await expect(page.getByLabel(/Nombre de la empresa/)).toBeHidden();
   await fillPersonName(page, "Ana Pérez");
   await page.getByLabel(/Titular/).fill("Frontend Junior");
+  // El área de trabajo es obligatoria (hasta 3).
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByText("Elegí entre 1 y 3 áreas.")).toBeVisible();
+  await expect(page.getByLabel(/Titular/)).toHaveValue("Frontend Junior");
+  await chooseArea(page);
+  await chooseArea(page, "Datos y analítica");
   // Desde abajo del formulario: el perfil igual se abre arriba, no en el pie.
   await page.setViewportSize({ width: 390, height: 600 });
   await page.getByRole("button", { name: "Continuar" }).scrollIntoViewIfNeeded();
@@ -78,6 +84,7 @@ test("quien entra con Google ve su nombre precargado y elige si usa su foto", as
   await expect(page.locator('img[src^="https://lh3.googleusercontent.com/"]')).toBeVisible();
   await expectNoA11yViolations(page);
 
+  await chooseArea(page);
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.waitForURL("/es/perfil");
   const { data: person } = await admin.from("people").select("avatar_path").eq("user_id", userId).single();

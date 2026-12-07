@@ -5,8 +5,16 @@ const name = { firstName: "Ana", middleName: "", lastName: "Pérez" };
 
 describe("onboardingSchema", () => {
   it("acepta una candidata con nombre, apellido y titular", () => {
-    const result = onboardingSchema.parse({ role: "candidate", firstName: "  Ana ", middleName: " María", lastName: "Pérez ", headline: "Frontend" });
-    expect(result).toEqual({ role: "candidate", firstName: "Ana", middleName: "María", lastName: "Pérez", headline: "Frontend" });
+    const result = onboardingSchema.parse({ role: "candidate", firstName: "  Ana ", middleName: " María", lastName: "Pérez ", headline: "Frontend", areas: ["technology"] });
+    expect(result).toEqual({ role: "candidate", firstName: "Ana", middleName: "María", lastName: "Pérez", headline: "Frontend", areas: ["technology"] });
+  });
+
+  it("la candidata elige entre 1 y 3 áreas de trabajo", () => {
+    const ana = { role: "candidate", firstName: "Ana", middleName: "", lastName: "Pérez", headline: "" };
+    expect(onboardingSchema.safeParse({ ...ana, areas: [] }).success).toBe(false);
+    expect(onboardingSchema.safeParse({ ...ana, areas: ["hr", "legal", "data", "sales"] }).success).toBe(false);
+    expect(onboardingSchema.safeParse({ ...ana, areas: ["astronauta"] }).success).toBe(false);
+    expect(onboardingSchema.safeParse({ ...ana, areas: ["hr", "legal"] }).success).toBe(true);
   });
 
   it("exige nombre y apellido para los dos roles", () => {

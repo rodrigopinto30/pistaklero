@@ -76,6 +76,7 @@ export async function publishJobFor(companyName: string, title: string, { create
       title,
       description: "Oferta de prueba para la gestión de postulantes.",
       language: "es",
+      area: "technology",
       seniority: "junior",
       employment_type: "full_time",
       work_mode: "remote",
@@ -215,6 +216,7 @@ export async function seedCompanyWithJobs(companyName: string, jobs: SeedJob[]) 
       title: job.title,
       description: "Oferta de prueba para los tests de búsqueda.",
       language: job.language ?? "es",
+      area: "technology",
       seniority: job.seniority ?? "junior",
       employment_type: job.employment_type ?? "full_time",
       work_mode: job.work_mode ?? "remote",
@@ -310,10 +312,16 @@ export async function skipSurvey(userId: string) {
   await admin.from("survey_prompts").upsert({ user_id: userId, dismissed_at: new Date().toISOString() });
 }
 
+/** En la bienvenida de la candidata: su área de trabajo (obligatoria, hasta 3). */
+export async function chooseArea(page: Page, area = "Tecnología y desarrollo") {
+  await page.getByRole("group", { name: /En qué área trabajás/ }).getByLabel(area).check();
+}
+
 /** Completa la bienvenida como candidata desde la página actual. */
 export async function onboardAsCandidate(page: Page, fullName = "Ana Pérez", { finishSetup = true, survey = false } = {}) {
   await page.getByLabel(/Busco trabajo/).check();
   await fillPersonName(page, fullName);
+  await chooseArea(page);
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.waitForURL("/es/perfil");
   // Por defecto da por terminada el alta del perfil (para los tests que no la prueban): el perfil
