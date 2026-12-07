@@ -68,6 +68,7 @@ test("en el alta, el CV completa todo el formulario y se revisa antes de finaliz
   await page.getByRole("main").getByRole("button", { name: "Finalizar registro" }).click();
 
   await expectToast(page, "Tu perfil ya está en Pistaklero");
+  await page.getByRole("dialog", { name: "¿Qué esperás de una empresa?" }).getByRole("button", { name: "Completar más tarde" }).click();
   const saved = page.getByRole("region", { name: "Experiencia" });
   for (const title of ["Desarrolladora Full Stack", "Desarrolladora Frontend", "Desarrolladora Junior", "Pasante de sistemas"]) {
     await expect(saved.getByRole("heading", { name: title, exact: true })).toBeVisible();

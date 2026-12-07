@@ -27,6 +27,7 @@ const EMOJI = {
   job_removed: "🗂️",
   external_followup: "🔔",
   external_stale: "⏳",
+  survey_pending: "💬",
 } as const;
 
 type Data = Record<string, string | number | undefined>;
@@ -69,6 +70,10 @@ export default async function NotificationsPage() {
       case "job_paused":
       case "job_removed":
         return { text: t(`kinds.${kind}`, { company: text("company"), job: text("job_title") }), href: "/my-applications" as const };
+      case "survey_pending":
+        return text("audience") === "company"
+          ? { text: t("kinds.survey_pending_company"), href: { pathname: "/dashboard/company" as const, query: { cuestionario: "1" } } }
+          : { text: t("kinds.survey_pending"), href: { pathname: "/profile" as const, query: { cuestionario: "1" } } };
       case "role_changed":
         return { text: t("kinds.role_changed", { role: t(`roles.${text("role") === "owner" ? "owner" : "member"}`), company: text("company") }), href: "/dashboard/team" as const };
     }

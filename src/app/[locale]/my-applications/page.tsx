@@ -16,6 +16,8 @@ import { Emoji } from "@/components/emoji";
 import { ConfirmButton } from "@/components/confirm-button";
 import { BackLink } from "@/components/back-link";
 import { ApplicationTimeline } from "@/components/applications/timeline";
+import { type SurveyStats, SurveyInsights } from "@/components/surveys/survey-insights";
+import { COMPANY_SURVEY_ENABLED } from "@/lib/surveys/questions";
 
 const OPEN = ["received", "viewed", "in_review", "shortlisted", "interview"];
 
@@ -47,6 +49,8 @@ export default async function MyApplicationsPage() {
     .from("external_applications")
     .select("job_id, created_at, stage, stage_changed_at, jobs(title, slug, language, companies(name, slug)), external_application_events(stage, created_at)")
     .order("created_at", { ascending: false });
+  // Cómo contratan las empresas (totales anónimos; el cuestionario de empresas todavía no se muestra).
+  const companyStats = COMPANY_SURVEY_ENABLED ? (await supabase.rpc("company_survey_stats")).data : null;
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
@@ -55,6 +59,8 @@ export default async function MyApplicationsPage() {
         <h1 className="text-3xl font-semibold tracking-tight">{t("title")} <Emoji symbol="📬" /></h1>
         <p className="text-muted-foreground">{t("subtitle")}</p>
       </div>
+
+      {companyStats && <SurveyInsights audience="company" stats={companyStats as unknown as SurveyStats} />}
 
       {(applications ?? []).length === 0 && (external ?? []).length === 0 ? (
         <div className="flex flex-col items-start gap-3 rounded-2xl bg-card shadow-soft p-6">

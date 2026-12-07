@@ -16,6 +16,9 @@ import { StackSection } from "./_components/stack-section";
 import { WebsiteForm } from "./_components/website-form";
 import { Emoji } from "@/components/emoji";
 import { BackLink } from "@/components/back-link";
+import { SurveyCheck } from "@/components/surveys/survey-check";
+import { SurveySection } from "@/components/surveys/survey-section";
+import { answersFromRow, COMPANY_SURVEY_ENABLED } from "@/lib/surveys/questions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Company");
@@ -28,9 +31,11 @@ export default async function CompanyEditPage() {
   const t = await getTranslations("Company");
 
   const supabase = await createClient();
-  const [catalog, stack] = await Promise.all([
+  const [catalog, stack, survey] = await Promise.all([
     supabase.from("skills").select("id, name_es, name_en").in("category", ["language", "framework", "tool", "data", "design"]).order("slug"),
     supabase.from("company_skills").select("skill_id, skills(name_es, name_en)").eq("company_id", c.id),
+    // El cuestionario de empresas está listo pero todavía no se muestra.
+    COMPANY_SURVEY_ENABLED ? supabase.from("company_surveys").select("*").eq("company_id", c.id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const name = (s: { name_es: string; name_en: string } | null) => (locale === "en" ? s?.name_en : s?.name_es) ?? "";
 
@@ -68,6 +73,7 @@ export default async function CompanyEditPage() {
   // Ya armada: cada sección se guarda por separado, una debajo de la otra.
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+      {COMPANY_SURVEY_ENABLED && <SurveyCheck />}
       <BackLink fallback="/dashboard" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
@@ -93,6 +99,11 @@ export default async function CompanyEditPage() {
       <SectionCard id="stack" title={t("stack.title")} description={t("stack.hint")}>
         <StackSection catalog={catalogOptions} selected={(stack.data ?? []).map((s) => ({ id: s.skill_id, name: name(s.skills) }))} />
       </SectionCard>
+      {COMPANY_SURVEY_ENABLED && (
+        <SectionCard id="survey" title={t("survey.title")} description={t("survey.hint")}>
+          <SurveySection audience="company" answers={survey.data ? answersFromRow("company", survey.data) : null} />
+        </SectionCard>
+      )}
     </div>
   );
 }

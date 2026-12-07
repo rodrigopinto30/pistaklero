@@ -277,6 +277,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"candidate_surveys": {
+                  Row: {
+                    "created_at": string,"junior_max": number,"junior_min": number,"priorities": (string)[],"red_flags": (string)[],"response_time": string,"support": string,"take_home": string,"trainee_max": number,"trainee_min": number,"transparency": (string)[],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"junior_max": number,"junior_min": number,"priorities": (string)[],"red_flags": (string)[],"response_time": string,"support": string,"take_home": string,"trainee_max": number,"trainee_min": number,"transparency": (string)[],"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"junior_max"?: number,"junior_min"?: number,"priorities"?: (string)[],"red_flags"?: (string)[],"response_time"?: string,"support"?: string,"take_home"?: string,"trainee_max"?: number,"trainee_min"?: number,"transparency"?: (string)[],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "candidate_surveys_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "candidates"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"candidates": {
                   Row: {
                     "availability": Database["public"]['Enums']["availability"],"bio": string,"city": string | null,"country": string | null,"cover_path": string | null,"created_at": string,"github_url": string | null,"headline": string,"languages": NonNullable<Json>,"linkedin_url": string | null,"setup_completed_at": string | null,"slug": string,"updated_at": string,"user_id": string,"visibility": Database["public"]['Enums']["profile_visibility"],"website_url": string | null
@@ -432,6 +452,32 @@ isOneToOne: false
       columns: ["skill_id"]
 isOneToOne: false
       referencedRelation: "skills"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"company_surveys": {
+                  Row: {
+                    "answered_by": string | null,"company_id": string,"created_at": string,"feedback": string,"junior_max": number,"junior_min": number,"junior_to_ssr": string,"stages": (string)[],"support": (string)[],"time_to_offer": string,"trainee_max": number,"trainee_min": number,"updated_at": string,"valued": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_by"?: string | null,"company_id": string,"created_at"?: string,"feedback": string,"junior_max": number,"junior_min": number,"junior_to_ssr": string,"stages": (string)[],"support": (string)[],"time_to_offer": string,"trainee_max": number,"trainee_min": number,"updated_at"?: string,"valued": (string)[]
+                  }
+                  Update: {
+                    "answered_by"?: string | null,"company_id"?: string,"created_at"?: string,"feedback"?: string,"junior_max"?: number,"junior_min"?: number,"junior_to_ssr"?: string,"stages"?: (string)[],"support"?: (string)[],"time_to_offer"?: string,"trainee_max"?: number,"trainee_min"?: number,"updated_at"?: string,"valued"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_surveys_answered_by_fkey"
+      columns: ["answered_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "company_surveys_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: true
+      referencedRelation: "companies"
       referencedColumns: ["id"]
     }
                   ]
@@ -1037,6 +1083,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"survey_prompts": {
+                  Row: {
+                    "created_at": string,"dismissed_at": string | null,"show_after": string,"snoozes": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"dismissed_at"?: string | null,"show_after"?: string,"snoozes"?: number,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"dismissed_at"?: string | null,"show_after"?: string,"snoozes"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "survey_prompts_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"user_blocks": {
                   Row: {
                     "blocked_id": string,"blocker_id": string,"created_at": string
@@ -1199,6 +1265,9 @@ isOneToOne: false
 "candidate_suggestions":
 { Args: { "p_candidate_id": string }; Returns: (string)[]
                            },
+"candidate_survey_stats":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "change_application_status":
 { Args: { "p_application_id": string,"p_message"?: string,"p_reason"?: Database["public"]['Enums']["rejection_reason"],"p_to": Database["public"]['Enums']["application_status"] }; Returns: undefined
                            },
@@ -1256,6 +1325,9 @@ isOneToOne: false
               "applications": number,"by_status": Json,"created_at": string,"created_by": string,"creator_name": string,"external": boolean,"external_clicks": number,"id": string,"published_at": string,"seniority": Database["public"]['Enums']["seniority"],"slug": string,"status": Database["public"]['Enums']["job_status"],"title": string,"total_count": number,"valid_through": string,"views": number,"views_7d": number,"work_mode": Database["public"]['Enums']["work_mode"]
             }[]
                            },
+"company_survey_stats":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "complete_candidate_setup":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -1300,6 +1372,12 @@ isOneToOne: false
                            },
 "delete_post":
 { Args: { "p_post_id": string }; Returns: undefined
+                           },
+"dismiss_my_survey":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"distinct_options":
+{ Args: { "p_values": (string)[] }; Returns: (string)[]
                            },
 "domain_from_url":
 { Args: { "p_url": string }; Returns: string
@@ -1393,6 +1471,9 @@ isOneToOne: false
               "job_id": string,"status": Database["public"]['Enums']["application_status"],"total": number
             }[]
                            },
+"my_survey_status":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "normalize_post_tag":
 { Args: { "p_tag": string }; Returns: string
                            },
@@ -1461,6 +1542,12 @@ isOneToOne: false
 "round_salary":
 { Args: { "p_value": number }; Returns: number
                            },
+"save_my_candidate_survey":
+{ Args: { "p_junior_max": number,"p_junior_min": number,"p_priorities": (string)[],"p_red_flags": (string)[],"p_response_time": string,"p_support": string,"p_take_home": string,"p_trainee_max": number,"p_trainee_min": number,"p_transparency": (string)[] }; Returns: undefined
+                           },
+"save_my_company_survey":
+{ Args: { "p_feedback": string,"p_junior_max": number,"p_junior_min": number,"p_junior_to_ssr": string,"p_stages": (string)[],"p_support": (string)[],"p_time_to_offer": string,"p_trainee_max": number,"p_trainee_min": number,"p_valued": (string)[] }; Returns: undefined
+                           },
 "save_my_name":
 { Args: { "p_first_name": string,"p_last_name": string,"p_middle_name": string }; Returns: undefined
                            },
@@ -1499,6 +1586,9 @@ isOneToOne: false
                            },
 "slugify":
 { Args: { "p_value": string }; Returns: string
+                           },
+"snooze_my_survey":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "start_conversation":
 { Args: { "p_body": string,"p_recipient": string }; Returns: string
@@ -1573,7 +1663,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "actor_type": "candidate"|"recruiter"|"system","app_locale": "es"|"en","application_status": "received"|"viewed"|"in_review"|"shortlisted"|"interview"|"hired"|"rejected"|"no_response"|"withdrawn"|"job_closed","availability": "immediate"|"two_weeks"|"freelance_only"|"not_looking","company_size": "1-10"|"11-50"|"51-200"|"201-1000"|"1000+","company_stage": "pre_seed"|"seed"|"series_a_plus"|"bootstrapped"|"established","company_status": "unclaimed"|"active"|"suspended","conversation_state": "accepted"|"request"|"ignored","currency": "USD"|"ARS"|"EUR"|"BRL"|"MXN"|"CLP"|"COP"|"UYU","email_status": "pending"|"sent"|"failed","employment_type": "full_time"|"part_time"|"contract"|"internship"|"freelance","external_stage": "applied"|"contacted"|"interview"|"offer"|"hired"|"rejected"|"no_response","import_provider": "manual"|"greenhouse"|"lever"|"ashby"|"workable","job_source": "native"|"imported","job_status": "draft"|"published"|"closed"|"hidden"|"ended","member_role": "owner"|"member","message_report_reason": "spam"|"scam"|"offensive"|"other","notification_kind": "application_status"|"new_applicant"|"post_liked"|"company_liked"|"job_matches"|"member_joined"|"role_changed"|"job_paused"|"job_removed"|"external_followup"|"external_stale","post_report_reason": "spam"|"offensive"|"scam"|"other","post_status": "published"|"hidden","profile_visibility": "companies_only"|"public"|"hidden","question_type": "short_text"|"single_choice","rejection_reason": "experience"|"skills"|"other_profile"|"location"|"salary"|"filled","report_reason": "scam"|"fake"|"discrimination"|"other","report_status": "open"|"dismissed"|"actioned","response_badge": "new"|"fast"|"medium"|"slow","salary_basis": "gross"|"net","salary_period": "hour"|"month"|"year","salary_visibility": "private"|"applied_companies","search_end_reason": "filled"|"cancelled","seniority": "trainee"|"junior"|"semi_senior"|"senior"|"lead","skill_category": "language"|"framework"|"tool"|"data"|"design"|"marketing"|"soft","skill_level": "basic"|"intermediate"|"advanced"|"expert","user_role": "candidate"|"recruiter"|"admin","work_mode": "remote"|"hybrid"|"onsite"
+            "actor_type": "candidate"|"recruiter"|"system","app_locale": "es"|"en","application_status": "received"|"viewed"|"in_review"|"shortlisted"|"interview"|"hired"|"rejected"|"no_response"|"withdrawn"|"job_closed","availability": "immediate"|"two_weeks"|"freelance_only"|"not_looking","company_size": "1-10"|"11-50"|"51-200"|"201-1000"|"1000+","company_stage": "pre_seed"|"seed"|"series_a_plus"|"bootstrapped"|"established","company_status": "unclaimed"|"active"|"suspended","conversation_state": "accepted"|"request"|"ignored","currency": "USD"|"ARS"|"EUR"|"BRL"|"MXN"|"CLP"|"COP"|"UYU","email_status": "pending"|"sent"|"failed","employment_type": "full_time"|"part_time"|"contract"|"internship"|"freelance","external_stage": "applied"|"contacted"|"interview"|"offer"|"hired"|"rejected"|"no_response","import_provider": "manual"|"greenhouse"|"lever"|"ashby"|"workable","job_source": "native"|"imported","job_status": "draft"|"published"|"closed"|"hidden"|"ended","member_role": "owner"|"member","message_report_reason": "spam"|"scam"|"offensive"|"other","notification_kind": "application_status"|"new_applicant"|"post_liked"|"company_liked"|"job_matches"|"member_joined"|"role_changed"|"job_paused"|"job_removed"|"external_followup"|"external_stale"|"survey_pending","post_report_reason": "spam"|"offensive"|"scam"|"other","post_status": "published"|"hidden","profile_visibility": "companies_only"|"public"|"hidden","question_type": "short_text"|"single_choice","rejection_reason": "experience"|"skills"|"other_profile"|"location"|"salary"|"filled","report_reason": "scam"|"fake"|"discrimination"|"other","report_status": "open"|"dismissed"|"actioned","response_badge": "new"|"fast"|"medium"|"slow","salary_basis": "gross"|"net","salary_period": "hour"|"month"|"year","salary_visibility": "private"|"applied_companies","search_end_reason": "filled"|"cancelled","seniority": "trainee"|"junior"|"semi_senior"|"senior"|"lead","skill_category": "language"|"framework"|"tool"|"data"|"design"|"marketing"|"soft","skill_level": "basic"|"intermediate"|"advanced"|"expert","user_role": "candidate"|"recruiter"|"admin","work_mode": "remote"|"hybrid"|"onsite"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1689,7 +1779,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "actor_type": ["candidate", "recruiter", "system"],"app_locale": ["es", "en"],"application_status": ["received", "viewed", "in_review", "shortlisted", "interview", "hired", "rejected", "no_response", "withdrawn", "job_closed"],"availability": ["immediate", "two_weeks", "freelance_only", "not_looking"],"company_size": ["1-10", "11-50", "51-200", "201-1000", "1000+"],"company_stage": ["pre_seed", "seed", "series_a_plus", "bootstrapped", "established"],"company_status": ["unclaimed", "active", "suspended"],"conversation_state": ["accepted", "request", "ignored"],"currency": ["USD", "ARS", "EUR", "BRL", "MXN", "CLP", "COP", "UYU"],"email_status": ["pending", "sent", "failed"],"employment_type": ["full_time", "part_time", "contract", "internship", "freelance"],"external_stage": ["applied", "contacted", "interview", "offer", "hired", "rejected", "no_response"],"import_provider": ["manual", "greenhouse", "lever", "ashby", "workable"],"job_source": ["native", "imported"],"job_status": ["draft", "published", "closed", "hidden", "ended"],"member_role": ["owner", "member"],"message_report_reason": ["spam", "scam", "offensive", "other"],"notification_kind": ["application_status", "new_applicant", "post_liked", "company_liked", "job_matches", "member_joined", "role_changed", "job_paused", "job_removed", "external_followup", "external_stale"],"post_report_reason": ["spam", "offensive", "scam", "other"],"post_status": ["published", "hidden"],"profile_visibility": ["companies_only", "public", "hidden"],"question_type": ["short_text", "single_choice"],"rejection_reason": ["experience", "skills", "other_profile", "location", "salary", "filled"],"report_reason": ["scam", "fake", "discrimination", "other"],"report_status": ["open", "dismissed", "actioned"],"response_badge": ["new", "fast", "medium", "slow"],"salary_basis": ["gross", "net"],"salary_period": ["hour", "month", "year"],"salary_visibility": ["private", "applied_companies"],"search_end_reason": ["filled", "cancelled"],"seniority": ["trainee", "junior", "semi_senior", "senior", "lead"],"skill_category": ["language", "framework", "tool", "data", "design", "marketing", "soft"],"skill_level": ["basic", "intermediate", "advanced", "expert"],"user_role": ["candidate", "recruiter", "admin"],"work_mode": ["remote", "hybrid", "onsite"]
+            "actor_type": ["candidate", "recruiter", "system"],"app_locale": ["es", "en"],"application_status": ["received", "viewed", "in_review", "shortlisted", "interview", "hired", "rejected", "no_response", "withdrawn", "job_closed"],"availability": ["immediate", "two_weeks", "freelance_only", "not_looking"],"company_size": ["1-10", "11-50", "51-200", "201-1000", "1000+"],"company_stage": ["pre_seed", "seed", "series_a_plus", "bootstrapped", "established"],"company_status": ["unclaimed", "active", "suspended"],"conversation_state": ["accepted", "request", "ignored"],"currency": ["USD", "ARS", "EUR", "BRL", "MXN", "CLP", "COP", "UYU"],"email_status": ["pending", "sent", "failed"],"employment_type": ["full_time", "part_time", "contract", "internship", "freelance"],"external_stage": ["applied", "contacted", "interview", "offer", "hired", "rejected", "no_response"],"import_provider": ["manual", "greenhouse", "lever", "ashby", "workable"],"job_source": ["native", "imported"],"job_status": ["draft", "published", "closed", "hidden", "ended"],"member_role": ["owner", "member"],"message_report_reason": ["spam", "scam", "offensive", "other"],"notification_kind": ["application_status", "new_applicant", "post_liked", "company_liked", "job_matches", "member_joined", "role_changed", "job_paused", "job_removed", "external_followup", "external_stale", "survey_pending"],"post_report_reason": ["spam", "offensive", "scam", "other"],"post_status": ["published", "hidden"],"profile_visibility": ["companies_only", "public", "hidden"],"question_type": ["short_text", "single_choice"],"rejection_reason": ["experience", "skills", "other_profile", "location", "salary", "filled"],"report_reason": ["scam", "fake", "discrimination", "other"],"report_status": ["open", "dismissed", "actioned"],"response_badge": ["new", "fast", "medium", "slow"],"salary_basis": ["gross", "net"],"salary_period": ["hour", "month", "year"],"salary_visibility": ["private", "applied_companies"],"search_end_reason": ["filled", "cancelled"],"seniority": ["trainee", "junior", "semi_senior", "senior", "lead"],"skill_category": ["language", "framework", "tool", "data", "design", "marketing", "soft"],"skill_level": ["basic", "intermediate", "advanced", "expert"],"user_role": ["candidate", "recruiter", "admin"],"work_mode": ["remote", "hybrid", "onsite"]
           }
         }
 } as const

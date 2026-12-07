@@ -307,6 +307,10 @@
       "submit": "Finish sign-up",
       "submitting": "Saving…",
       "certificationHint": "Courses and certificates that add to your profile."
+    },
+    "survey": {
+      "title": "What you expect from a company",
+      "hint": "Your answers are anonymous: companies only see totals."
     }
   },
   "PublicProfile": {
@@ -410,6 +414,10 @@
       "submitting": "Saving…",
       "pending": "Finish setting up your company page: people want to know who they're applying to.",
       "pendingLink": "Complete now"
+    },
+    "survey": {
+      "title": "How you bring in people who are starting out",
+      "hint": "Answers belong to the company and are anonymous: job seekers only see totals."
     }
   },
   "Dashboard": {
@@ -1260,7 +1268,7 @@
         },
         "visibility": {
           "title": "Who sees what",
-          "body": "By default, your profile is visible only to registered companies; you can make it public or hide it. Companies you block never see it. Your salary expectation is private unless you choose to share it with the companies you apply to."
+          "body": "By default, your profile is visible only to registered companies; you can make it public or hide it. Companies you block never see it. Your salary expectation is private unless you choose to share it with the companies you apply to. If you answer the optional questionnaire (\"What do you expect from a company?\"), your answers are private: nobody sees yours, and only anonymous totals are shown, once there are at least 20 answers."
         },
         "cookies": {
           "title": "Cookies",
@@ -1789,7 +1797,9 @@
       "job_paused": "{company} paused the job “{job}”. Your application is still saved.",
       "job_removed": "{company} deleted the job “{job}”. Your application stays in your history.",
       "external_followup": "Any news about “{job}”? Tell us how it's going in My applications.",
-      "external_stale": "A month with no news about “{job}”. Mark it as “No response”?"
+      "external_stale": "A month with no news about “{job}”. Mark it as “No response”?",
+      "survey_pending": "Tell us what you expect from a company: it's 8 questions and helps make job posts clearer.",
+      "survey_pending_company": "Tell job seekers how you bring in people who are starting out: it's 8 questions."
     }
   },
   "Editor": {
@@ -2252,6 +2262,249 @@
         "description": "You'll lose {count, plural, one {the generated position} other {the # generated positions}} and the changes you made.",
         "stay": "Keep reviewing",
         "leave": "Leave and discard"
+      }
+    }
+  },
+  "Surveys": {
+    "close": "Close",
+    "steps": "Questionnaire sections",
+    "back": "Back",
+    "next": "Next",
+    "send": "Send",
+    "save": "Save changes",
+    "later": "Finish later",
+    "closeNote": "If you close it, we won't show it again. You can fill it in anytime from your profile.",
+    "closeNoteCompany": "If you close it, we won't show it again. You can fill it in anytime from the company page.",
+    "anonymous": "Answers are anonymous: nobody sees who answered what, only totals. You can change them anytime.",
+    "thanks": "Thank you! Your answers now count.",
+    "updated": "Answers updated.",
+    "failed": "We couldn't save the answers. Please try again.",
+    "answeredNote": "You've already answered. You can change your answers anytime.",
+    "start": "Fill in the questionnaire",
+    "edit": "Edit answers",
+    "hints": {
+      "range": "Move the handles to the range you think fits.",
+      "single": "Choose one option.",
+      "upTo": "Choose up to {max}.",
+      "many": "Choose all that apply."
+    },
+    "errors": {
+      "range": "Mark a range by moving the handles.",
+      "single": "Choose one option.",
+      "multi": "Choose at least one option."
+    },
+    "range": {
+      "from": "From",
+      "to": "To",
+      "years": "{count, plural, one {# year} other {# years}}",
+      "yearsOrMore": "{count} years or more",
+      "between": "Between {from} and {to}",
+      "exactly": "{years}",
+      "untouched": "Not marked yet",
+      "span": "{from} to {to}"
+    },
+    "insights": {
+      "basedOn": "Based on {count, plural, one {# anonymous answer} other {# anonymous answers}}.",
+      "percent": "{pct}%",
+      "barLabel": "{label}: {pct}%"
+    },
+    "candidate": {
+      "title": "What do you expect from a company?",
+      "intro": "It's 8 questions and takes less than 2 minutes. With your answers, companies see what job seekers value right when they're writing a job post, so they publish clearer posts with fair requirements and the information that really matters to you.",
+      "sectionHint": "8 questions, less than 2 minutes. They help companies publish clearer posts with fair requirements.",
+      "sections": {
+        "experience": "Experience",
+        "offers": "Job posts",
+        "process": "The process"
+      },
+      "questions": {
+        "trainee": {
+          "label": "How many years of experience do you think a Trainee role calls for?"
+        },
+        "junior": {
+          "label": "And a Junior role?"
+        },
+        "priorities": {
+          "label": "When you see a job post, what matters most to you?",
+          "options": {
+            "salary": "The salary",
+            "schedule": "The schedule",
+            "work_mode": "The work mode (remote, hybrid or on-site)",
+            "daily_tasks": "The day-to-day tasks",
+            "tech_stack": "The technologies",
+            "requirements": "The requirements",
+            "team": "The team and the environment",
+            "training": "Training and support",
+            "growth": "Room to grow"
+          }
+        },
+        "transparency": {
+          "label": "What does a job post need for it to feel transparent?",
+          "options": {
+            "salary_range": "A published salary range",
+            "schedule": "A clearly defined schedule",
+            "work_mode_location": "Clear work mode and location",
+            "daily_tasks": "What you'll do day to day",
+            "tech_stack": "Specific technologies",
+            "process_steps": "The stages and timing of the process",
+            "company_name": "The company name in plain sight"
+          }
+        },
+        "red_flags": {
+          "label": "What makes you hesitate or skip a job post?",
+          "options": {
+            "experience_mismatch": "Asking for more experience than the level suggests",
+            "long_stack": "A very long list of technologies",
+            "no_salary": "No salary mentioned",
+            "vague_phrases": "Vague phrases (\"dynamic environment\") without concrete tasks",
+            "no_work_mode": "No clear work mode",
+            "long_process": "A very long hiring process"
+          }
+        },
+        "support": {
+          "label": "What support do you expect in your first months?",
+          "options": {
+            "mentor": "A go-to person (mentor)",
+            "onboarding": "A structured onboarding",
+            "pairing_reviews": "Pairing and having my work reviewed",
+            "paid_training": "Paid training",
+            "self_learning": "Learning on my own, with someone to ask"
+          }
+        },
+        "take_home": {
+          "label": "If you're asked to do a take-home technical test, how much time seems reasonable?",
+          "options": {
+            "up_to_2h": "Up to 2 hours",
+            "half_day": "Half a day",
+            "one_day": "One day",
+            "longer_with_feedback": "Longer, if there's feedback",
+            "live_only": "I prefer live tests"
+          }
+        },
+        "response_time": {
+          "label": "After applying, how soon do you expect an answer?",
+          "options": {
+            "lt_1w": "Less than a week",
+            "w1_2": "1 to 2 weeks",
+            "w2_4": "2 to 4 weeks",
+            "gt_1m": "More than a month"
+          }
+        }
+      },
+      "insights": {
+        "title": "What job seekers expect",
+        "hint": "So your post is clear and its requirements are fair.",
+        "rangeLine": "{pct}% think a {level} role calls for {span} of experience.",
+        "levels": {
+          "trainee": "Trainee",
+          "junior": "Junior"
+        },
+        "headings": {
+          "priorities": "What matters most in a job post",
+          "transparency": "What makes a job post transparent",
+          "red_flags": "What makes them hesitate or skip a post",
+          "support": "The support they expect",
+          "take_home": "How long a take-home test should take",
+          "response_time": "How soon they expect an answer"
+        }
+      }
+    },
+    "company": {
+      "title": "How do you bring in people who are starting out?",
+      "intro": "It's 8 questions about how you bring in people early in their careers. Job seekers only see totals, without company names: it helps them prepare and apply where they fit, and you get better-matched applications.",
+      "sectionHint": "8 questions about how you bring in people who are starting out. One person answers for the company, and anyone on the team can change the answers.",
+      "sections": {
+        "experience": "Experience",
+        "team": "The team",
+        "process": "The process"
+      },
+      "questions": {
+        "trainee": {
+          "label": "How many years of experience do you expect for a Trainee role?"
+        },
+        "junior": {
+          "label": "And for a Junior role?"
+        },
+        "valued": {
+          "label": "When assessing someone who's just starting out, what matters most?",
+          "options": {
+            "own_projects": "Personal projects",
+            "degree": "A degree or studies in progress",
+            "courses": "Courses or bootcamps",
+            "prior_experience": "Previous experience, even in another field",
+            "internships": "Internships",
+            "eagerness": "Eagerness to learn",
+            "english": "English",
+            "our_stack": "Knowing our technologies"
+          }
+        },
+        "support": {
+          "label": "What support do you offer in the first months?",
+          "options": {
+            "mentor": "A go-to person (mentor)",
+            "onboarding": "A structured onboarding",
+            "pairing": "Pairing",
+            "code_reviews": "Work reviews",
+            "paid_training": "Paid training",
+            "course_budget": "A learning budget",
+            "none": "Nothing formal yet"
+          }
+        },
+        "stages": {
+          "label": "What stages does your hiring process have?",
+          "options": {
+            "intro_interview": "Intro interview",
+            "take_home": "Take-home test",
+            "live_test": "Live test",
+            "technical_interview": "Technical interview",
+            "team_chat": "Chat with the team"
+          }
+        },
+        "time_to_offer": {
+          "label": "How long does it usually take from application to offer?",
+          "options": {
+            "lt_1w": "Less than a week",
+            "w1_2": "1 to 2 weeks",
+            "w2_4": "2 to 4 weeks",
+            "gt_1m": "More than a month"
+          }
+        },
+        "feedback": {
+          "label": "If someone doesn't move forward, what do you tell them?",
+          "options": {
+            "always_reason": "We always let them know, with the reason",
+            "notice_only": "We let them know, without the reason",
+            "sometimes": "Sometimes we let them know",
+            "none": "Nothing yet"
+          }
+        },
+        "junior_to_ssr": {
+          "label": "On your team, how long does it usually take to go from Junior to Mid-level?",
+          "options": {
+            "lt_1y": "Less than a year",
+            "y1_2": "1 to 2 years",
+            "y2_3": "2 to 3 years",
+            "gt_3y": "More than 3 years",
+            "no_levels": "We don't use those levels"
+          }
+        }
+      },
+      "insights": {
+        "title": "How companies hire",
+        "hint": "What companies say about how they bring in people who are starting out.",
+        "rangeLine": "{pct}% of companies ask for {span} of experience for a {level} role.",
+        "levels": {
+          "trainee": "Trainee",
+          "junior": "Junior"
+        },
+        "headings": {
+          "valued": "What matters most when assessing",
+          "support": "The support they offer",
+          "stages": "The stages of the process",
+          "time_to_offer": "How long they take to make an offer",
+          "feedback": "Whether they let people know when they don't move forward",
+          "junior_to_ssr": "How long it takes to go from Junior to Mid-level"
+        }
       }
     }
   }

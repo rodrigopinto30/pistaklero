@@ -305,8 +305,13 @@ export async function fillPersonName(page: Page, fullName: string) {
   await page.getByLabel(/^Apellido/).fill(rest.join(" ") || "Prueba");
 }
 
+/** Da por cerrado el cuestionario (para que no tape la página en los tests que no lo prueban). */
+export async function skipSurvey(userId: string) {
+  await admin.from("survey_prompts").upsert({ user_id: userId, dismissed_at: new Date().toISOString() });
+}
+
 /** Completa la bienvenida como candidata desde la página actual. */
-export async function onboardAsCandidate(page: Page, fullName = "Ana Pérez", { finishSetup = true } = {}) {
+export async function onboardAsCandidate(page: Page, fullName = "Ana Pérez", { finishSetup = true, survey = false } = {}) {
   await page.getByLabel(/Busco trabajo/).check();
   await fillPersonName(page, fullName);
   await page.getByRole("button", { name: "Continuar" }).click();
@@ -314,7 +319,10 @@ export async function onboardAsCandidate(page: Page, fullName = "Ana Pérez", { 
   // Por defecto da por terminada el alta del perfil (para los tests que no la prueban): el perfil
   // queda en modo edición, por secciones.
   if (finishSetup) {
-    await admin.from("candidates").update({ setup_completed_at: new Date().toISOString() }).eq("user_id", await userIdOf(page));
+    const userId = await userIdOf(page);
+    await admin.from("candidates").update({ setup_completed_at: new Date().toISOString() }).eq("user_id", userId);
+    // El cuestionario aparece al terminar el alta: salvo en sus propios tests, queda cerrado.
+    if (!survey) await skipSurvey(userId);
     // goto (no reload): espera a que la página hidrate antes de que el test haga clic.
     await page.goto("/es/perfil");
   }
@@ -324,7 +332,7 @@ export async function onboardAsCandidate(page: Page, fullName = "Ana Pérez", { 
  * Completa la bienvenida como empresa desde la página actual. Por defecto también da por terminada
  * el alta de la página de la empresa (para los tests que no la prueban) y deja la página en el panel.
  */
-export async function onboardAsCompany(page: Page, companyName: string, website: string, fullName = "Rita Reclutadora", { finishSetup = true } = {}) {
+export async function onboardAsCompany(page: Page, companyName: string, website: string, fullName = "Rita Reclutadora", { finishSetup = true, survey = false } = {}) {
   await page.getByLabel(/Busco talento/).check();
   await fillPersonName(page, fullName);
   await page.getByLabel(/Nombre de la empresa/).fill(companyName);
@@ -333,6 +341,8 @@ export async function onboardAsCompany(page: Page, companyName: string, website:
   await page.waitForURL("/es/panel/empresa");
   if (finishSetup) {
     await admin.from("companies").update({ setup_completed_at: new Date().toISOString() }).eq("name", companyName);
+    // El cuestionario de empresas (cuando se muestre) aparece al terminar el alta: salvo en sus tests, cerrado.
+    if (!survey) await skipSurvey(await userIdOf(page));
     await page.goto("/es/panel");
   }
 }
