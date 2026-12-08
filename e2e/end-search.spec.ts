@@ -50,6 +50,18 @@ test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona"
   await dialog.getByRole("button", { name: "Finalizar búsqueda" }).click();
   await expect(dialog.getByRole("radio").first()).toBeFocused();
   await dialog.getByLabel("Cubrimos el puesto").check();
+  // Había una persona en proceso: pide qué se priorizó (sin elegir no avanza) y arma un único mensaje.
+  await expect(dialog.getByText("Hay 1 persona en proceso: le mandamos este mensaje.")).toBeVisible();
+  const prioritized = dialog.getByRole("group", { name: "¿Qué priorizaron para este puesto?" });
+  // La oferta no tiene requisitos cargados: aparecen los habituales de su área.
+  await expect(prioritized.getByRole("group", { name: "Habituales en Tecnología y desarrollo" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Finalizar búsqueda" }).click();
+  await expect(prioritized.getByRole("checkbox").first()).toBeFocused();
+  await prioritized.getByLabel("JavaScript").check();
+  await prioritized.getByLabel("Años de experiencia").check();
+  const message = dialog.getByLabel("Mensaje para quienes seguían en proceso");
+  await expect(message).toHaveValue(/Te contamos que ya cubrimos el puesto\.\n\nPara este puesto priorizamos experiencia con JavaScript\. Además, buscábamos más años de experiencia en roles similares\./);
+  await expectNoA11yViolations(recruiter);
   await dialog.getByRole("button", { name: "Finalizar búsqueda" }).click();
   await expectToast(recruiter, "Finalizaste la búsqueda");
   await expect(recruiter.getByText("Búsqueda finalizada", { exact: true }).filter({ visible: true }).first()).toBeVisible();
@@ -62,8 +74,12 @@ test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona"
   await expect(item.getByRole("link", { name: title })).toBeVisible();
   await expect(item.getByText("Búsqueda finalizada", { exact: true }).first()).toBeVisible();
   await expect(item.getByText("La empresa cubrió el puesto.")).toBeVisible();
+  await expect(item.getByRole("list", { name: "Lo que priorizaron" }).getByRole("listitem")).toHaveText(["JavaScript", "Años de experiencia"]);
+  await expect(item.getByText(/Para este puesto priorizamos experiencia con JavaScript/)).toBeVisible();
   await expectNoA11yViolations(candidate);
-  expect(await lastEmailText(await emailOf(candidateId))).toContain("La empresa cubrió el puesto.");
+  const emailText = await lastEmailText(await emailOf(candidateId));
+  expect(emailText).toContain("La empresa cubrió el puesto.");
+  expect(emailText).toContain("Lo que priorizaron: JavaScript, Años de experiencia.");
 
   // La oferta lo dice a quien entre.
   await item.getByRole("link", { name: title }).click();

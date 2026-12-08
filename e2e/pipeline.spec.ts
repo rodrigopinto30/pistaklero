@@ -22,6 +22,12 @@ test("la empresa gestiona a quien se postuló y la candidata se entera de todo",
   await onboardAsCompany(recruiter, companyName, domain);
   const title = `Analista ${Date.now().toString(36)}`;
   const job = await publishJobFor(companyName, title);
+  // Los requisitos de la oferta son las primeras opciones de la devolución al descartar.
+  await admin.from("job_requirements").insert([
+    { job_id: job.id, position: 1, name: "React.js", years: 2 },
+    { job_id: job.id, position: 2, name: "TypeScript", years: null },
+    { job_id: job.id, position: 3, name: "SQL", years: null },
+  ]);
 
   // La candidata se postula
   const candidate = await (await browser.newContext()).newPage();
@@ -65,16 +71,37 @@ test("la empresa gestiona a quien se postuló y la candidata se entera de todo",
   expect(shortlistEmail.Subject).toBe(`Novedades de tu postulación: ${title}`);
   expect(shortlistEmail.Text).toContain("te preseleccionó");
 
-  // La descarta: el motivo es obligatorio (sin elegirlo no se envía) y el mensaje trae la plantilla amable.
-  await recruiter.getByText("Descartar a Carla Díaz con un mensaje").click();
-  await expect(recruiter.getByLabel("Mensaje para la persona")).toHaveValue(/Gracias por postularte a/);
-  const reasons = recruiter.getByRole("group", { name: /Motivo/ });
-  await expect(reasons.getByRole("radio")).toHaveCount(6);
-  await recruiter.getByRole("button", { name: "Descartar y enviar mensaje" }).click();
-  await expect(reasons.getByRole("radio").first()).toBeFocused();
-  await reasons.getByLabel("Le falta experiencia para el puesto").check();
+  // La descarta: un diálogo pide qué priorizaron (obligatorio) y arma el mensaje con eso.
+  await recruiter.getByRole("button", { name: "Descartar a Carla Díaz" }).click();
+  const dialog = recruiter.getByRole("dialog", { name: "Descartar a Carla Díaz" });
+  const prioritized = dialog.getByRole("group", { name: "¿Qué priorizaron para este puesto?" });
+  // Con 3 requisitos cargados no hace falta sugerir los del área.
+  await expect(prioritized.getByRole("group", { name: "Requisitos de la oferta" }).getByRole("checkbox")).toHaveCount(3);
+  await expect(prioritized.getByRole("group", { name: /Habituales en/ })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Descartar y enviar" }).click();
+  await expect(prioritized.getByRole("checkbox").first()).toBeFocused();
+  await prioritized.getByLabel("React.js · 2 años").check();
+  await prioritized.getByLabel("TypeScript").check();
+  await prioritized.getByLabel("Experiencia liderando equipos").check();
+  const message = dialog.getByLabel("Mensaje para la persona");
+  await expect(message).toHaveValue(
+    /Para este puesto priorizamos experiencia con React\.js \(al menos 2 años\) y TypeScript\. Además, buscábamos experiencia liderando equipos\./
+  );
+  // Si la empresa edita el mensaje, tildar no se lo pisa; "Volver a armar el mensaje" lo rehace.
+  await message.fill("Gracias por postularte. Buscábamos más experiencia con React.");
+  await prioritized.getByLabel("Comunicación").check();
+  await expect(message).toHaveValue("Gracias por postularte. Buscábamos más experiencia con React.");
+  await dialog.getByRole("button", { name: "Volver a armar el mensaje" }).click();
+  await expect(message).toHaveValue(/experiencia liderando equipos y habilidades de comunicación\./);
+  // Hasta 5: con 5 tildadas, las demás quedan deshabilitadas.
+  await prioritized.getByLabel("Expectativas salariales").check();
+  await expect(prioritized.getByLabel("SQL")).toBeDisabled();
+  await expect(dialog.getByText("Llegaste al máximo de 5")).toBeVisible();
+  await prioritized.getByLabel("Expectativas salariales").uncheck();
+  await prioritized.getByLabel("Comunicación").uncheck();
   await expectNoA11yViolations(recruiter);
-  await recruiter.getByRole("button", { name: "Descartar y enviar mensaje" }).click();
+  await dialog.getByRole("button", { name: "Descartar y enviar" }).click();
+  await expect(dialog).toBeHidden();
   await recruiter.getByRole("link", { name: "Cerradas 1" }).click();
   await expect(recruiter.getByText("No seleccionada", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
@@ -83,11 +110,11 @@ test("la empresa gestiona a quien se postuló y la candidata se entera de todo",
   const item = candidate.getByRole("listitem").filter({ hasText: title });
   await expect(item.getByText("No seleccionada", { exact: true }).first()).toBeVisible();
   await expect(item.getByText(/Gracias por postularte a/)).toBeVisible();
-  await expect(item.getByText("Buscan más experiencia para este puesto.")).toBeVisible();
+  await expect(item.getByRole("list", { name: "Lo que priorizaron" }).getByRole("listitem")).toHaveText(["React.js", "TypeScript", "Experiencia liderando equipos"]);
   // La línea de tiempo se corta en "No seleccionada", con cada etapa por la que pasó.
   const steps = item.getByRole("list", { name: "Recorrido de la postulación" }).getByRole("listitem");
   await expect(steps).toHaveText([/^Recibida/, /^Vista/, /^Preseleccionada/, /^No seleccionada/]);
   await expectNoA11yViolations(candidate);
   await expect.poll(async () => (await lastEmailTo(candidateEmail)).Text).toContain("Mensaje de");
-  expect((await lastEmailTo(candidateEmail)).Text).toContain("Motivo: Buscan más experiencia para este puesto.");
+  expect((await lastEmailTo(candidateEmail)).Text).toContain("Lo que priorizaron: React.js, TypeScript, Experiencia liderando equipos.");
 });
