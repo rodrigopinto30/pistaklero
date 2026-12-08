@@ -53,14 +53,14 @@ isOneToOne: false
                   ]
                 },"applications": {
                   Row: {
-                    "candidate_id": string,"candidate_warned_at": string | null,"closed_at": string | null,"created_at": string,"first_response_at": string | null,"id": string,"job_id": string,"recruiter_reminded_at": string | null,"rejection_message": string | null,"rejection_reason": Database["public"]['Enums']["rejection_reason"] | null,"status": Database["public"]['Enums']["application_status"],"status_changed_at": string,"viewed_at": string | null
+                    "candidate_id": string,"candidate_warned_at": string | null,"closed_at": string | null,"created_at": string,"feedback_criteria": (string)[],"feedback_skills": (string)[],"first_response_at": string | null,"id": string,"job_id": string,"recruiter_reminded_at": string | null,"rejection_message": string | null,"rejection_reason": Database["public"]['Enums']["rejection_reason"] | null,"status": Database["public"]['Enums']["application_status"],"status_changed_at": string,"viewed_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "candidate_id": string,"candidate_warned_at"?: string | null,"closed_at"?: string | null,"created_at"?: string,"first_response_at"?: string | null,"id"?: string,"job_id": string,"recruiter_reminded_at"?: string | null,"rejection_message"?: string | null,"rejection_reason"?: Database["public"]['Enums']["rejection_reason"] | null,"status"?: Database["public"]['Enums']["application_status"],"status_changed_at"?: string,"viewed_at"?: string | null
+                    "candidate_id": string,"candidate_warned_at"?: string | null,"closed_at"?: string | null,"created_at"?: string,"feedback_criteria"?: (string)[],"feedback_skills"?: (string)[],"first_response_at"?: string | null,"id"?: string,"job_id": string,"recruiter_reminded_at"?: string | null,"rejection_message"?: string | null,"rejection_reason"?: Database["public"]['Enums']["rejection_reason"] | null,"status"?: Database["public"]['Enums']["application_status"],"status_changed_at"?: string,"viewed_at"?: string | null
                   }
                   Update: {
-                    "candidate_id"?: string,"candidate_warned_at"?: string | null,"closed_at"?: string | null,"created_at"?: string,"first_response_at"?: string | null,"id"?: string,"job_id"?: string,"recruiter_reminded_at"?: string | null,"rejection_message"?: string | null,"rejection_reason"?: Database["public"]['Enums']["rejection_reason"] | null,"status"?: Database["public"]['Enums']["application_status"],"status_changed_at"?: string,"viewed_at"?: string | null
+                    "candidate_id"?: string,"candidate_warned_at"?: string | null,"closed_at"?: string | null,"created_at"?: string,"feedback_criteria"?: (string)[],"feedback_skills"?: (string)[],"first_response_at"?: string | null,"id"?: string,"job_id"?: string,"recruiter_reminded_at"?: string | null,"rejection_message"?: string | null,"rejection_reason"?: Database["public"]['Enums']["rejection_reason"] | null,"status"?: Database["public"]['Enums']["application_status"],"status_changed_at"?: string,"viewed_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -1303,7 +1303,7 @@ isOneToOne: false
 { Args: { "p_tags": (string)[] }; Returns: (string)[]
                            },
 "close_open_applications":
-{ Args: { "p_job_id": string,"p_reason": Database["public"]['Enums']["search_end_reason"] }; Returns: number
+{ Args: { "p_criteria"?: (string)[],"p_job_id": string,"p_message"?: string,"p_reason": Database["public"]['Enums']["search_end_reason"],"p_skills"?: (string)[] }; Returns: number
                            },
 "company_cards":
 { Args: { "p_company_id"?: string,"p_limit"?: number,"p_offset"?: number,"p_query"?: string,"p_saved_only"?: boolean }; Returns: {
@@ -1396,6 +1396,12 @@ isOneToOne: false
                            },
 "external_followups":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"feedback_error":
+{ Args: { "p_criteria": (string)[],"p_skills": (string)[] }; Returns: string
+                           },
+"finish_job_search":
+{ Args: { "p_criteria": (string)[],"p_job_id": string,"p_message": string,"p_reason": Database["public"]['Enums']["search_end_reason"],"p_skills": (string)[] }; Returns: number
                            },
 "has_applied_to_my_company":
 { Args: { "p_candidate_id": string }; Returns: boolean
@@ -1533,6 +1539,9 @@ isOneToOne: false
 "register_profile_view":
 { Args: { "p_slug": string }; Returns: string
                            },
+"reject_application":
+{ Args: { "p_application_id": string,"p_criteria": (string)[],"p_message": string,"p_skills": (string)[] }; Returns: undefined
+                           },
 "report_message":
 { Args: { "p_message_id": string,"p_reason": Database["public"]['Enums']["message_report_reason"] }; Returns: undefined
                            },
@@ -1583,6 +1592,9 @@ isOneToOne: false
                            },
 "set_my_job_title":
 { Args: { "p_title": string }; Returns: undefined
+                           },
+"short_labels":
+{ Args: { "p_values": (string)[] }; Returns: boolean
                            },
 "slugify":
 { Args: { "p_value": string }; Returns: string
