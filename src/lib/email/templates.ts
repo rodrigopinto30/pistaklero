@@ -1,3 +1,4 @@
+import { feedbackLabels } from "@/lib/applications/feedback";
 import { REJECTION_REASON_COPY, type RejectionReason } from "@/lib/applications/reasons";
 import { button, escapeHtml, layout, paragraph } from "./html";
 
@@ -20,6 +21,9 @@ export type EmailTemplates = {
     reason?: RejectionReason | null;
     /** Al finalizar la búsqueda: si se cubrió el puesto o se canceló. */
     endReason?: "filled" | "cancelled" | null;
+    /** La devolución: lo que la empresa priorizó (habilidades tal cual; criterios como claves). */
+    skills?: string[] | null;
+    criteria?: string[] | null;
   };
   application_slow: { jobTitle: string; companyName: string };
   recruiter_reminder: { companyName: string; pending: number };
@@ -180,7 +184,7 @@ const renderers: { [K in EmailTemplate]: (locale: Locale, data: EmailTemplates[K
       text: [copy.intro, `${copy.cta}: ${url}`, copy.optOut].join("\n\n"),
     };
   },
-  application_status(locale, { jobTitle, companyName, status, message, reason, endReason }) {
+  application_status(locale, { jobTitle, companyName, status, message, reason, endReason, skills, criteria }) {
     const intro = STATUS_COPY[locale][status].replace("{company}", companyName).replace("{job}", jobTitle);
     const subject = locale === "en" ? `Update on your application: ${jobTitle}` : `Novedades de tu postulación: ${jobTitle}`;
     const cta = locale === "en" ? "View my applications" : "Ver mis postulaciones";
@@ -193,11 +197,19 @@ const renderers: { [K in EmailTemplate]: (locale: Locale, data: EmailTemplates[K
         : endReason && END_REASON_COPY[locale][endReason]
           ? END_REASON_COPY[locale][endReason]
           : "";
-    const body = [paragraph(intro), reasonText ? paragraph(reasonText) : "", message ? paragraph(messageLabel, true) + paragraph(message) : "", button(url, cta)].join("");
+    const prioritized = feedbackLabels(locale, skills ?? [], criteria ?? []);
+    const prioritizedText = prioritized.length ? `${locale === "en" ? "What they prioritized" : "Lo que priorizaron"}: ${prioritized.join(", ")}.` : "";
+    const body = [
+      paragraph(intro),
+      reasonText ? paragraph(reasonText) : "",
+      prioritizedText ? paragraph(prioritizedText) : "",
+      message ? paragraph(messageLabel, true) + paragraph(message) : "",
+      button(url, cta),
+    ].join("");
     return {
       subject,
       html: layout({ lang: locale, title: subject, body }),
-      text: [intro, reasonText, message ? `${messageLabel}\n${message}` : "", `${cta}: ${url}`].filter(Boolean).join("\n\n"),
+      text: [intro, reasonText, prioritizedText, message ? `${messageLabel}\n${message}` : "", `${cta}: ${url}`].filter(Boolean).join("\n\n"),
     };
   },
 };

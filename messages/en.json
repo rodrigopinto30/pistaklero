@@ -729,7 +729,9 @@
         "filled": "We filled the position",
         "cancelled": "We cancelled the search"
       },
-      "confirm": "End search"
+      "confirm": "End search",
+      "loading": "Loading…",
+      "open": "{count, plural, one {# person is still in the process: we'll send them this message.} other {# people are still in the process: we'll send them this message.}}"
     },
     "process": {
       "title": "What happens next",
@@ -896,7 +898,8 @@
     "endReasons": {
       "filled": "The company filled the position.",
       "cancelled": "The company cancelled the search."
-    }
+    },
+    "prioritizedLabel": "What they prioritized"
   },
   "Applicants": {
     "metaTitle": "Applicants",
@@ -922,34 +925,10 @@
       "interview": "Move to interview",
       "hired": "Hire"
     },
-    "rejectToggle": "Reject {name} with a message",
-    "template": "Template",
-    "templateN": "Template {n}",
-    "message": "Message for the person",
-    "messageHint": "They get it by email. You can edit it; up to 1000 characters.",
-    "reject": "Reject and send message",
-    "templates": {
-      "es": {
-        "friendly": "¡Gracias por postularte a {job}! Revisamos tu perfil con atención y en esta oportunidad decidimos avanzar con otras personas. Nos gustó conocerte: te deseamos mucha suerte en la búsqueda.",
-        "brief": "Gracias por tu interés en {job}. Esta vez seguimos con otros perfiles. ¡Éxitos!"
-      },
-      "en": {
-        "friendly": "Thank you for applying to {job}! We reviewed your profile carefully and this time we decided to move forward with other people. It was great to get to know you: best of luck with your search.",
-        "brief": "Thanks for your interest in {job}. This time we're moving forward with other profiles. Best of luck!"
-      }
-    },
-    "reasonLegend": "Reason",
-    "reasonRequired": "(required)",
-    "reasonHint": "The person sees it in their application and in the email: it's the minimum feedback they get.",
-    "reasonMissing": "Choose a reason to decline.",
-    "reasons": {
-      "experience": "Not enough experience for the role",
-      "skills": "We're looking for other skills or technologies",
-      "other_profile": "We moved forward with closer profiles",
-      "location": "Location or work mode doesn't match",
-      "salary": "Salary expectations don't match",
-      "filled": "The position has been filled"
-    }
+    "rejectToggle": "Reject {name}",
+    "reject": "Reject and send",
+    "rejectTitle": "Reject {name}",
+    "rejectDescription": "Tell them what you prioritized for this role: they get it as feedback, along with the message."
   },
   "Report": {
     "toggle": "Report this job",
@@ -2540,5 +2519,35 @@
     "health": "Health",
     "education": "Education",
     "other": "Other area"
+  },
+  "Feedback": {
+    "legend": "What did you prioritize for this role?",
+    "hint": "Choose 1 to {max}. We'll write the message from them, so the person knows why they didn't move forward.",
+    "hintFilled": "Choose 1 to {max}. We'll write a single message for everyone still in the process.",
+    "groups": {
+      "requirements": "Job requirements",
+      "suggestions": "Common in {area}",
+      "profile": "Experience and profile",
+      "conditions": "Conditions"
+    },
+    "withYears": "{name} · {years, plural, one {# year} other {# years}}",
+    "criteria": {
+      "experience": "Years of experience",
+      "leadership": "Experience leading teams",
+      "language": "Language level",
+      "education": "Education",
+      "communication": "Communication",
+      "industry": "Industry experience",
+      "location": "Location or work mode",
+      "salary": "Salary expectations",
+      "availability": "Availability to start"
+    },
+    "full": "You reached the maximum of {max}: uncheck one to choose another.",
+    "required": "Choose at least one option.",
+    "message": "Message to the person",
+    "messageMany": "Message to everyone still in the process",
+    "messageHint": "It's written from what you checked, in the job's language, and sent by email. You can edit it; up to 1000 characters.",
+    "messageHintCancelled": "Everyone still in the process gets it by email. You can edit it; up to 1000 characters.",
+    "regenerate": "Rewrite the message"
   }
 }

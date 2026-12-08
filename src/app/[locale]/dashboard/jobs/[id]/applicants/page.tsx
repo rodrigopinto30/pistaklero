@@ -36,7 +36,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const { data: job } = await supabase.from("jobs").select("id, title, language, slug, status, valid_through").eq("id", id).eq("company_id", company.id).maybeSingle();
+  const { data: job } = await supabase.from("jobs").select("id, title, language, area, slug, status, valid_through, job_requirements(name, years, position)").eq("id", id).eq("company_id", company.id).maybeSingle();
   if (!job) notFound();
 
   const { estado } = await searchParams;
@@ -62,8 +62,13 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   const { data: salaries } = candidateIds.length
     ? await supabase.from("candidate_salary_expectations").select("candidate_id, amount, currency, period").in("candidate_id", candidateIds)
     : { data: [] };
-  // Plantillas en el idioma de la oferta (es el idioma en que la empresa le habla a quien se postula).
-  const templates = [t(`templates.${job.language}.friendly`, { job: job.title }), t(`templates.${job.language}.brief`, { job: job.title })];
+  // Para la devolución al descartar: el mensaje va en el idioma de la oferta (en el que la empresa le habla a quien se postula).
+  const feedbackJob = {
+    title: job.title,
+    language: job.language === "en" ? ("en" as const) : ("es" as const),
+    area: job.area,
+    requirements: [...job.job_requirements].sort((a, b) => a.position - b.position).map(({ name, years }) => ({ name, years })),
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
@@ -151,7 +156,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                     applicationId={application.id}
                     status={application.status as (typeof OPEN)[number]}
                     candidateName={name}
-                    templates={templates}
+                    job={feedbackJob}
                   />
                 )}
                 </Card>
