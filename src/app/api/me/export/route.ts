@@ -4,16 +4,23 @@ import { createClient } from "@/lib/supabase/server";
 
 // "Descargar mis datos": todo lo de la cuenta en un JSON (derecho de acceso, Ley 25.326 / GDPR).
 export async function GET() {
-  if (!(await getCurrentUser())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const supabase = await createClient();
-  const [{ data, error }, survey] = await Promise.all([
+  const [{ data, error }, survey, feedback] = await Promise.all([
     supabase.rpc("export_my_data"),
     // Las respuestas del cuestionario (la política solo deja leer las propias).
     supabase.from("candidate_surveys").select("*").maybeSingle(),
+    // La devolución de las empresas al descartar o al finalizar una búsqueda (lo que priorizaron).
+    supabase
+      .from("applications")
+      .select("id, feedback_skills, feedback_criteria")
+      .eq("candidate_id", user.id)
+      .or("feedback_skills.neq.{},feedback_criteria.neq.{}"),
   ]);
   if (error) return NextResponse.json({ error: "unavailable" }, { status: 500 });
-  const payload = { ...(data as Record<string, unknown>), survey: survey.data ?? null };
+  const payload = { ...(data as Record<string, unknown>), survey: survey.data ?? null, applicationFeedback: feedback.data ?? [] };
 
   return new NextResponse(JSON.stringify(payload, null, 2), {
     headers: {

@@ -3,38 +3,58 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { scheduleOutboxFlush } from "@/lib/email/outbox";
-import { REJECTION_REASONS } from "@/lib/applications/reasons";
+import { parseFeedback } from "@/lib/applications/feedback-server";
 import { errorState, type FormState, normalizeNewlines, successState } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 
 const schema = z.object({
   applicationId: z.uuid(),
-  to: z.enum(["shortlisted", "interview", "hired", "rejected"]),
-  message: z.string().trim().max(1000).optional(),
-  reason: z.enum(REJECTION_REASONS).optional(),
+  to: z.enum(["shortlisted", "interview", "hired"]),
 });
 
-/** Cambia el estado de una postulación. La base valida la transición y avisa a la candidata. */
+/** Avanza una postulación de etapa. La base valida la transición y avisa a la candidata. */
 export async function changeApplicationStatus(_prev: FormState, formData: FormData): Promise<FormState> {
-  const message = formData.get("message");
-  const parsed = schema.safeParse({
-    applicationId: formData.get("applicationId"),
-    to: formData.get("to"),
-    message: typeof message === "string" ? normalizeNewlines(message) : undefined,
-    reason: formData.get("reason") || undefined,
-  });
-  if (!parsed.success) return errorState({}, { message: { code: "too_long", limit: 1000 } });
-  // Descartar sin motivo no se puede (la base también lo exige).
-  if (parsed.data.to === "rejected" && !parsed.data.reason) return errorState({}, { reason: { code: "required" } });
+  const parsed = schema.safeParse({ applicationId: formData.get("applicationId"), to: formData.get("to") });
+  if (!parsed.success) return errorState({}, {}, "unknown");
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("change_application_status", {
-    p_application_id: parsed.data.applicationId,
-    p_to: parsed.data.to,
-    p_message: parsed.data.to === "rejected" ? (parsed.data.message ?? "") : "",
-    p_reason: parsed.data.to === "rejected" ? parsed.data.reason : undefined,
-  });
+  const { error } = await supabase.rpc("change_application_status", { p_application_id: parsed.data.applicationId, p_to: parsed.data.to });
   if (error) return errorState({}, {}, "unknown");
+
+  scheduleOutboxFlush();
+  refresh();
+  return successState();
+}
+
+/**
+ * Descarta a una persona con su devolución: qué se priorizó para el puesto (de 1 a 5, de la oferta, su
+ * área o los criterios comunes) y el mensaje, que se arma con eso y la empresa puede editar.
+ */
+export async function rejectApplication(_prev: FormState, formData: FormData): Promise<FormState> {
+  const applicationId = z.uuid().safeParse(formData.get("applicationId"));
+  const rawMessage = formData.get("message");
+  const message = normalizeNewlines(typeof rawMessage === "string" ? rawMessage : "").trim();
+  if (!applicationId.success) return errorState({}, {}, "unknown");
+  if (message.length > 1000) return errorState({ message }, { message: { code: "too_long", limit: 1000 } });
+
+  const supabase = await createClient();
+  const { data: application } = await supabase
+    .from("applications")
+    .select("job_id, jobs(area, language, job_requirements(name, years))")
+    .eq("id", applicationId.data)
+    .maybeSingle();
+  if (!application?.jobs) return errorState({}, {}, "not_found");
+
+  const feedback = parseFeedback(formData, application.jobs);
+  if (!feedback) return errorState({ message }, { feedback: { code: "required" } });
+
+  const { error } = await supabase.rpc("reject_application", {
+    p_application_id: applicationId.data,
+    p_message: message,
+    p_skills: feedback.skills,
+    p_criteria: feedback.criteria,
+  });
+  if (error) return errorState({ message }, {}, "unknown");
 
   // La función encoló el aviso por email: se envía apenas termina la respuesta.
   scheduleOutboxFlush();

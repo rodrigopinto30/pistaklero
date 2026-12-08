@@ -26,7 +26,7 @@ export function EndSearchButton({ jobId, title }: { jobId: string; title: string
         ref={dialog}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
-        className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-2xl bg-card p-6 text-foreground shadow-soft-lg backdrop:bg-black/50"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))] overflow-y-auto overscroll-contain rounded-2xl bg-card p-6 text-foreground shadow-soft-lg backdrop:bg-black/50"
       >
         <form action={endJobSearch}>
           <input type="hidden" name="jobId" value={jobId} />
@@ -36,7 +36,7 @@ export function EndSearchButton({ jobId, title }: { jobId: string; title: string
           <p id={`${id}-description`} className="mt-2 text-sm text-muted-foreground">
             {t("description")}
           </p>
-          <EndSearchReasons />
+          <EndSearchReasons jobId={jobId} />
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button type="button" onClick={() => dialog.current?.close()} className={buttonVariants({ variant: "ghost" })}>
               {tConfirm("cancel")}

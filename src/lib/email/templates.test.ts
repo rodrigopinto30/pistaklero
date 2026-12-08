@@ -37,6 +37,19 @@ describe("emails", () => {
     expect(email.text).toContain("Mensaje de Acme:\nGracias <3");
   });
 
+  it("la devolución lista lo que priorizaron (habilidades y criterios traducidos), escapado", () => {
+    const email = renderEmail("application_status", "en", {
+      jobTitle: "Full Stack",
+      companyName: "Acme",
+      status: "job_closed",
+      endReason: "filled",
+      skills: ["React.js", "<SQL>"],
+      criteria: ["leadership", "unknown"],
+    });
+    expect(email.text).toContain("What they prioritized: React.js, <SQL>, Experience leading teams.");
+    expect(email.html).toContain("React.js, &lt;SQL&gt;, Experience leading teams.");
+  });
+
   it("el recordatorio a la empresa dice cuántas postulaciones esperan", () => {
     const email = renderEmail("recruiter_reminder", "es", { companyName: "Acme", pending: 3 });
     expect(email.subject).toBe("3 postulación(es) esperando a Acme");

@@ -149,7 +149,10 @@ export function JobOwnerMenu({
             setConfirm(null);
             button.current?.focus();
           }}
-          className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl bg-card p-6 text-foreground shadow-soft-lg backdrop:bg-black/50"
+          className={cn(
+            "m-auto max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl bg-card p-6 text-foreground shadow-soft-lg backdrop:bg-black/50",
+            confirm === "end" ? "w-[min(40rem,calc(100%-2rem))]" : "w-[min(28rem,calc(100%-2rem))]"
+          )}
         >
           <form action={confirm === "delete" ? deleteJobFromCard : confirm === "end" ? endJobSearch : setJobVisibilityFromCard} onSubmit={() => dialog.current?.close()}>
             <input type="hidden" name="jobId" value={jobId} />
@@ -160,7 +163,7 @@ export function JobOwnerMenu({
             <p id={`${id}-description`} className="mt-2 text-sm text-muted-foreground">
               {confirm === "end" ? tEnd("description") : t(`${confirm}.description`)}
             </p>
-            {confirm === "end" && <EndSearchReasons />}
+            {confirm === "end" && <EndSearchReasons jobId={jobId} />}
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               {/* El foco arranca en "Cancelar": un Enter apurado no oculta ni borra nada. */}
               <button type="button" autoFocus onClick={() => dialog.current?.close()} className={buttonVariants({ variant: "ghost" })}>

@@ -729,7 +729,9 @@
         "filled": "Cubrimos el puesto",
         "cancelled": "Cancelamos la búsqueda"
       },
-      "confirm": "Finalizar búsqueda"
+      "confirm": "Finalizar búsqueda",
+      "loading": "Cargando…",
+      "open": "{count, plural, one {Hay # persona en proceso: le mandamos este mensaje.} other {Hay # personas en proceso: les mandamos este mensaje.}}"
     },
     "process": {
       "title": "Cómo sigue",
@@ -896,7 +898,8 @@
     "endReasons": {
       "filled": "La empresa cubrió el puesto.",
       "cancelled": "La empresa canceló la búsqueda."
-    }
+    },
+    "prioritizedLabel": "Lo que priorizaron"
   },
   "Applicants": {
     "metaTitle": "Postulantes",
@@ -922,34 +925,10 @@
       "interview": "Pasar a entrevista",
       "hired": "Contratar"
     },
-    "rejectToggle": "Descartar a {name} con un mensaje",
-    "template": "Plantilla",
-    "templateN": "Plantilla {n}",
-    "message": "Mensaje para la persona",
-    "messageHint": "Le llega por email. Podés editarlo; hasta 1000 caracteres.",
-    "reject": "Descartar y enviar mensaje",
-    "templates": {
-      "es": {
-        "friendly": "¡Gracias por postularte a {job}! Revisamos tu perfil con atención y en esta oportunidad decidimos avanzar con otras personas. Nos gustó conocerte: te deseamos mucha suerte en la búsqueda.",
-        "brief": "Gracias por tu interés en {job}. Esta vez seguimos con otros perfiles. ¡Éxitos!"
-      },
-      "en": {
-        "friendly": "Thank you for applying to {job}! We reviewed your profile carefully and this time we decided to move forward with other people. It was great to get to know you: best of luck with your search.",
-        "brief": "Thanks for your interest in {job}. This time we're moving forward with other profiles. Best of luck!"
-      }
-    },
-    "reasonLegend": "Motivo",
-    "reasonRequired": "(obligatorio)",
-    "reasonHint": "Lo ve la persona en su postulación y en el email: es la devolución mínima que recibe.",
-    "reasonMissing": "Elegí un motivo para descartar.",
-    "reasons": {
-      "experience": "Le falta experiencia para el puesto",
-      "skills": "Buscamos otras habilidades o tecnologías",
-      "other_profile": "Avanzamos con perfiles más cercanos a lo que buscamos",
-      "location": "No coincide la ubicación o la modalidad",
-      "salary": "No coinciden las expectativas salariales",
-      "filled": "El puesto ya se cubrió"
-    }
+    "rejectToggle": "Descartar a {name}",
+    "reject": "Descartar y enviar",
+    "rejectTitle": "Descartar a {name}",
+    "rejectDescription": "Contale qué priorizaron para este puesto: le llega como devolución, junto con el mensaje."
   },
   "Report": {
     "toggle": "Reportar esta oferta",
@@ -2540,5 +2519,35 @@
     "health": "Salud",
     "education": "Educación",
     "other": "Otra área"
+  },
+  "Feedback": {
+    "legend": "¿Qué priorizaron para este puesto?",
+    "hint": "Elegí de 1 a {max}. Con eso armamos el mensaje: así la persona sabe por qué no siguió en el proceso.",
+    "hintFilled": "Elegí de 1 a {max}. Armamos un único mensaje para todas las personas que seguían en proceso.",
+    "groups": {
+      "requirements": "Requisitos de la oferta",
+      "suggestions": "Habituales en {area}",
+      "profile": "Experiencia y perfil",
+      "conditions": "Condiciones"
+    },
+    "withYears": "{name} · {years, plural, one {# año} other {# años}}",
+    "criteria": {
+      "experience": "Años de experiencia",
+      "leadership": "Experiencia liderando equipos",
+      "language": "Nivel de idioma",
+      "education": "Formación",
+      "communication": "Comunicación",
+      "industry": "Experiencia en la industria",
+      "location": "Ubicación o modalidad",
+      "salary": "Expectativas salariales",
+      "availability": "Disponibilidad para empezar"
+    },
+    "full": "Llegaste al máximo de {max}: destildá una para elegir otra.",
+    "required": "Elegí al menos una opción.",
+    "message": "Mensaje para la persona",
+    "messageMany": "Mensaje para quienes seguían en proceso",
+    "messageHint": "Se arma con lo que tildaste, en el idioma de la oferta, y le llega por email. Podés editarlo; hasta 1000 caracteres.",
+    "messageHintCancelled": "Le llega por email a cada persona que seguía en proceso. Podés editarlo; hasta 1000 caracteres.",
+    "regenerate": "Volver a armar el mensaje"
   }
 }

@@ -5,7 +5,8 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { scheduleOutboxFlush } from "@/lib/email/outbox";
 import { getCurrentRecruiter } from "@/lib/auth/recruiter";
-import { dbErrorCode, errorState, type FormErrorCode, type FormState, formValues, successState, zodFieldErrors } from "@/lib/forms";
+import { dbErrorCode, errorState, type FormErrorCode, type FormState, formValues, normalizeNewlines, successState, zodFieldErrors } from "@/lib/forms";
+import { parseFeedback } from "@/lib/applications/feedback-server";
 import { createClient } from "@/lib/supabase/server";
 import { jobInputFromForm, jobSchema, requirementsFromForm } from "@/lib/validation/job";
 import { jobRow } from "@/lib/jobs/row";
@@ -184,14 +185,34 @@ export async function deleteDraft(formData: FormData) {
 
 /**
  * Finalizar la búsqueda (definitivo): cubrimos el puesto o la cancelamos. La base cierra las
- * postulaciones abiertas como "Búsqueda finalizada" y le avisa a cada persona (campana y email).
+ * postulaciones abiertas como "Búsqueda finalizada" y le avisa a cada persona (campana y email), con
+ * la devolución: qué se priorizó (si se cubrió el puesto) y el mensaje.
  */
 export async function endJobSearch(formData: FormData) {
   const member = await requireMember();
   const jobId = z.uuid().safeParse(formData.get("jobId"));
   const reason = z.enum(["filled", "cancelled"]).safeParse(formData.get("reason"));
   if (!member || !jobId.success || !reason.success) return;
-  const { error } = await member.supabase.rpc("end_job_search", { p_job_id: jobId.data, p_reason: reason.data });
+  const rawMessage = formData.get("message");
+  const message = normalizeNewlines(typeof rawMessage === "string" ? rawMessage : "").trim().slice(0, 1000);
+  let feedback: { skills: string[]; criteria: string[] } = { skills: [], criteria: [] };
+  if (reason.data === "filled" && (formData.has("skills") || formData.has("criteria"))) {
+    const { data: job } = await member.supabase
+      .from("jobs")
+      .select("area, language, job_requirements(name, years)")
+      .eq("id", jobId.data)
+      .maybeSingle();
+    const parsed = job ? parseFeedback(formData, job) : null;
+    if (!parsed) return;
+    feedback = parsed;
+  }
+  const { error } = await member.supabase.rpc("finish_job_search", {
+    p_job_id: jobId.data,
+    p_reason: reason.data,
+    p_message: message,
+    p_skills: feedback.skills,
+    p_criteria: feedback.criteria,
+  });
   if (!error) {
     scheduleOutboxFlush();
     await flash("jobEnded");

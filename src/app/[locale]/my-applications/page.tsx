@@ -18,6 +18,7 @@ import { BackLink } from "@/components/back-link";
 import { ApplicationTimeline } from "@/components/applications/timeline";
 import { type SurveyStats, SurveyInsights } from "@/components/surveys/survey-insights";
 import { COMPANY_SURVEY_ENABLED } from "@/lib/surveys/questions";
+import { FEEDBACK_CRITERIA, type FeedbackCriterion } from "@/lib/applications/feedback";
 
 const OPEN = ["received", "viewed", "in_review", "shortlisted", "interview"];
 
@@ -37,11 +38,12 @@ export default async function MyApplicationsPage() {
 
   const t = await getTranslations("Applications");
   const tConfirm = await getTranslations("Confirm");
+  const tFeedback = await getTranslations("Feedback");
   const format = await getFormatter();
   const supabase = await createClient();
   const { data: applications } = await supabase
     .from("applications")
-    .select("id, status, created_at, status_changed_at, rejection_message, rejection_reason, jobs(title, slug, language, end_reason, companies(name, slug)), application_events(to_status, created_at)")
+    .select("id, status, created_at, status_changed_at, rejection_message, rejection_reason, feedback_skills, feedback_criteria, jobs(title, slug, language, end_reason, companies(name, slug)), application_events(to_status, created_at)")
     .eq("candidate_id", profile!.id)
     .order("created_at", { ascending: false });
   // Las que contó que hizo en el sitio de la empresa ("¿Te postulaste?" → "Sí").
@@ -109,7 +111,27 @@ export default async function MyApplicationsPage() {
                 {application.status === "job_closed" && (
                   <p className="text-sm">{t(`endReasons.${job?.end_reason ?? "cancelled"}`)}</p>
                 )}
-                {application.status === "rejected" && application.rejection_message && (
+                {(application.status === "rejected" || application.status === "job_closed") &&
+                  application.feedback_skills.length + application.feedback_criteria.length > 0 && (
+                    <div className="flex flex-col gap-1.5">
+                      <p id={`prioritized-${application.id}`} className="text-sm font-medium">
+                        {t("prioritizedLabel")}
+                      </p>
+                      <ul aria-labelledby={`prioritized-${application.id}`} className="flex flex-wrap gap-1.5">
+                        {[
+                          ...application.feedback_skills,
+                          ...application.feedback_criteria
+                            .filter((key): key is FeedbackCriterion => (FEEDBACK_CRITERIA as readonly string[]).includes(key))
+                            .map((key) => tFeedback(`criteria.${key}`)),
+                        ].map((label) => (
+                          <li key={label} className="rounded-full bg-secondary px-2.5 py-1 text-xs">
+                            {label}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                {(application.status === "rejected" || application.status === "job_closed") && application.rejection_message && (
                   <blockquote className="border-l-2 border-input pl-4 text-sm whitespace-pre-line">{application.rejection_message}</blockquote>
                 )}
                 <ApplicationTimeline status={application.status} createdAt={application.created_at} events={application.application_events ?? []} />
