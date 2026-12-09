@@ -154,6 +154,33 @@
   --verified: #4ade80;
 }
 
+/*
+ * Barra de desplazamiento suave para columnas con scroll propio (por ejemplo, los totales al costado
+ * de "Publicar una oferta"): fina, del color de los bordes y sin canal, para que no se confunda con la
+ * de la página. Se marca un poco más al pasar el mouse.
+ */
+@utility scrollbar-soft {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  &:hover {
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 45%, transparent) transparent;
+  }
+  /* Safari (todavía sin scrollbar-color). */
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: var(--border);
+  }
+  &:hover::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
