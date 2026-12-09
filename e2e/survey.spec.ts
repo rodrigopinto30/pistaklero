@@ -158,10 +158,21 @@ test("al armar una oferta, la empresa ve qué esperan quienes buscan trabajo (so
   await onboardAsCompany(page, `Totales ${run}`, `totales-${run}.com`);
   await page.goto("/es/panel/ofertas/nueva");
 
-  const insights = page.getByRole("region", { name: "Qué esperan quienes buscan trabajo" });
+  // Al costado del formulario, a la vista mientras se completa la oferta.
+  const insights = page.getByRole("complementary", { name: "Qué esperan quienes buscan trabajo" });
   await expect(insights).toBeVisible();
   await expect(insights.getByText(/considera que un puesto Junior pide/)).toBeVisible();
   await expect(insights.getByRole("heading", { name: "Lo que más pesa en una oferta" })).toBeVisible();
   await expect(insights.getByText(/Según \d+ respuestas anónimas/)).toBeVisible();
+  await expectNoA11yViolations(page);
+  // Bajando hasta el salario, sigue a la vista.
+  await page.getByRole("main").getByLabel(/^Mínimo/).scrollIntoViewIfNeeded();
+  await expect(insights).toBeInViewport();
+  // En celulares, plegado arriba del formulario.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(insights).toBeHidden();
+  const folded = page.locator("details").filter({ hasText: "Qué esperan quienes buscan trabajo" });
+  await folded.getByText("Qué esperan quienes buscan trabajo").click();
+  await expect(folded.getByRole("heading", { name: "Lo que más pesa en una oferta" })).toBeVisible();
   await expectNoA11yViolations(page);
 });
