@@ -38,6 +38,7 @@ test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona"
   await candidate.reload();
   await expect(process).toContainText("Según su historial, esta empresa suele responder en ~3 días");
   await candidate.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await candidate.getByRole("dialog", { name: "Postularme" }).getByRole("button", { name: "Enviar postulación" }).click();
   await expect(candidate.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
 
   // Finalizar pide cómo terminó (sin elegir no avanza) y es distinto de pausar.

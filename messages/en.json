@@ -349,8 +349,8 @@
     },
     "storedCv": {
       "title": "My CV",
-      "hintEmpty": "Save your CV as a PDF and the companies you apply to will be able to download it. If you don't save one, they download the CV built from your profile.",
-      "hintSaved": "Only the companies you applied to can download it, and they always get the latest one you saved.",
+      "hintEmpty": "Save your CV as a PDF to attach it in one click when you apply. It's private: companies only get the CV you attach to each application.",
+      "hintSaved": "It's private: you attach it in one click when you apply. Each company gets a copy of the CV you sent; changing it here doesn't change what you already sent.",
       "newTab": "(opens in a new tab)",
       "uploadedOn": "Saved on {date}",
       "remove": "Delete my CV",
@@ -845,7 +845,21 @@
     "optional": "(optional)",
     "shortHint": "Up to 280 characters.",
     "dialogTitle": "Apply",
-    "dialogHint": "The company receives your full profile and these answers.",
+    "dialogHint": "The company receives your full profile, the CV you attach and these answers.",
+    "dialogHintNoQuestions": "The company receives your full profile and the CV you attach.",
+    "cv": {
+      "legend": "CV for this application",
+      "stored": "My CV: {name}",
+      "upload": "Upload a PDF CV",
+      "uploadOther": "Upload another PDF CV",
+      "none": "Don't attach a CV",
+      "file": "Your CV as a PDF (up to 5 MB and 10 pages)",
+      "hint": "The company can only download the CV you attach here.",
+      "noneHint": "Without a CV, the company won't be able to download one: they only see your profile.",
+      "noFile": "Choose your CV PDF.",
+      "failed": "We couldn't attach your CV. Try again in a while.",
+      "invalid": "Check the file: it must be a PDF of up to 5 MB and 10 pages."
+    },
     "success": "Done! Your application was sent. Track it in My applications.",
     "signInToApply": "Sign in to apply",
     "onlyCandidates": "Only candidate accounts can apply.",
@@ -861,6 +875,7 @@
       "rate_limited": "You reached 20 applications in the last 24 hours. Try again tomorrow.",
       "answer_required": "Answer the required questions.",
       "invalid_answer": "Check your answers.",
+      "invalid_cv": "We couldn't attach your CV. Try again.",
       "unknown": "We couldn't send the application. Please try again."
     },
     "successToast": "Done! Your application was sent. 🚀",
@@ -876,6 +891,7 @@
     }
   },
   "Applications": {
+    "cvSent": "CV you sent:",
     "metaTitle": "My applications",
     "title": "My applications",
     "subtitle": "The status of every application, always visible.",
@@ -972,8 +988,7 @@
     "rejectDescription": "Tell them what you prioritized for this role: they get it as feedback, along with the message.",
     "downloadCv": "Download CV",
     "cvOf": "of {name}",
-    "cvFromProfileOf": "of {name}, built from their profile",
-    "cvFromProfile": "No CV saved: you'll get the one built from their profile."
+    "noCv": "No CV attached"
   },
   "Report": {
     "toggle": "Report this job",
@@ -1313,7 +1328,7 @@
         },
         "providers": {
           "title": "Providers",
-          "body": "Data is hosted on Supabase and the site on Vercel. Encrypted backups are stored on Cloudflare. Emails are sent with Resend. If you choose to sign in with Google, Google confirms your identity; we never receive your password or anything else from your Google account. To import jobs from other sites we use Claude (Anthropic) only with the text of those jobs, never with candidates' data. If you use “Fill in with my CV”, the PDF is sent to Anthropic (Claude) only to read it. Your CV is stored only if you choose to (when signing up or in “My CV”): it stays private and only the companies you applied to can download it; you can replace or delete it anytime. If a company creates jobs from an image or text, they're sent to Claude only to read them; we don't store them either."
+          "body": "Data is hosted on Supabase and the site on Vercel. Encrypted backups are stored on Cloudflare. Emails are sent with Resend. If you choose to sign in with Google, Google confirms your identity; we never receive your password or anything else from your Google account. To import jobs from other sites we use Claude (Anthropic) only with the text of those jobs, never with candidates' data. If you use “Fill in with my CV”, the PDF is sent to Anthropic (Claude) only to read it. Your CV is stored only if you choose to (when signing up or in “My CV”) and stays private; you can replace or delete it anytime. When you apply you can attach a CV: we keep a copy for that application and only the job's company can download it (it loses access if you withdraw or block the company). If a company creates jobs from an image or text, they're sent to Claude only to read them; we don't store them either."
         },
         "rights": {
           "title": "Your rights",
@@ -1766,7 +1781,7 @@
     "forgotPassword": "Forgot your password?",
     "removeMyCv": {
       "title": "Delete your CV?",
-      "description": "Companies you applied to will download the CV built from your profile. You can save another one anytime."
+      "description": "Applications you already sent keep the CV you attached. You can save another one anytime."
     }
   },
   "Industries": {
@@ -2232,7 +2247,7 @@
       "achievement": "Achievements"
     },
     "checking": "Checking the file…",
-    "keep": "Save this CV to my profile so the companies I apply to can download it. You can change or delete it anytime.",
+    "keep": "Save this CV to “My CV” to attach it in one click when I apply. It's private and you can change or delete it anytime.",
     "kept": "We saved your CV to your profile."
   },
   "JobImport": {

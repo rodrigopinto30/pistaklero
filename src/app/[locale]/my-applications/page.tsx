@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ApplicationStatusBadge } from "@/components/applications/status-badge";
 import { buttonVariants } from "@/components/ui/button";
+import { FileText } from "lucide-react";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { timeAgo } from "@/lib/jobs/time";
 import { createClient } from "@/lib/supabase/server";
@@ -43,7 +44,7 @@ export default async function MyApplicationsPage() {
   const supabase = await createClient();
   const { data: applications } = await supabase
     .from("applications")
-    .select("id, status, created_at, status_changed_at, rejection_message, rejection_reason, feedback_skills, feedback_criteria, jobs(title, slug, language, end_reason, companies(name, slug)), application_events(to_status, created_at)")
+    .select("id, status, created_at, status_changed_at, rejection_message, rejection_reason, feedback_skills, feedback_criteria, jobs(title, slug, language, end_reason, companies(name, slug)), application_events(to_status, created_at), application_cvs(file_name)")
     .eq("candidate_id", profile!.id)
     .order("created_at", { ascending: false });
   // Las que contó que hizo en el sitio de la empresa ("¿Te postulaste?" → "Sí").
@@ -135,6 +136,16 @@ export default async function MyApplicationsPage() {
                   <blockquote className="border-l-2 border-input pl-4 text-sm whitespace-pre-line">{application.rejection_message}</blockquote>
                 )}
                 <ApplicationTimeline status={application.status} createdAt={application.created_at} events={application.application_events ?? []} />
+                {/* El CV que le llegó a la empresa (una copia: no cambia aunque cambie "Mi CV"). */}
+                {application.application_cvs && (
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    <FileText aria-hidden="true" className="size-4 shrink-0" />
+                    {t("cvSent")}{" "}
+                    <a href={`/api/applications/${application.id}/cv`} className="font-medium text-foreground underline-offset-4 hover:underline">
+                      {application.application_cvs.file_name}
+                    </a>
+                  </p>
+                )}
                 {OPEN.includes(application.status) && (
                   <form action={withdrawApplication}>
                     <input type="hidden" name="applicationId" value={application.id} />

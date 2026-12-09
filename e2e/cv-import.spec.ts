@@ -93,7 +93,7 @@ test("en el perfil, el CV agrega solo lo que falta y se elige qué", async ({ pa
   // El aviso solo aclara el uso, sin nombrar a nadie (los proveedores están en Privacidad).
   await expect(card.getByText("Usamos tu CV para completar los campos. Solo lo guardamos si marcás la casilla.", { exact: false })).toBeVisible();
   // Guardarlo es una decisión explícita: la casilla viene desmarcada.
-  const keep = card.getByRole("checkbox", { name: /Guardar este CV en mi perfil/ });
+  const keep = card.getByRole("checkbox", { name: /Guardar este CV en «Mi CV»/ });
   await expect(keep).not.toBeChecked();
   await keep.check();
   await card.getByRole("button", { name: "Completar con mi CV" }).click();

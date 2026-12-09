@@ -31,6 +31,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"application_cvs": {
+                  Row: {
+                    "application_id": string,"attached_at": string,"file_name": string,"path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "application_id": string,"attached_at"?: string,"file_name": string,"path": string
+                  }
+                  Update: {
+                    "application_id"?: string,"attached_at"?: string,"file_name"?: string,"path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "application_cvs_application_id_fkey"
+      columns: ["application_id"]
+isOneToOne: true
+      referencedRelation: "applications"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"application_events": {
                   Row: {
                     "actor_id": string | null,"actor_type": Database["public"]['Enums']["actor_type"],"application_id": string,"created_at": string,"from_status": Database["public"]['Enums']["application_status"] | null,"id": number,"to_status": Database["public"]['Enums']["application_status"]
@@ -1267,7 +1287,7 @@ isOneToOne: false
 { Args: { "p_job_id": string }; Returns: boolean
                            },
 "apply_to_job":
-{ Args: { "p_answers"?: Json,"p_job_id": string }; Returns: string
+{ Args: { "p_answers"?: Json,"p_cv_file_name"?: string,"p_cv_path"?: string,"p_job_id": string }; Returns: string
                            },
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
@@ -1284,8 +1304,8 @@ isOneToOne: false
 "block_user":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
-"can_download_cv":
-{ Args: { "p_candidate_id": string }; Returns: boolean
+"can_download_application_cv":
+{ Args: { "p_application_id": string }; Returns: boolean
                            },
 "can_edit_job":
 { Args: { "p_job_id": string }; Returns: boolean

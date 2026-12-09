@@ -12,8 +12,8 @@ import { StatusForm } from "./_components/status-form";
 import { ViewedMarker } from "./_components/viewed-marker";
 import { ApplicationTimeline } from "@/components/applications/timeline";
 import { MessageButton } from "@/components/messages/message-button";
-import { buttonVariants } from "@/components/ui/button";
-import { Download } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Download, FileX } from "lucide-react";
 import { JobManageHeader } from "../../_components/job-manage-header";
 
 const TABS = {
@@ -61,11 +61,11 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   const visible = all.filter((a) => (TABS[tab] as readonly string[]).includes(a.status));
   const candidateIds = visible.map((a) => a.candidate_id);
   // Solo vuelven las expectativas que la candidata eligió compartir con las empresas donde se postula (RLS).
-  const [{ data: salaries }, { data: storedCvs }] = candidateIds.length
+  const [{ data: salaries }, { data: attachedCvs }] = candidateIds.length
     ? await Promise.all([
         supabase.from("candidate_salary_expectations").select("candidate_id, amount, currency, period").in("candidate_id", candidateIds),
-        // Quién guardó su CV (la regla de la base solo muestra los de quienes se postularon acá).
-        supabase.from("candidate_cvs").select("candidate_id").in("candidate_id", candidateIds),
+        // Las postulaciones que llegaron con un CV adjunto (nunca se arma uno con el perfil).
+        supabase.from("application_cvs").select("application_id").in("application_id", visible.map((a) => a.id)),
       ])
     : [{ data: [] }, { data: [] }];
   // Para la devolución al descartar: el mensaje va en el idioma de la oferta (en el que la empresa le habla a quien se postula).
@@ -142,24 +142,25 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                 {/* Contactarla directo (una postulación de por medio: el mensaje le llega sin solicitud). */}
                 <div className="flex flex-wrap items-center gap-2">
                   {candidate && <MessageButton userId={application.candidate_id} name={name} />}
-                  {/* Su CV (el actual) o, si no guardó uno, el armado con su perfil. */}
-                  {candidate && application.status !== "withdrawn" && (
-                    <a
-                      href={`/api/applications/${application.id}/cv?lang=${locale}`}
-                      download
-                      className={buttonVariants({ variant: "outline", size: "sm" })}
-                    >
-                      <Download aria-hidden="true" />
-                      {t("downloadCv")}
-                      <span className="sr-only">
-                        {" "}
-                        {t(storedCvs?.some((cv) => cv.candidate_id === application.candidate_id) ? "cvOf" : "cvFromProfileOf", { name })}
-                      </span>
-                    </a>
-                  )}
-                  {candidate && application.status !== "withdrawn" && !storedCvs?.some((cv) => cv.candidate_id === application.candidate_id) && (
-                    <span className="text-xs text-muted-foreground">{t("cvFromProfile")}</span>
-                  )}
+                  {/* Solo el CV que adjuntó al postularse; sin CV adjunto, el botón queda desactivado. */}
+                  {candidate &&
+                    application.status !== "withdrawn" &&
+                    (attachedCvs?.some((cv) => cv.application_id === application.id) ? (
+                      <a
+                        href={`/api/applications/${application.id}/cv`}
+                        download
+                        className={buttonVariants({ variant: "outline", size: "sm" })}
+                      >
+                        <Download aria-hidden="true" />
+                        {t("downloadCv")}
+                        <span className="sr-only"> {t("cvOf", { name })}</span>
+                      </a>
+                    ) : (
+                      <Button type="button" variant="outline" size="sm" disabled>
+                        <FileX aria-hidden="true" />
+                        {t("noCv")}
+                      </Button>
+                    ))}
                 </div>
 
                 {(questions ?? []).length > 0 && (

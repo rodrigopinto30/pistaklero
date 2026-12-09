@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
 
 /**
- * Postularse desde la tarjeta, en 1 clic. Si la oferta tiene preguntas o al perfil le falta algo,
- * lleva a la oferta (con el diálogo de preguntas abierto) y avisa por qué.
+ * Postularse desde la tarjeta, en 1 clic (con "Mi CV" si hay uno guardado). Si la oferta tiene preguntas
+ * o al perfil le falta algo, lleva a la oferta (con el diálogo de postulación abierto) y avisa por qué.
  */
 export function QuickApplyButton({ jobId, slug, title, applied }: { jobId: string; slug: string; title: string; applied: boolean }) {
   const t = useTranslations("Jobs.actions");
@@ -35,6 +35,7 @@ export function QuickApplyButton({ jobId, slug, title, applied }: { jobId: strin
     startTransition(async () => {
       const formData = new FormData();
       formData.set("jobId", jobId);
+      formData.set("cv", "auto");
       const result = await applyToJob({ status: "idle" }, formData);
       if (result.status === "success") {
         setDone(true);
@@ -47,7 +48,8 @@ export function QuickApplyButton({ jobId, slug, title, applied }: { jobId: strin
         notify(t("needsAnswers"));
         return router.push({ pathname: "/jobs/[slug]", params: { slug }, query: { postular: "1" } });
       }
-      notify(tApply(`errors.${code}`), "error");
+      // Los problemas del CV no pasan acá (sale "Mi CV" o nada); si pasara algo, el mensaje genérico.
+      notify(tApply(`errors.${code.startsWith("cv_") ? "unknown" : (code as Exclude<typeof code, `cv_${string}`>)}`), "error");
       if (code === "profile_incomplete") router.push({ pathname: "/jobs/[slug]", params: { slug } });
     });
 
