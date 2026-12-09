@@ -18,7 +18,7 @@ import { Emoji } from "@/components/emoji";
 import { BackLink } from "@/components/back-link";
 import { SurveyCheck } from "@/components/surveys/survey-check";
 import { SurveySection } from "@/components/surveys/survey-section";
-import { answersFromRow, COMPANY_SURVEY_ENABLED } from "@/lib/surveys/questions";
+import { COMPANY_SURVEY_ENABLED } from "@/lib/surveys/questions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Company");
@@ -100,9 +100,10 @@ export default async function CompanyEditPage() {
       <SectionCard id="stack" title={t("stack.title")} description={t("stack.hint")}>
         <StackSection catalog={catalogOptions} selected={(stack.data ?? []).map((s) => ({ id: s.skill_id, name: name(s.skills) }))} />
       </SectionCard>
-      {COMPANY_SURVEY_ENABLED && (
+      {/* Se responde una sola vez por empresa: después de enviarlo, la sección ya no aparece. */}
+      {COMPANY_SURVEY_ENABLED && !survey.data && (
         <SectionCard id="survey" title={t("survey.title")} description={t("survey.hint")}>
-          <SurveySection audience="company" answers={survey.data ? answersFromRow("company", survey.data) : null} />
+          <SurveySection audience="company" />
         </SectionCard>
       )}
     </div>

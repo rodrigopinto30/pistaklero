@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(24);
+select plan(25);
 
 select tests.create_user('ana@encuesta.pgtap.test') as ana \gset
 select tests.authenticate_as(:'ana');
@@ -54,9 +54,9 @@ select lives_ok($$select public.save_my_candidate_survey(0, 1, 1, 3, array['sala
 select is((select priorities from public.candidate_surveys where user_id = :'ana'), array['salary', 'tech_stack'], 'sin repetidos');
 select is(public.my_survey_status(), 'done', 'respondido, no aparece más');
 select ok((select read_at is not null from public.notifications where user_id = :'ana' and kind = 'survey_pending'), 'y la notificación queda leída');
-select lives_ok($$select public.save_my_candidate_survey(0, 2, 1, 2, array['team'], array['schedule'], array['long_process'],
-  'onboarding', 'half_day', 'lt_1w')$$, 'las puede cambiar');
-select is((select junior_max from public.candidate_surveys where user_id = :'ana'), 2::smallint, 'queda la última respuesta');
+select throws_ok($$select public.save_my_candidate_survey(0, 2, 1, 2, array['team'], array['schedule'], array['long_process'],
+  'onboarding', 'half_day', 'lt_1w')$$, 'P0001', 'already_answered', 'se responde una sola vez');
+select is((select junior_max from public.candidate_surveys where user_id = :'ana'), 3::smallint, 'quedan las primeras respuestas');
 select throws_ok($$select public.save_my_candidate_survey(3, 1, 1, 2, array['team'], array['schedule'], array['long_process'],
   'onboarding', 'half_day', 'lt_1w')$$, 'P0001', 'invalid_answers', 'un rango al revés no vale');
 select throws_ok($$select public.save_my_candidate_survey(0, 1, 1, 2, array['salary', 'team', 'growth', 'training'], array['schedule'],
@@ -84,6 +84,8 @@ select throws_ok($$select public.save_my_company_survey(0, 1, 1, 2, array['own_p
 select lives_ok($$select public.save_my_company_survey(0, 1, 1, 2, array['own_projects', 'eagerness'], array['mentor', 'code_reviews'],
   array['intro_interview', 'technical_interview'], 'w1_2', 'always_reason', 'y1_2')$$, 'la empresa guarda sus respuestas');
 select is(public.my_survey_status(), 'done', 'respondido por la empresa, no aparece');
+select throws_ok($$select public.save_my_company_survey(0, 2, 1, 2, array['eagerness'], array['mentor'],
+  array['intro_interview'], 'w1_2', 'always_reason', 'y1_2')$$, 'P0001', 'already_answered', 'la empresa también responde una sola vez');
 reset role;
 
 -- Totales: con 20 respuestas aparecen, sin datos de quién respondió.

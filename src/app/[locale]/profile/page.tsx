@@ -29,7 +29,6 @@ import { SurveySection } from "@/components/surveys/survey-section";
 import { AreasForm } from "./_components/areas-form";
 import type { Area } from "@/lib/areas";
 import { SurveyCheck } from "@/components/surveys/survey-check";
-import { answersFromRow } from "@/lib/surveys/questions";
 
 // "Completar con mi CV" espera a que Claude lea el PDF (puede tardar cerca de un minuto).
 export const maxDuration = 120;
@@ -64,7 +63,7 @@ export default async function ProfilePage() {
     supabase.from("candidate_projects").select("*").eq("candidate_id", userId).order("created_at", { ascending: false }),
     supabase.from("candidate_salary_expectations").select("*").eq("candidate_id", userId).maybeSingle(),
     supabase.from("candidate_blocked_companies").select("company_id, companies(name)").eq("candidate_id", userId),
-    supabase.from("candidate_surveys").select("*").eq("user_id", userId).maybeSingle(),
+    supabase.from("candidate_surveys").select("user_id").eq("user_id", userId).maybeSingle(),
     supabase.from("candidate_cvs").select("file_name, uploaded_at").eq("candidate_id", userId).maybeSingle(),
     supabase
       .from("candidate_achievements")
@@ -251,9 +250,12 @@ export default async function ProfilePage() {
             )}
             <AreasForm saved={(c.areas[0] as Area | undefined) ?? null} />
           </Section>
-          <Section id="survey" title={t("survey.title")} description={t("survey.hint")}>
-            <SurveySection audience="candidate" answers={survey.data ? answersFromRow("candidate", survey.data) : null} />
-          </Section>
+          {/* Se responde una sola vez: después de enviarlo, la sección ya no aparece. */}
+          {!survey.data && (
+            <Section id="survey" title={t("survey.title")} description={t("survey.hint")}>
+              <SurveySection audience="candidate" />
+            </Section>
+          )}
           <Section id="preferences" title={t("preferences.title")}>
             <PreferencesForm availability={c.availability} visibility={c.visibility} />
           </Section>

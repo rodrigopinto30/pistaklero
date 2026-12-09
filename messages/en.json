@@ -2320,17 +2320,13 @@
     "back": "Back",
     "next": "Next",
     "send": "Send",
-    "save": "Save changes",
     "later": "Finish later",
     "closeNote": "If you close it, we won't show it again. You can fill it in anytime from your profile.",
     "closeNoteCompany": "If you close it, we won't show it again. You can fill it in anytime from the company page.",
-    "anonymous": "Answers are anonymous: nobody sees who answered what, only totals. You can change them anytime.",
+    "anonymous": "Answers are anonymous: nobody sees who answered what, only totals.",
     "thanks": "Thank you! Your answers now count.",
-    "updated": "Answers updated.",
     "failed": "We couldn't save the answers. Please try again.",
-    "answeredNote": "You've already answered. You can change your answers anytime.",
     "start": "Fill in the questionnaire",
-    "edit": "Edit answers",
     "hints": {
       "range": "Move the handles to the range you think fits.",
       "single": "Choose one option.",
@@ -2555,7 +2551,9 @@
           "junior_to_ssr": "How long it takes to go from Junior to Mid-level"
         }
       }
-    }
+    },
+    "onceNote": "You can answer it only once: after sending it, it can't be changed.",
+    "alreadyAnswered": "This survey has already been answered."
   },
   "Areas": {
     "technology": "Technology and development",
