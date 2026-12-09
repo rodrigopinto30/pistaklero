@@ -165,6 +165,8 @@ test("al armar una oferta, la empresa ve qué esperan quienes buscan trabajo (so
   await expect(insights.getByRole("heading", { name: "Lo que más pesa en una oferta" })).toBeVisible();
   await expect(insights.getByText(/Según \d+ respuestas anónimas/)).toBeVisible();
   await expectNoA11yViolations(page);
+  // Si es más alta que la pantalla, se desplaza con una barra fina, distinta de la de la página.
+  expect(await insights.evaluate((el) => getComputedStyle(el).scrollbarWidth)).toBe("thin");
   // Bajando hasta el salario, sigue a la vista.
   await page.getByRole("main").getByLabel(/^Mínimo/).scrollIntoViewIfNeeded();
   await expect(insights).toBeInViewport();

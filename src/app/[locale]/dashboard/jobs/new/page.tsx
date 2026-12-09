@@ -119,7 +119,7 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
           <aside
             aria-labelledby="insights-side-candidate"
             tabIndex={0}
-            className="hidden rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 lg:-m-3 lg:p-3 focus-visible:outline-ring lg:sticky lg:top-44 lg:block lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto lg:overscroll-contain"
+            className="hidden rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 lg:-m-3 lg:p-3 focus-visible:outline-ring lg:sticky lg:top-44 lg:block lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto lg:overscroll-contain scrollbar-soft"
           >
             <SurveyInsights audience="candidate" stats={insights} variant="cards" idPrefix="insights-side" />
           </aside>
