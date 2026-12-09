@@ -14,7 +14,6 @@ import { ApplicationTimeline } from "@/components/applications/timeline";
 import { MessageButton } from "@/components/messages/message-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Check, Download, FileX, X } from "lucide-react";
-import { JobManageHeader } from "../../_components/job-manage-header";
 import { languageName } from "@/lib/geo";
 import { type ApplicantProfile, type MatchSource, matchRequirement, salaryInRange } from "@/lib/applicants/match";
 import { type ApplicantMeta, ApplicantsBoard } from "./_components/applicants-board";
@@ -113,120 +112,116 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
-      <JobManageHeader job={job} current="applicants" heading={t("title", { job: job.title })} />
-
-      <ApplicantsBoard
-        jobId={id}
-        tab={tab}
-        tabs={(Object.keys(TABS) as Tab[]).map((key) => ({ key, label: tTabs(key) }))}
-        requirements={requirements.map((r) => ({ position: r.position, label: requirementLabel(r) }))}
-        questions={choiceQuestions.map((q) => ({ id: q.id, prompt: q.prompt, options: q.options ?? [] }))}
-        salaryFilter={jobSalary.min != null || jobSalary.max != null}
-        metas={metas}
-        cards={Object.fromEntries(
-          visible.map((application) => {
-            const candidate = application.candidates;
-            const salary = salaries?.find((s) => s.candidate_id === application.candidate_id);
-            const name = candidate?.people?.full_name ?? t("unavailable");
-            const sources = sourcesById.get(application.id) ?? [];
-            return [
-              application.id,
-                <Card key={application.id} viewedMarker={application.status === "received"} applicationId={application.id}>
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex flex-col gap-1">
-                    <h2 className="text-lg font-semibold">
-                      {candidate ? (
-                        <Link href={{ pathname: "/p/[slug]", params: { slug: candidate.slug } }} className="underline-offset-4 hover:underline">
-                          {name}
-                        </Link>
-                      ) : (
-                        name
-                      )}
-                    </h2>
-                    {candidate?.headline && <p className="text-muted-foreground">{candidate.headline}</p>}
-                    <p className="text-sm text-muted-foreground">
-                      {candidate && t("availability", { value: tProfile(candidate.availability) })} ·{" "}
-                      {t("appliedAgo", { when: timeAgo(application.created_at, locale) })}
-                      {salary && (
-                        <>
-                          {" · "}
-                          {t("expectation", {
-                            value: format.number(salary.amount, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }),
-                          })}
-                        </>
-                      )}
-                    </p>
-                  </div>
-                  <ApplicationStatusBadge status={application.status} />
-                </div>
-                {requirements.length > 0 && (
-                  <RequirementMatches
-                    summary={tMatch("summary", { matched: sources.filter(Boolean).length, total: requirements.length })}
-                    items={requirements.map((r, i) => {
-                      const source = sources[i];
-                      return {
-                        label: requirementLabel(r),
-                        met: Boolean(source),
-                        detail: source ? tMatch(`sources.${source}`) : tMatch("missing"),
-                      };
-                    })}
-                  />
-                )}
-                <ApplicationTimeline status={application.status} createdAt={application.created_at} events={application.application_events ?? []} />
-                {/* Contactarla directo (una postulación de por medio: el mensaje le llega sin solicitud). */}
-                <div className="flex flex-wrap items-center gap-2">
-                  {candidate && <MessageButton userId={application.candidate_id} name={name} />}
-                  {/* Solo el CV que adjuntó al postularse; sin CV adjunto, el botón queda desactivado. */}
-                  {candidate &&
-                    application.status !== "withdrawn" &&
-                    (application.application_cvs ? (
-                      <a
-                        href={`/api/applications/${application.id}/cv`}
-                        download
-                        className={buttonVariants({ variant: "outline", size: "sm" })}
-                      >
-                        <Download aria-hidden="true" />
-                        {t("downloadCv")}
-                        <span className="sr-only"> {t("cvOf", { name })}</span>
-                      </a>
+    <ApplicantsBoard
+      jobId={id}
+      tab={tab}
+      tabs={(Object.keys(TABS) as Tab[]).map((key) => ({ key, label: tTabs(key) }))}
+      requirements={requirements.map((r) => ({ position: r.position, label: requirementLabel(r) }))}
+      questions={choiceQuestions.map((q) => ({ id: q.id, prompt: q.prompt, options: q.options ?? [] }))}
+      salaryFilter={jobSalary.min != null || jobSalary.max != null}
+      metas={metas}
+      cards={Object.fromEntries(
+        visible.map((application) => {
+          const candidate = application.candidates;
+          const salary = salaries?.find((s) => s.candidate_id === application.candidate_id);
+          const name = candidate?.people?.full_name ?? t("unavailable");
+          const sources = sourcesById.get(application.id) ?? [];
+          return [
+            application.id,
+              <Card key={application.id} viewedMarker={application.status === "received"} applicationId={application.id}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex flex-col gap-1">
+                  <h2 className="text-lg font-semibold">
+                    {candidate ? (
+                      <Link href={{ pathname: "/p/[slug]", params: { slug: candidate.slug } }} className="underline-offset-4 hover:underline">
+                        {name}
+                      </Link>
                     ) : (
-                      <Button type="button" variant="outline" size="sm" disabled>
-                        <FileX aria-hidden="true" />
-                        {t("noCv")}
-                      </Button>
-                    ))}
+                      name
+                    )}
+                  </h2>
+                  {candidate?.headline && <p className="text-muted-foreground">{candidate.headline}</p>}
+                  <p className="text-sm text-muted-foreground">
+                    {candidate && t("availability", { value: tProfile(candidate.availability) })} ·{" "}
+                    {t("appliedAgo", { when: timeAgo(application.created_at, locale) })}
+                    {salary && (
+                      <>
+                        {" · "}
+                        {t("expectation", {
+                          value: format.number(salary.amount, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }),
+                        })}
+                      </>
+                    )}
+                  </p>
                 </div>
+                <ApplicationStatusBadge status={application.status} />
+              </div>
+              {requirements.length > 0 && (
+                <RequirementMatches
+                  summary={tMatch("summary", { matched: sources.filter(Boolean).length, total: requirements.length })}
+                  items={requirements.map((r, i) => {
+                    const source = sources[i];
+                    return {
+                      label: requirementLabel(r),
+                      met: Boolean(source),
+                      detail: source ? tMatch(`sources.${source}`) : tMatch("missing"),
+                    };
+                  })}
+                />
+              )}
+              <ApplicationTimeline status={application.status} createdAt={application.created_at} events={application.application_events ?? []} />
+              {/* Contactarla directo (una postulación de por medio: el mensaje le llega sin solicitud). */}
+              <div className="flex flex-wrap items-center gap-2">
+                {candidate && <MessageButton userId={application.candidate_id} name={name} />}
+                {/* Solo el CV que adjuntó al postularse; sin CV adjunto, el botón queda desactivado. */}
+                {candidate &&
+                  application.status !== "withdrawn" &&
+                  (application.application_cvs ? (
+                    <a
+                      href={`/api/applications/${application.id}/cv`}
+                      download
+                      className={buttonVariants({ variant: "outline", size: "sm" })}
+                    >
+                      <Download aria-hidden="true" />
+                      {t("downloadCv")}
+                      <span className="sr-only"> {t("cvOf", { name })}</span>
+                    </a>
+                  ) : (
+                    <Button type="button" variant="outline" size="sm" disabled>
+                      <FileX aria-hidden="true" />
+                      {t("noCv")}
+                    </Button>
+                  ))}
+              </div>
 
-                {(questions ?? []).length > 0 && (
-                  <dl className="flex flex-col gap-2 rounded-xl bg-muted/60 p-3 text-sm">
-                    {questions!.map((question) => {
-                      const answer = application.application_answers.find((a) => a.question_id === question.id);
-                      const value = answer?.answer_text ?? (answer?.answer_option != null ? question.options?.[answer.answer_option] : null);
-                      return (
-                        <div key={question.id} className="flex flex-col gap-0.5">
-                          <dt className="text-muted-foreground">{question.prompt}</dt>
-                          <dd lang={job.language}>{value ?? "—"}</dd>
-                        </div>
-                      );
-                    })}
-                  </dl>
-                )}
+              {(questions ?? []).length > 0 && (
+                <dl className="flex flex-col gap-2 rounded-xl bg-muted/60 p-3 text-sm">
+                  {questions!.map((question) => {
+                    const answer = application.application_answers.find((a) => a.question_id === question.id);
+                    const value = answer?.answer_text ?? (answer?.answer_option != null ? question.options?.[answer.answer_option] : null);
+                    return (
+                      <div key={question.id} className="flex flex-col gap-0.5">
+                        <dt className="text-muted-foreground">{question.prompt}</dt>
+                        <dd lang={job.language}>{value ?? "—"}</dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              )}
 
-                {(OPEN as readonly string[]).includes(application.status) && (
-                  <StatusForm
-                    applicationId={application.id}
-                    status={application.status as (typeof OPEN)[number]}
-                    candidateName={name}
-                    job={feedbackJob}
-                  />
-                )}
-                </Card>
-            ];
-          })
-        )}
-      />
-    </div>
+              {(OPEN as readonly string[]).includes(application.status) && (
+                <StatusForm
+                  applicationId={application.id}
+                  status={application.status as (typeof OPEN)[number]}
+                  candidateName={name}
+                  job={feedbackJob}
+                />
+              )}
+              </Card>
+          ];
+        })
+      )}
+    />
   );
 }
 

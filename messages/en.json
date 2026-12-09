@@ -960,7 +960,6 @@
   },
   "Applicants": {
     "metaTitle": "Applicants",
-    "title": "Applicants for {job}",
     "backToJob": "Back to the job",
     "tabsLabel": "Filter by status",
     "empty": "There are no applications with this status.",
