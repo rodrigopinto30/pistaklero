@@ -91,13 +91,19 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
   const supabase = await createClient();
   const id = candidate.user_id;
 
-  const [skills, experiences, education, certifications, projects, posts] = await Promise.all([
+  const [skills, experiences, education, certifications, projects, posts, achievements] = await Promise.all([
     supabase.from("candidate_skills").select("level, skills(name_es, name_en)").eq("candidate_id", id),
     supabase.from("candidate_experiences").select("*").eq("candidate_id", id).order("start_date", { ascending: false }),
     supabase.from("candidate_education").select("*").eq("candidate_id", id).order("start_date", { ascending: false }),
     supabase.from("candidate_certifications").select("*").eq("candidate_id", id).order("issued_on", { ascending: false, nullsFirst: false }),
     supabase.from("candidate_projects").select("*").eq("candidate_id", id).order("created_at", { ascending: false }),
     supabase.rpc("post_cards", { p_author_id: id, p_limit: 12 }),
+    supabase
+      .from("candidate_achievements")
+      .select("*")
+      .eq("candidate_id", id)
+      .order("achieved_on", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false }),
   ]);
   const signedIn = Boolean(await getCurrentUser());
   // Las empresas pueden guardar el perfil (para todo su equipo).
@@ -218,6 +224,35 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
                       </a>
                     )}
                   </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+        {(achievements.data ?? []).length > 0 && (
+          <Card title={t("achievements")}>
+            <ul className="flex flex-col gap-4">
+              {achievements.data!.map((a) => (
+                <li key={a.id} className="flex flex-col gap-1">
+                  <h3 className="font-medium">
+                    {a.url ? (
+                      <a href={a.url} rel="noopener noreferrer nofollow ugc" target="_blank" className="text-violet underline-offset-4 hover:underline">
+                        {a.title}
+                        <span className="sr-only"> {tp("newTab")}</span>
+                      </a>
+                    ) : (
+                      a.title
+                    )}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {[tp(`entries.achievement.contexts.${a.context}`), formatMonth(a.achieved_on, locale)].filter(Boolean).join(" · ")}
+                  </p>
+                  <div className="text-sm"><Markdown>{a.description}</Markdown></div>
+                  {a.result && (
+                    <p className="text-sm">
+                      <span className="font-medium">{tp("entries.achievement.resultLabel")}:</span> {a.result}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

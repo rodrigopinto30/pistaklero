@@ -2,18 +2,20 @@
 
 import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { DateField } from "@/components/forms/date-field";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
 import { Input } from "@/components/ui/input";
 import { type FieldError, idleState } from "@/lib/forms";
-import type { EntryBlock } from "@/lib/validation/profile";
+import { ACHIEVEMENT_CONTEXTS, type EntryBlock } from "@/lib/validation/profile";
+import { NativeSelect } from "@/components/ui/native-select";
+import { useKeepOnReset } from "@/components/forms/use-keep-on-reset";
 import { deleteEntry, saveEntry } from "../actions";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { ConfirmButton } from "@/components/confirm-button";
 import { RichTextarea } from "@/components/editor/rich-textarea";
 
-type FieldConfig = { name: string; label: string; type: "text" | "textarea" | "date" | "url"; required?: boolean; max?: number };
+type FieldConfig = { name: string; label: string; type: "text" | "textarea" | "date" | "url" | "context"; required?: boolean; max?: number };
 
 /*
  * Campos de cada bloque, por filas: los de una misma fila van lado a lado (alineados con FieldGrid).
@@ -60,6 +62,18 @@ const LAYOUT: Record<EntryBlock, (FieldConfig[] | "current")[]> = {
     [{ name: "url", label: "url", type: "url" }],
     [{ name: "repoUrl", label: "repoUrl", type: "url" }],
   ],
+  achievement: [
+    [
+      { name: "title", label: "title_field", type: "text", required: true, max: 120 },
+      { name: "context", label: "context", type: "context", required: true },
+    ],
+    [{ name: "description", label: "description", type: "textarea", required: true, max: 500 }],
+    [{ name: "result", label: "result", type: "text", max: 200 }],
+    [
+      { name: "achievedOn", label: "achievedOn", type: "date" },
+      { name: "url", label: "url", type: "url" },
+    ],
+  ],
 };
 
 export type EntryItem = { id: string; heading: string; subheading: string; period: string | null; values: Record<string, string> };
@@ -100,6 +114,8 @@ export function EntryFields({
         field.type === "date" ? (
           // Con "sigue en curso" marcado, la fecha de fin se deshabilita: no se envía ni se valida.
           <DateField {...p} defaultValue={value(field.name)} disabled={field.name === "endDate" && isCurrent} />
+        ) : field.type === "context" ? (
+          <ContextSelect {...p} initial={value(field.name)} />
         ) : field.type === "textarea" ? (
           <RichTextarea {...p} maxLength={field.max} defaultValue={value(field.name)} />
         ) : (
@@ -139,6 +155,24 @@ export function EntryFields({
   );
 }
 
+/** Dónde se logró. Controlado: tras un error del servidor, React vacía el formulario y se perdería la opción. */
+function ContextSelect({ initial, ...props }: React.ComponentProps<"select"> & { initial: string }) {
+  const t = useTranslations("Profile.entries.achievement");
+  const [context, setContext] = useState(initial);
+  const ref = useRef<HTMLSelectElement>(null);
+  useKeepOnReset(ref, context);
+  return (
+    <NativeSelect {...props} ref={ref} value={context} onChange={(event) => setContext(event.target.value)}>
+      <option value="">{t("contextPlaceholder")}</option>
+      {ACHIEVEMENT_CONTEXTS.map((option) => (
+        <option key={option} value={option}>
+          {t(`contexts.${option}`)}
+        </option>
+      ))}
+    </NativeSelect>
+  );
+}
+
 function EntryForm({ block, entry }: { block: EntryBlock; entry?: EntryItem }) {
   const t = useTranslations("Profile.entries");
   const [state, action] = useActionState(saveEntry, idleState);
@@ -164,7 +198,7 @@ function EntryForm({ block, entry }: { block: EntryBlock; entry?: EntryItem }) {
   );
 }
 
-export function EntriesSection({ block, entries }: { block: EntryBlock; entries: EntryItem[] }) {
+export function EntriesSection({ block, entries, max }: { block: EntryBlock; entries: EntryItem[]; max?: number }) {
   const t = useTranslations("Profile.entries");
   const tConfirm = useTranslations("Confirm");
 
@@ -200,12 +234,16 @@ export function EntriesSection({ block, entries }: { block: EntryBlock; entries:
           ))}
         </ul>
       )}
-      <details>
-        <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-md font-medium text-primary underline-offset-4 hover:underline">
-          {t(`${block}.add`)}
-        </summary>
-        <EntryForm block={block} />
-      </details>
+      {max !== undefined && entries.length >= max ? (
+        <p className="text-sm text-muted-foreground">{t("limitReached", { max })}</p>
+      ) : (
+        <details>
+          <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-md font-medium text-primary underline-offset-4 hover:underline">
+            {t(`${block}.add`)}
+          </summary>
+          <EntryForm block={block} />
+        </details>
+      )}
     </div>
   );
 }

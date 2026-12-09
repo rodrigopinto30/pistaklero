@@ -17,19 +17,26 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
  */
 export async function harvardCv(supabase: Supabase, candidateId: string, locale: AppLocale, email: string | null) {
   const t = await getTranslations({ locale, namespace: "Cv" });
-  const [candidate, experiences, education, projects, certifications, skills] = await Promise.all([
+  const [candidate, experiences, education, projects, certifications, skills, achievements] = await Promise.all([
     supabase.from("candidates").select("*, people(full_name)").eq("user_id", candidateId).single(),
     supabase.from("candidate_experiences").select("*").eq("candidate_id", candidateId).order("start_date", { ascending: false }),
     supabase.from("candidate_education").select("*").eq("candidate_id", candidateId).order("start_date", { ascending: false }),
     supabase.from("candidate_projects").select("*").eq("candidate_id", candidateId).order("created_at", { ascending: false }),
     supabase.from("candidate_certifications").select("*").eq("candidate_id", candidateId).order("issued_on", { ascending: false, nullsFirst: false }),
     supabase.from("candidate_skills").select("level, skills(name_es, name_en)").eq("candidate_id", candidateId),
+    supabase
+      .from("candidate_achievements")
+      .select("*")
+      .eq("candidate_id", candidateId)
+      .order("achieved_on", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false }),
   ]);
   const c = candidate.data;
   if (!c) return null;
 
   const period = (start: string, end: string | null) => `${formatMonth(start, locale)} – ${end ? formatMonth(end, locale) : t("present")}`;
   const tLevels = await getTranslations({ locale, namespace: "Languages.levels" });
+  const tProfile = await getTranslations({ locale, namespace: "Profile" });
   const data: CvData = {
     fullName: c.people?.full_name ?? "",
     headline: c.headline,
@@ -46,6 +53,13 @@ export async function harvardCv(supabase: Supabase, candidateId: string, locale:
       links: [p.url, p.repo_url].filter((url): url is string => Boolean(url)),
       description: plainForPdf(p.description),
     })),
+    achievements: (achievements.data ?? []).map((a) => ({
+      title: a.title,
+      detail: [tProfile(`entries.achievement.contexts.${a.context}`), a.achieved_on ? formatMonth(a.achieved_on, locale) : null].filter(Boolean).join(" · "),
+      description: plainForPdf(a.description),
+      result: a.result,
+      url: a.url,
+    })),
     certifications: (certifications.data ?? []).map((cert) => ({
       name: cert.name,
       detail: [cert.issuer, cert.issued_on ? formatMonth(cert.issued_on, locale) : null].filter(Boolean).join(" · "),
@@ -61,6 +75,8 @@ export async function harvardCv(supabase: Supabase, candidateId: string, locale:
       education: t("education"),
       projects: t("projects"),
       certifications: t("certifications"),
+      achievements: t("achievements"),
+      result: t("result"),
       skills: t("skills"),
       languages: t("languages"),
       skillsSection: t("skillsSection"),

@@ -35,5 +35,12 @@ export async function writeEntry(supabase: Supabase, userId: string, block: Entr
         ? supabase.from("candidate_projects").update(row).eq("id", id).select("id").single()
         : supabase.from("candidate_projects").insert({ ...row, candidate_id: userId }).select("id").single();
     }
+    case "achievement": {
+      const d = entrySchemas.achievement.parse(values);
+      const row = { title: d.title, context: d.context, description: d.description, result: d.result, achieved_on: d.achievedOn ?? null, url: d.url ?? null };
+      return id
+        ? supabase.from("candidate_achievements").update(row).eq("id", id)
+        : supabase.from("candidate_achievements").insert({ ...row, candidate_id: userId });
+    }
   }
 }

@@ -124,6 +124,7 @@ function ReadButton({ ready, checking }: { ready: boolean; checking: boolean }) 
 /** Lo que el CV agrega al perfil, para elegir qué sumar. Lo que no se puede cargar solo queda deshabilitado. */
 function CvReview({ cv, locale, onClose }: { cv: CvPrefill; locale: string; onClose: () => void }) {
   const t = useTranslations("CvImport.review");
+  const tEntries = useTranslations("Profile.entries.achievement");
   const tLevels = useTranslations("Languages.levels");
   const [state, action, pending] = useActionState<AddFromCvState, FormData>(addFromCv, { status: "idle" });
   const heading = useRef<HTMLHeadingElement>(null);
@@ -168,6 +169,10 @@ function CvReview({ cv, locale, onClose }: { cv: CvPrefill; locale: string; onCl
     },
     { title: t("certification"), items: cv.certification.map((c, i) => ({ pick: `certification.${i}`, label: c.name, detail: c.issuer || null })) },
     { title: t("project"), items: cv.project.map((p, i) => ({ pick: `project.${i}`, label: p.title })) },
+    {
+      title: t("achievement"),
+      items: cv.achievement.map((a, i) => ({ pick: `achievement.${i}`, label: a.title, detail: tEntries(`contexts.${a.context}`) })),
+    },
   ].filter((group) => group.items.length > 0);
 
   return (

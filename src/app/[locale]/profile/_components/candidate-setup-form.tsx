@@ -22,14 +22,14 @@ import { CvImport } from "./cv-import";
 import type { CvPrefill } from "@/lib/cv-import/normalize";
 
 type Option = { code: string; name: string };
-const BLOCKS = ["experience", "education", "certification", "project"] as const;
+const BLOCKS = ["experience", "education", "certification", "project", "achievement"] as const;
 type Block = (typeof BLOCKS)[number];
-const EMPTY_GROUPS: Record<Block, number[]> = { experience: [], education: [], certification: [], project: [] };
+const EMPTY_GROUPS: Record<Block, number[]> = { experience: [], education: [], certification: [], project: [], achievement: [] };
 
 /** Los datos del CV como valores del formulario ("experience.3.title"…) y los grupos que hay que mostrar. */
 function prefillToForm(cv: CvPrefill) {
   const values: Record<string, string> = { ...cv.basics, languages: JSON.stringify(cv.languages) };
-  const groups: Record<Block, number[]> = { experience: [], education: [], certification: [], project: [] };
+  const groups: Record<Block, number[]> = { experience: [], education: [], certification: [], project: [], achievement: [] };
   let key = 0;
   for (const block of BLOCKS) {
     for (const item of cv[block]) {

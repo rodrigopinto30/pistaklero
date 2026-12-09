@@ -8,7 +8,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const supabase = await createClient();
-  const [{ data, error }, survey, feedback, storedCv] = await Promise.all([
+  const [{ data, error }, survey, feedback, storedCv, achievements] = await Promise.all([
     supabase.rpc("export_my_data"),
     // Las respuestas del cuestionario (la política solo deja leer las propias).
     supabase.from("candidate_surveys").select("*").maybeSingle(),
@@ -20,9 +20,10 @@ export async function GET() {
       .or("feedback_skills.neq.{},feedback_criteria.neq.{}"),
     // El CV guardado: nombre y fecha (el archivo se descarga desde "Mi CV").
     supabase.from("candidate_cvs").select("file_name, uploaded_at").eq("candidate_id", user.id).maybeSingle(),
+    supabase.from("candidate_achievements").select("title, context, description, result, achieved_on, url, created_at").eq("candidate_id", user.id),
   ]);
   if (error) return NextResponse.json({ error: "unavailable" }, { status: 500 });
-  const payload = { ...(data as Record<string, unknown>), survey: survey.data ?? null, applicationFeedback: feedback.data ?? [], storedCv: storedCv.data ?? null };
+  const payload = { ...(data as Record<string, unknown>), survey: survey.data ?? null, applicationFeedback: feedback.data ?? [], storedCv: storedCv.data ?? null, achievements: achievements.data ?? [] };
 
   return new NextResponse(JSON.stringify(payload, null, 2), {
     headers: {

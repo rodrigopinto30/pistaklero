@@ -274,6 +274,29 @@
         "description": "Descripción",
         "url": "Enlace (web, Figma, campaña…)",
         "repoUrl": "Repositorio"
+      },
+      "limitReached": "Llegaste al máximo de {max}. Borrá uno para agregar otro.",
+      "achievement": {
+        "title": "Logros",
+        "empty": "Contá lo que lograste, aunque no haya sido en un trabajo: un proyecto personal, la facultad, un voluntariado o una hackatón.",
+        "add": "Agregar logro",
+        "title_field": "Título",
+        "context": "Dónde",
+        "contextPlaceholder": "Elegí dónde lo lograste",
+        "contexts": {
+          "personal_project": "Proyecto personal",
+          "school": "Facultad o curso",
+          "freelance": "Freelance",
+          "volunteering": "Voluntariado",
+          "work": "Trabajo",
+          "hackathon": "Hackatón",
+          "other": "Otro"
+        },
+        "description": "Qué hiciste",
+        "result": "Resultado",
+        "achievedOn": "Fecha",
+        "url": "Enlace",
+        "resultLabel": "Resultado"
       }
     },
     "blocked": {
@@ -309,7 +332,8 @@
       "salary": "Expectativa salarial (opcional)",
       "submit": "Finalizar registro",
       "submitting": "Guardando…",
-      "certificationHint": "Cursos y certificados que sumen a tu perfil."
+      "certificationHint": "Cursos y certificados que sumen a tu perfil.",
+      "achievementHint": "Opcional: lo que lograste en proyectos, la facultad, voluntariados o hackatones."
     },
     "survey": {
       "title": "Qué esperás de una empresa",
@@ -342,6 +366,7 @@
     "skills": "Habilidades",
     "experience": "Experiencia",
     "projects": "Proyectos",
+    "achievements": "Logros",
     "education": "Formación",
     "certifications": "Certificaciones",
     "links": "Enlaces",
@@ -1348,7 +1373,9 @@
     "skills": "Habilidades",
     "languages": "Idiomas",
     "present": "actualidad",
-    "skillsSection": "Habilidades e idiomas"
+    "skillsSection": "Habilidades e idiomas",
+    "achievements": "Logros",
+    "result": "Resultado"
   },
   "Person": {
     "title": "Datos personales",
@@ -2199,7 +2226,8 @@
       "noStart": "Sin fecha de inicio en el CV: cargala a mano.",
       "add": "Agregar al perfil",
       "discard": "Descartar",
-      "error": "No pudimos agregarlo. Probá de nuevo."
+      "error": "No pudimos agregarlo. Probá de nuevo.",
+      "achievement": "Logros"
     },
     "checking": "Revisando el archivo…",
     "keep": "Guardar este CV en mi perfil para que lo puedan descargar las empresas donde me postule. Lo podés cambiar o borrar cuando quieras.",

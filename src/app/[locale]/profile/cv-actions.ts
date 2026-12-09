@@ -12,7 +12,7 @@ import { checkCvFile } from "@/lib/cv-import/file";
 import { storeCv } from "@/lib/cv/stored.server";
 import { writeEntry } from "@/lib/profile/write-entry";
 import { createClient } from "@/lib/supabase/server";
-import { basicsSchema, type EntryBlock } from "@/lib/validation/profile";
+import { ACHIEVEMENT_CONTEXTS, basicsSchema, type EntryBlock } from "@/lib/validation/profile";
 
 export type ReadCvState =
   | { status: "idle" }
@@ -68,13 +68,14 @@ export async function readCv(mode: "setup" | "profile", _prev: ReadCvState, form
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 async function currentProfile(supabase: Supabase, userId: string) {
-  const [candidate, skills, experiences, education, certifications, projects] = await Promise.all([
+  const [candidate, skills, experiences, education, certifications, projects, achievements] = await Promise.all([
     supabase.from("candidates").select("headline, bio, country, city, github_url, linkedin_url, website_url, languages").eq("user_id", userId).single(),
     supabase.from("candidate_skills").select("skill_id").eq("candidate_id", userId),
     supabase.from("candidate_experiences").select("title, company_name").eq("candidate_id", userId),
     supabase.from("candidate_education").select("degree, institution").eq("candidate_id", userId),
     supabase.from("candidate_certifications").select("name").eq("candidate_id", userId),
     supabase.from("candidate_projects").select("title").eq("candidate_id", userId),
+    supabase.from("candidate_achievements").select("title").eq("candidate_id", userId),
   ]);
   const c = candidate.data;
   return {
@@ -93,6 +94,7 @@ async function currentProfile(supabase: Supabase, userId: string) {
     education: (education.data ?? []).map((e) => ({ degree: e.degree, institution: e.institution })),
     certification: certifications.data ?? [],
     project: projects.data ?? [],
+    achievement: achievements.data ?? [],
   };
 }
 
@@ -109,6 +111,7 @@ const prefillSchema = z.object({
   education: z.array(z.object({ degree: text, institution: text, startDate: text, endDate: text, current: z.boolean() })).max(10),
   certification: z.array(z.object({ name: text, issuer: text, issuedOn: text, credentialUrl: text })).max(20),
   project: z.array(z.object({ title: text, description: text, url: text, repoUrl: text })).max(12),
+  achievement: z.array(z.object({ title: text, context: z.enum(ACHIEVEMENT_CONTEXTS), description: text, result: text, achievedOn: text, url: text })).max(10),
 });
 
 export type AddFromCvState = { status: "idle" } | { status: "done"; skipped: number } | { status: "error" };
@@ -175,6 +178,7 @@ export async function addFromCv(_prev: AddFromCvState, formData: FormData): Prom
     ["education", cv.education.map((e) => ({ ...e, current: e.current ? "on" : "" }))],
     ["certification", cv.certification],
     ["project", cv.project],
+    ["achievement", cv.achievement],
   ];
   for (const [block, items] of entries) {
     for (const [index, values] of items.entries()) {

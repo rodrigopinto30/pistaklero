@@ -15,6 +15,8 @@ const labels = {
   education: "Educación",
   projects: "Proyectos",
   certifications: "Certificaciones",
+  achievements: "Logros",
+  result: "Resultado",
   skills: "Habilidades",
   languages: "Idiomas",
   skillsSection: "Habilidades e idiomas",
@@ -38,6 +40,7 @@ const data: CvData = {
   education: [{ degree: "Tecnicatura en Programación", institution: "UTN", period: "2021 – 2023" }],
   projects: [{ title: "Pistaklero", links: ["https://example.com/un-enlace-muy-largo-sin-espacios-que-no-entra-en-una-sola-linea-del-pdf-y-hay-que-partirlo"], description: "Bolsa de empleo." }],
   certifications: [{ name: "Accesibilidad web", detail: "W3C · 2024", url: null }],
+  achievements: [{ title: "Primer puesto en hackatón", detail: "Hackatón · may 2024", description: "Un mapa de rampas accesibles.", result: "1.º de 40 equipos", url: null }],
 };
 
 async function extractText(bytes: Uint8Array) {
@@ -61,6 +64,8 @@ describe("renderCv", () => {
     expect(text.indexOf("Educación")).toBeLessThan(text.indexOf("Experiencia"));
     expect(text).toContain("Desarrolladora 12");
     expect(text).toContain("Tecnicatura en Programación");
+    expect(text).toContain("Primer puesto en hackatón");
+    expect(text).toContain("Resultado: 1.º de 40 equipos");
     expect(text).toContain("Habilidades: React, TypeScript");
     expect(text).toContain("Idiomas: español, inglés");
 
@@ -70,9 +75,10 @@ describe("renderCv", () => {
   });
 
   it("no deja secciones vacías", async () => {
-    const empty = { ...data, bio: "", experiences: [], education: [], projects: [], certifications: [], skills: [], languages: [] };
+    const empty = { ...data, bio: "", experiences: [], education: [], projects: [], certifications: [], achievements: [], skills: [], languages: [] };
     const { text } = await extractText(await renderCv(empty, labels, "en", fonts));
     expect(text).not.toContain("Experiencia");
+    expect(text).not.toContain("Logros");
     expect(text).not.toContain("Habilidades e idiomas");
     expect(text).toContain("Łucía");
   });
