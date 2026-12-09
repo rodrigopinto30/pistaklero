@@ -11,11 +11,11 @@ test("una candidata elige su rol y queda registrada", async ({ page }) => {
   await expect(page.getByLabel(/Nombre de la empresa/)).toBeHidden();
   await fillPersonName(page, "Ana Pérez");
   await page.getByLabel(/Titular/).fill("Frontend Junior");
-  // El área de trabajo es obligatoria (hasta 3).
+  // El área de trabajo es obligatoria (una sola, con un selector).
   await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.getByText("Elegí entre 1 y 3 áreas.")).toBeVisible();
+  await expect(page.getByText("Elegí tu área de trabajo.")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: /En qué área trabajás/ })).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByLabel(/Titular/)).toHaveValue("Frontend Junior");
-  await chooseArea(page);
   await chooseArea(page, "Datos y analítica");
   // Desde abajo del formulario: el perfil igual se abre arriba, no en el pie.
   await page.setViewportSize({ width: 390, height: 600 });

@@ -92,7 +92,7 @@
       "firstName": "Enter your first name (up to 50 characters).",
       "middleName": "The middle name can have up to 50 characters.",
       "lastName": "Enter your last name (up to 50 characters).",
-      "areas": "Choose between 1 and 3 areas."
+      "areas": "Choose your area of work."
     },
     "firstName": "First name",
     "middleName": "Middle name",
@@ -102,7 +102,8 @@
     "detailsTitle": "Your details",
     "detailsSubtitle": "Last step: tell us who you are.",
     "areas": "What area do you work in, or want to work in?",
-    "areasHint": "Choose up to {max}."
+    "areasHint": "Choose one. You can change it later in your profile.",
+    "areasPlaceholder": "Choose your area"
   },
   "Form": {
     "required": "(required)",
@@ -341,9 +342,10 @@
     },
     "areas": {
       "title": "Work area",
-      "hint": "Choose up to {max} areas you work in or want to work in.",
-      "error": "Choose between 1 and {max} areas.",
-      "missing": "You haven't chosen your work area yet. Add it to keep your profile up to date."
+      "hint": "The area you work in or want to work in.",
+      "error": "Choose your area of work.",
+      "missing": "You haven't chosen your work area yet. Add it to keep your profile up to date.",
+      "placeholder": "Choose your area"
     },
     "storedCv": {
       "title": "My CV",

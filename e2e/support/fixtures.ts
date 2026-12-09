@@ -314,7 +314,7 @@ export async function skipSurvey(userId: string) {
 
 /** En la bienvenida de la candidata: su área de trabajo (obligatoria, hasta 3). */
 export async function chooseArea(page: Page, area = "Tecnología y desarrollo") {
-  await page.getByRole("group", { name: /En qué área trabajás/ }).getByLabel(area).check();
+  await page.getByRole("combobox", { name: /En qué área trabajás/ }).selectOption({ label: area });
 }
 
 /** Completa la bienvenida como candidata desde la página actual. */

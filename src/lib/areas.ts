@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Áreas de trabajo: qué hace la persona (elige hasta 3) y qué pide cada oferta (una). Son las mismas
+ * Áreas de trabajo: qué hace la persona (elige una) y qué pide cada oferta (una). Son las mismas
  * claves que valida la base (20261208120100_areas.sql); los textos están en messages, en "Areas".
  * No es la industria de la empresa (a qué se dedica): una fintech puede buscar a alguien de RR. HH.
  */
@@ -24,11 +24,8 @@ export const AREAS = [
 ] as const;
 export type Area = (typeof AREAS)[number];
 
-export const MAX_AREAS = 3;
-
-/** Las áreas de una persona: al menos una, hasta 3, sin repetir. */
-export const areasSchema = z
-  .array(z.enum(AREAS))
-  .min(1, { error: "areas_required" })
-  .max(MAX_AREAS, { error: "areas_max" })
-  .refine((list) => new Set(list).size === list.length, { error: "areas_required" });
+/**
+ * El área de una persona: exactamente una. Se guarda como lista (de 0 o 1) porque así está la columna
+ * candidates.areas; el formulario manda un solo valor.
+ */
+export const areasSchema = z.array(z.enum(AREAS)).length(1, { error: "areas_required" });

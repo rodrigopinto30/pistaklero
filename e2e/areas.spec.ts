@@ -1,6 +1,6 @@
 import { admin, expect, expectNoA11yViolations, expectToast, seedCandidate, signIn, test, uniqueEmail } from "./support/fixtures";
 
-test("a quien ya tenía cuenta se le pide el área de trabajo, y la elige en el perfil (hasta 3)", async ({ page }) => {
+test("a quien ya tenía cuenta se le pide el área de trabajo, y la elige en el perfil (una sola)", async ({ page }) => {
   const email = uniqueEmail("sin-area");
   const userId = await seedCandidate(email, "Olga Antigua");
   // Lo mismo que hace la migración con quienes ya estaban sin área.
@@ -13,17 +13,15 @@ test("a quien ya tenía cuenta se le pide el área de trabajo, y la elige en el 
 
   const section = page.getByRole("region", { name: "Área de trabajo" });
   await expect(section.getByText("Todavía no elegiste tu área de trabajo.", { exact: false })).toBeVisible();
-  await section.getByLabel("RR. HH.").check();
-  await section.getByLabel("Legal").check();
-  await section.getByLabel("Datos y analítica").check();
-  // Con 3 elegidas, las demás quedan deshabilitadas.
-  await expect(section.getByLabel("Diseño")).toBeDisabled();
+  const area = section.getByRole("combobox", { name: "Área de trabajo" });
+  await expect(area).toHaveValue("");
+  await area.selectOption({ label: "Legal" });
   await expectNoA11yViolations(page);
   await section.getByRole("button", { name: "Guardar" }).click();
   await expectToast(page, "Cambios guardados.");
 
-  await expect.poll(async () => (await admin.from("candidates").select("areas").eq("user_id", userId).single()).data?.areas).toEqual(["data", "hr", "legal"]);
+  await expect.poll(async () => (await admin.from("candidates").select("areas").eq("user_id", userId).single()).data?.areas).toEqual(["legal"]);
   await page.reload();
   await expect(section.getByText("Todavía no elegiste tu área de trabajo.", { exact: false })).toBeHidden();
-  await expect(section.getByLabel("Legal")).toBeChecked();
+  await expect(area).toHaveValue("legal");
 });

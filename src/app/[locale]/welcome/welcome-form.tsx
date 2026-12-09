@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useLayoutEffect, useRef } from "react";
+import { useActionState, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,9 @@ import type { SignUpRole } from "@/lib/auth/sign-up";
 import type { ProviderPhoto } from "@/lib/auth/provider-photo";
 import { Link } from "@/i18n/navigation";
 import { ImageTooltip } from "@/components/image-tooltip";
-import { AREAS, MAX_AREAS } from "@/lib/areas";
+import { AREAS } from "@/lib/areas";
+import { useKeepOnReset } from "@/components/forms/use-keep-on-reset";
+import { NativeSelect } from "@/components/ui/native-select";
 import { completeOnboarding, type OnboardingState } from "./actions";
 
 const initialState: OnboardingState = { status: "idle" };
@@ -214,39 +216,20 @@ export function WelcomeForm({
           </p>
           {error("headline")}
         </div>
-        {/* Área de trabajo: hasta 3 (el tope lo controla el servidor, así funciona sin JavaScript). */}
-        <fieldset
-          className="flex flex-col gap-2"
-          aria-describedby={errors.areas ? "welcome-areas-hint welcome-areas-error" : "welcome-areas-hint"}
-        >
-          <legend className="mb-1 font-medium">{t("areas")}</legend>
-          <p id="welcome-areas-hint" className="-mt-1 text-sm text-muted-foreground">
-            {t("areasHint", { max: MAX_AREAS })}
+        {/* Área de trabajo: una sola. */}
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="welcome-areas">{t("areas")}</Label>
+          <AreaSelect
+            {...field("areas")}
+            initial={(values.areas ?? "").split(",")[0] ?? ""}
+            placeholder={t("areasPlaceholder")}
+            label={(area) => tAreas(area)}
+          />
+          <p id="welcome-areas-hint" className="text-sm text-muted-foreground">
+            {t("areasHint")}
           </p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {AREAS.map((area, index) => (
-              <label
-                key={area}
-                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm shadow-soft hover:bg-muted has-checked:bg-primary/8 has-checked:ring-2 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
-              >
-                <input
-                  type="checkbox"
-                  name="areas"
-                  value={area}
-                  defaultChecked={(values.areas ?? "").split(",").includes(area)}
-                  data-invalid={errors.areas && index === 0 ? true : undefined}
-                  className="size-4 shrink-0 accent-primary"
-                />
-                {tAreas(area)}
-              </label>
-            ))}
-          </div>
-          {errors.areas && (
-            <p id="welcome-areas-error" className="text-sm text-destructive">
-              {t("errors.areas")}
-            </p>
-          )}
-        </fieldset>
+          {error("areas")}
+        </div>
       </div>
 
       <div className="hidden flex-col gap-4 group-has-[#role-recruiter:checked]:flex">
@@ -282,5 +265,22 @@ export function WelcomeForm({
         {pending ? t("submitting") : t("submit")}
       </Button>
     </form>
+  );
+}
+
+/** El área elegida. Controlado: tras un error del servidor, React vacía el formulario y se perdería. */
+function AreaSelect({ initial, placeholder, label, ...props }: React.ComponentProps<"select"> & { initial: string; placeholder: string; label: (area: (typeof AREAS)[number]) => string }) {
+  const [area, setArea] = useState(initial);
+  const ref = useRef<HTMLSelectElement>(null);
+  useKeepOnReset(ref, area);
+  return (
+    <NativeSelect {...props} ref={ref} value={area} onChange={(event) => setArea(event.target.value)}>
+      <option value="">{placeholder}</option>
+      {AREAS.map((option) => (
+        <option key={option} value={option}>
+          {label(option)}
+        </option>
+      ))}
+    </NativeSelect>
   );
 }

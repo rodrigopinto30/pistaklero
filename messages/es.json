@@ -92,7 +92,7 @@
       "firstName": "Escribí tu nombre (hasta 50 caracteres).",
       "middleName": "El segundo nombre puede tener hasta 50 caracteres.",
       "lastName": "Escribí tu apellido (hasta 50 caracteres).",
-      "areas": "Elegí entre 1 y 3 áreas."
+      "areas": "Elegí tu área de trabajo."
     },
     "firstName": "Nombre",
     "middleName": "Segundo nombre",
@@ -102,7 +102,8 @@
     "detailsTitle": "Tus datos",
     "detailsSubtitle": "Último paso: contanos quién sos.",
     "areas": "¿En qué área trabajás o querés trabajar?",
-    "areasHint": "Elegí hasta {max}."
+    "areasHint": "Elegí una. La podés cambiar después en tu perfil.",
+    "areasPlaceholder": "Elegí tu área"
   },
   "Form": {
     "required": "(obligatorio)",
@@ -341,9 +342,10 @@
     },
     "areas": {
       "title": "Área de trabajo",
-      "hint": "Elegí hasta {max} áreas en las que trabajás o querés trabajar.",
-      "error": "Elegí entre 1 y {max} áreas.",
-      "missing": "Todavía no elegiste tu área de trabajo. Completala para que tu perfil quede al día."
+      "hint": "El área en la que trabajás o querés trabajar.",
+      "error": "Elegí tu área de trabajo.",
+      "missing": "Todavía no elegiste tu área de trabajo. Completala para que tu perfil quede al día.",
+      "placeholder": "Elegí tu área"
     },
     "storedCv": {
       "title": "Mi CV",
