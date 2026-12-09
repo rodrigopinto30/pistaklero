@@ -320,6 +320,20 @@
       "hint": "Choose up to {max} areas you work in or want to work in.",
       "error": "Choose between 1 and {max} areas.",
       "missing": "You haven't chosen your work area yet. Add it to keep your profile up to date."
+    },
+    "storedCv": {
+      "title": "My CV",
+      "hintEmpty": "Save your CV as a PDF and the companies you apply to will be able to download it. If you don't save one, they download the CV built from your profile.",
+      "hintSaved": "Only the companies you applied to can download it, and they always get the latest one you saved.",
+      "newTab": "(opens in a new tab)",
+      "uploadedOn": "Saved on {date}",
+      "remove": "Delete my CV",
+      "file": "Your CV as a PDF (up to 5 MB and 10 pages)",
+      "replace": "Replace it with another PDF (up to 5 MB and 10 pages)",
+      "replaceButton": "Replace CV",
+      "save": "Save CV",
+      "noFile": "Choose your CV's PDF.",
+      "failed": "We couldn't save your CV. Please try again later."
     }
   },
   "PublicProfile": {
@@ -928,7 +942,11 @@
     "rejectToggle": "Reject {name}",
     "reject": "Reject and send",
     "rejectTitle": "Reject {name}",
-    "rejectDescription": "Tell them what you prioritized for this role: they get it as feedback, along with the message."
+    "rejectDescription": "Tell them what you prioritized for this role: they get it as feedback, along with the message.",
+    "downloadCv": "Download CV",
+    "cvOf": "of {name}",
+    "cvFromProfileOf": "of {name}, built from their profile",
+    "cvFromProfile": "No CV saved: you'll get the one built from their profile."
   },
   "Report": {
     "toggle": "Report this job",
@@ -1268,7 +1286,7 @@
         },
         "providers": {
           "title": "Providers",
-          "body": "Data is hosted on Supabase and the site on Vercel. Encrypted backups are stored on Cloudflare. Emails are sent with Resend. If you choose to sign in with Google, Google confirms your identity; we never receive your password or anything else from your Google account. To import jobs from other sites we use Claude (Anthropic) only with the text of those jobs, never with candidates' data. If you use “Fill in with my CV”, the PDF is sent to Anthropic (Claude) only to read it; we don't store it. If a company creates jobs from an image or text, they're sent to Claude only to read them; we don't store them either."
+          "body": "Data is hosted on Supabase and the site on Vercel. Encrypted backups are stored on Cloudflare. Emails are sent with Resend. If you choose to sign in with Google, Google confirms your identity; we never receive your password or anything else from your Google account. To import jobs from other sites we use Claude (Anthropic) only with the text of those jobs, never with candidates' data. If you use “Fill in with my CV”, the PDF is sent to Anthropic (Claude) only to read it. Your CV is stored only if you choose to (when signing up or in “My CV”): it stays private and only the companies you applied to can download it; you can replace or delete it anytime. If a company creates jobs from an image or text, they're sent to Claude only to read them; we don't store them either."
         },
         "rights": {
           "title": "Your rights",
@@ -1716,7 +1734,11 @@
       "description": "They won't be able to message you or see this conversation. You can unblock them anytime."
     },
     "passwordToConfirm": "To confirm, enter your password",
-    "forgotPassword": "Forgot your password?"
+    "forgotPassword": "Forgot your password?",
+    "removeMyCv": {
+      "title": "Delete your CV?",
+      "description": "Companies you applied to will download the CV built from your profile. You can save another one anytime."
+    }
   },
   "Industries": {
     "software": "Software & technology",
@@ -2139,7 +2161,7 @@
     "file": "Your CV as a PDF (up to 5 MB and 10 pages)",
     "button": "Fill in with my CV",
     "reading": "Analyzing your CV…",
-    "privacy": "We only use your CV to fill in the fields, and we don't store it. More in <link>Privacy</link>.",
+    "privacy": "We use your CV to fill in the fields. We only keep it if you check the box. More details in <link>Privacy</link>.",
     "filled": "Done! We filled in the form with your CV. Review every field before finishing.",
     "errors": {
       "disabled": "This feature isn't available right now.",
@@ -2179,7 +2201,9 @@
       "discard": "Discard",
       "error": "We couldn't add it. Please try again."
     },
-    "checking": "Checking the file…"
+    "checking": "Checking the file…",
+    "keep": "Save this CV to my profile so the companies I apply to can download it. You can change or delete it anytime.",
+    "kept": "We saved your CV to your profile."
   },
   "JobImport": {
     "title": "Create from an image or text",

@@ -12,6 +12,8 @@ import { StatusForm } from "./_components/status-form";
 import { ViewedMarker } from "./_components/viewed-marker";
 import { ApplicationTimeline } from "@/components/applications/timeline";
 import { MessageButton } from "@/components/messages/message-button";
+import { buttonVariants } from "@/components/ui/button";
+import { Download } from "lucide-react";
 import { JobManageHeader } from "../../_components/job-manage-header";
 
 const TABS = {
@@ -59,9 +61,13 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   const visible = all.filter((a) => (TABS[tab] as readonly string[]).includes(a.status));
   const candidateIds = visible.map((a) => a.candidate_id);
   // Solo vuelven las expectativas que la candidata eligió compartir con las empresas donde se postula (RLS).
-  const { data: salaries } = candidateIds.length
-    ? await supabase.from("candidate_salary_expectations").select("candidate_id, amount, currency, period").in("candidate_id", candidateIds)
-    : { data: [] };
+  const [{ data: salaries }, { data: storedCvs }] = candidateIds.length
+    ? await Promise.all([
+        supabase.from("candidate_salary_expectations").select("candidate_id, amount, currency, period").in("candidate_id", candidateIds),
+        // Quién guardó su CV (la regla de la base solo muestra los de quienes se postularon acá).
+        supabase.from("candidate_cvs").select("candidate_id").in("candidate_id", candidateIds),
+      ])
+    : [{ data: [] }, { data: [] }];
   // Para la devolución al descartar: el mensaje va en el idioma de la oferta (en el que la empresa le habla a quien se postula).
   const feedbackJob = {
     title: job.title,
@@ -134,7 +140,27 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                 </div>
                 <ApplicationTimeline status={application.status} createdAt={application.created_at} events={application.application_events ?? []} />
                 {/* Contactarla directo (una postulación de por medio: el mensaje le llega sin solicitud). */}
-                {candidate && <MessageButton userId={application.candidate_id} name={name} className="self-start" />}
+                <div className="flex flex-wrap items-center gap-2">
+                  {candidate && <MessageButton userId={application.candidate_id} name={name} />}
+                  {/* Su CV (el actual) o, si no guardó uno, el armado con su perfil. */}
+                  {candidate && application.status !== "withdrawn" && (
+                    <a
+                      href={`/api/applications/${application.id}/cv?lang=${locale}`}
+                      download
+                      className={buttonVariants({ variant: "outline", size: "sm" })}
+                    >
+                      <Download aria-hidden="true" />
+                      {t("downloadCv")}
+                      <span className="sr-only">
+                        {" "}
+                        {t(storedCvs?.some((cv) => cv.candidate_id === application.candidate_id) ? "cvOf" : "cvFromProfileOf", { name })}
+                      </span>
+                    </a>
+                  )}
+                  {candidate && application.status !== "withdrawn" && !storedCvs?.some((cv) => cv.candidate_id === application.candidate_id) && (
+                    <span className="text-xs text-muted-foreground">{t("cvFromProfile")}</span>
+                  )}
+                </div>
 
                 {(questions ?? []).length > 0 && (
                   <dl className="flex flex-col gap-2 rounded-xl bg-muted/60 p-3 text-sm">
