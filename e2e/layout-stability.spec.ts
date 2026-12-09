@@ -1,4 +1,4 @@
-import { expect, openAccountMenu, signInAsReadyCandidate, test } from "./support/fixtures";
+import { expect, onboardAsCompany, openAccountMenu, publishJobFor, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
 
 // Cambiar de vista o abrir el menú no tiene que mover la página.
 
@@ -42,4 +42,39 @@ test("ingresar entra en la pantalla: sin espacio de sobra, con el pie a la vista
   await page.getByRole("contentinfo").getByRole("link", { name: "Accesibilidad" }).click();
   await page.waitForURL(/accesibilidad/);
   expect((await page.locator("main").boundingBox())!.height).toBeGreaterThanOrEqual(900);
+});
+
+test("las pestañas de una oferta (Resumen · Postulantes · Editar) no mueven ni achican el encabezado", async ({ page }) => {
+  const companyName = `Pestañas ${Date.now()}`;
+  const domain = `pestanas-${Date.now()}${Math.random().toString(36).slice(2, 6)}.com`;
+  await signIn(page, uniqueEmail("rrhh", domain));
+  await onboardAsCompany(page, companyName, domain);
+  const title = `SDR (Sales Development Representative) ${Date.now().toString(36)}`;
+  const job = await publishJobFor(companyName, title);
+
+  for (const viewport of [
+    { width: 1366, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto(`/es/panel/ofertas/${job.id}`);
+    const heading = page.getByRole("heading", { level: 1, name: title });
+    const tabs = page.getByRole("navigation", { name: "Secciones de la oferta" });
+    const pause = page.getByRole("button", { name: "Pausar oferta" });
+    const boxes = async () => Promise.all([heading, tabs, pause].map(async (el) => (await el.boundingBox())!));
+    // Marca en el título: si al cambiar de pestaña se vuelve a dibujar, la marca se pierde.
+    await heading.evaluate((el) => el.setAttribute("data-same", "1"));
+    const before = await boxes();
+    for (const [name, url] of [
+      ["Postulantes", /\/postulantes$/],
+      ["Editar", /\/editar$/],
+      ["Resumen", new RegExp(`${job.id}$`)],
+    ] as const) {
+      await tabs.getByRole("link", { name }).click();
+      await page.waitForURL(url);
+      await expect(tabs.getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+      await expect(heading).toHaveAttribute("data-same", "1");
+      expect(await boxes(), `${name} en ${viewport.width}px`).toEqual(before);
+    }
+  }
 });

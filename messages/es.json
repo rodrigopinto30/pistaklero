@@ -960,7 +960,6 @@
   },
   "Applicants": {
     "metaTitle": "Postulantes",
-    "title": "Postulantes de {job}",
     "backToJob": "Volver a la oferta",
     "tabsLabel": "Filtrar por estado",
     "empty": "No hay postulaciones en este estado.",

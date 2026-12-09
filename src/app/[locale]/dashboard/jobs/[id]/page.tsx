@@ -8,9 +8,7 @@ import { isExpired } from "@/lib/jobs/format";
 import { createClient } from "@/lib/supabase/server";
 import type { AppLocale } from "@/i18n/routing";
 import { DailyBars } from "../_components/daily-bars";
-import { JobManageHeader } from "../_components/job-manage-header";
 import { JobStatTiles, STAGE_ORDER, stageCounts } from "../_components/job-stats";
-import { StatusControls } from "../_components/status-controls";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("MyJobs.summary");
@@ -25,7 +23,7 @@ export default async function JobSummaryPage({ params }: PageProps<"/[locale]/da
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const { data: job } = await supabase.from("jobs").select("id, title, slug, status, source, valid_through, published_at, created_at").eq("id", id).eq("company_id", company.id).maybeSingle();
+  const { data: job } = await supabase.from("jobs").select("id, valid_through, published_at, created_at").eq("id", id).eq("company_id", company.id).maybeSingle();
   if (!job) notFound();
   const [{ data: rows }, { data: daily }] = await Promise.all([supabase.rpc("company_job_stats", { p_job_id: id, p_limit: 1 }), supabase.rpc("company_job_daily", { p_job_id: id, p_days: 30 })]);
   const stats = rows?.[0];
@@ -43,9 +41,7 @@ export default async function JobSummaryPage({ params }: PageProps<"/[locale]/da
   const points = (daily ?? []).map((d) => ({ day: d.day, label: short(d.day), views: d.views, applications: d.applications }));
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
-      <JobManageHeader job={job} current="summary" />
-
+    <>
       <p className="text-sm text-muted-foreground">
         {[
           stats.creator_name ? t("summary.createdBy", { name: stats.creator_name }) : null,
@@ -55,8 +51,6 @@ export default async function JobSummaryPage({ params }: PageProps<"/[locale]/da
           .filter(Boolean)
           .join(" · ")}
       </p>
-
-      <StatusControls jobId={job.id} title={job.title} status={job.status} locale={locale} canDuplicate={job.source === "native"} />
 
       <section aria-labelledby="numbers-title" className="flex flex-col gap-3">
         <h2 id="numbers-title" className="text-lg font-semibold">
@@ -122,6 +116,6 @@ export default async function JobSummaryPage({ params }: PageProps<"/[locale]/da
           </div>
         </SectionCard>
       </div>
-    </div>
+    </>
   );
 }
