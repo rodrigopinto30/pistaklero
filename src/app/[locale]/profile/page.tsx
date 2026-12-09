@@ -22,6 +22,7 @@ import { Emoji } from "@/components/emoji";
 import { avatarUrl, candidateCoverUrl } from "@/lib/storage";
 import { BackLink } from "@/components/back-link";
 import { CvImport } from "./_components/cv-import";
+import { StoredCv } from "./_components/stored-cv";
 import { isCvImportEnabled } from "@/lib/ai/extract-cv";
 import { SurveySection } from "@/components/surveys/survey-section";
 import { AreasForm } from "./_components/areas-form";
@@ -51,7 +52,7 @@ export default async function ProfilePage() {
   const userId = profile!.id;
 
   const supabase = await createClient();
-  const [person, candidate, catalog, skills, experiences, education, certifications, projects, salary, blocked, survey] = await Promise.all([
+  const [person, candidate, catalog, skills, experiences, education, certifications, projects, salary, blocked, survey, storedCv] = await Promise.all([
     supabase.from("people").select("first_name, middle_name, last_name, full_name, avatar_path").eq("user_id", userId).single(),
     supabase.from("candidates").select("*").eq("user_id", userId).single(),
     supabase.from("skills").select("id, name_es, name_en, category").order("slug"),
@@ -63,6 +64,7 @@ export default async function ProfilePage() {
     supabase.from("candidate_salary_expectations").select("*").eq("candidate_id", userId).maybeSingle(),
     supabase.from("candidate_blocked_companies").select("company_id, companies(name)").eq("candidate_id", userId),
     supabase.from("candidate_surveys").select("*").eq("user_id", userId).maybeSingle(),
+    supabase.from("candidate_cvs").select("file_name, uploaded_at").eq("candidate_id", userId).maybeSingle(),
   ]);
 
   const t = await getTranslations("Profile");
@@ -223,6 +225,9 @@ export default async function ProfilePage() {
           </Section>
         </div>
         <div className="flex flex-col gap-6">
+          <Section id="cv-file" title={t("storedCv.title")}>
+            <StoredCv saved={storedCv.data ? { fileName: storedCv.data.file_name, uploadedAt: storedCv.data.uploaded_at } : null} />
+          </Section>
           <Section id="areas" title={t("areas.title")}>
             {c.areas.length === 0 && (
               <p className="rounded-xl bg-warn/10 p-3 text-sm">{t("areas.missing")}</p>

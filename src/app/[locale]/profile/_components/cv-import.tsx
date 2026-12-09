@@ -77,6 +77,11 @@ export function CvImport({ mode, locale, onRead }: { mode: "setup" | "profile"; 
               {t(`errors.${problem}`)}
             </p>
           )}
+          {/* Desmarcada: guardarlo es una decisión explícita (lo descargan las empresas donde se postule). */}
+          <label className="mt-1 flex items-start gap-2.5 text-sm">
+            <input type="checkbox" name="keep" className="mt-0.5 size-4 shrink-0 accent-primary" />
+            <span>{t("keep")}</span>
+          </label>
         </div>
         <ReadButton ready={file === "ok"} checking={file === "checking"} />
       </form>
@@ -84,6 +89,7 @@ export function CvImport({ mode, locale, onRead }: { mode: "setup" | "profile"; 
         {t.rich("privacy", { link: (chunks) => <Link href="/legal/privacy" className="underline underline-offset-4">{chunks}</Link> })}
       </p>
       <p ref={status} tabIndex={-1} role="status" className="text-sm empty:hidden focus:outline-none">
+        {state.status !== "idle" && state.kept && <span className="block">{t("kept")}</span>}
         {state.status === "error" && <span className="text-destructive">{t(`errors.${state.code}`)}</span>}
         {state.status === "ok" && mode === "setup" && (
           <span className="font-medium text-foreground">

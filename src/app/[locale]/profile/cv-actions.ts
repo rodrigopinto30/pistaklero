@@ -9,14 +9,15 @@ import { type CvPrefill, hasAnything, missingFromProfile, normalizeCv } from "@/
 import { flash } from "@/lib/flash.server";
 import { LANGUAGE_LEVELS, MAX_LANGUAGES, parseLanguages } from "@/lib/languages";
 import { checkCvFile } from "@/lib/cv-import/file";
+import { storeCv } from "@/lib/cv/stored.server";
 import { writeEntry } from "@/lib/profile/write-entry";
 import { createClient } from "@/lib/supabase/server";
 import { basicsSchema, type EntryBlock } from "@/lib/validation/profile";
 
 export type ReadCvState =
   | { status: "idle" }
-  | { status: "ok"; cv: CvPrefill; attempt: number }
-  | { status: "error"; attempt: number; code: "disabled" | "no_file" | "not_pdf" | "too_large" | "too_many_pages" | "limit" | "site_limit" | "refused" | "not_a_cv" | "failed" | "nothing_new" };
+  | { status: "ok"; cv: CvPrefill; attempt: number; kept?: boolean }
+  | { status: "error"; attempt: number; kept?: boolean; code: "disabled" | "no_file" | "not_pdf" | "too_large" | "too_many_pages" | "limit" | "site_limit" | "refused" | "not_a_cv" | "failed" | "nothing_new" };
 
 async function requireCandidate() {
   const profile = await getCurrentProfile();
@@ -26,11 +27,13 @@ async function requireCandidate() {
 
 /**
  * Lee el CV en PDF con Claude y devuelve los datos limpios para completar el formulario. No guarda
- * nada: en el alta completa el formulario; en el perfil muestra lo que falta para elegir qué agregar.
+ * datos: en el alta completa el formulario; en el perfil muestra lo que falta para elegir qué agregar.
+ * El archivo se guarda solo si la persona marcó "Guardar este CV en mi perfil".
  */
 export async function readCv(mode: "setup" | "profile", _prev: ReadCvState, formData: FormData): Promise<ReadCvState> {
   const attempt = Date.now();
-  const fail = (code: Extract<ReadCvState, { status: "error" }>["code"]): ReadCvState => ({ status: "error", attempt, code });
+  let kept = false;
+  const fail = (code: Extract<ReadCvState, { status: "error" }>["code"]): ReadCvState => ({ status: "error", attempt, code, kept });
   const auth = await requireCandidate();
   if (!auth) return fail("failed");
   if (!isCvImportEnabled()) return fail("disabled");
@@ -41,6 +44,8 @@ export async function readCv(mode: "setup" | "profile", _prev: ReadCvState, form
   const check = await checkCvFile(file);
   if (check !== "ok") return fail(check);
   const pdf = Buffer.from(await file.arrayBuffer());
+  // Si marcó la casilla, también queda como su CV (lo descargan las empresas donde se postule).
+  kept = formData.get("keep") === "on" && (await storeCv(auth.supabase, auth.userId, file)) === "ok";
 
   // 5 por persona y 200 en todo el sitio por día: el gasto en la API tiene techo.
   const { data: slot, error: slotError } = await auth.supabase.rpc("take_cv_import_slot");
@@ -54,10 +59,10 @@ export async function readCv(mode: "setup" | "profile", _prev: ReadCvState, form
   const locale = parseLocale(formData.get("locale"));
   const { data: catalog } = await auth.supabase.from("skills").select("id, name_es, name_en");
   const cv = normalizeCv(result.cv, catalog ?? [], locale);
-  if (mode === "setup") return hasAnything(cv) ? { status: "ok", cv, attempt } : fail("not_a_cv");
+  if (mode === "setup") return hasAnything(cv) ? { status: "ok", cv, attempt, kept } : fail("not_a_cv");
 
   const missing = missingFromProfile(cv, await currentProfile(auth.supabase, auth.userId));
-  return hasAnything(missing) ? { status: "ok", cv: missing, attempt } : fail("nothing_new");
+  return hasAnything(missing) ? { status: "ok", cv: missing, attempt, kept } : fail("nothing_new");
 }
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;

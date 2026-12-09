@@ -151,6 +151,26 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
+                },"candidate_cvs": {
+                  Row: {
+                    "candidate_id": string,"file_name": string,"path": string,"uploaded_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "candidate_id": string,"file_name": string,"path": string,"uploaded_at"?: string
+                  }
+                  Update: {
+                    "candidate_id"?: string,"file_name"?: string,"path"?: string,"uploaded_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "candidate_cvs_candidate_id_fkey"
+      columns: ["candidate_id"]
+isOneToOne: true
+      referencedRelation: "candidates"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"candidate_education": {
                   Row: {
                     "candidate_id": string,"created_at": string,"degree": string,"end_date": string | null,"id": string,"institution": string,"start_date": string
@@ -1244,6 +1264,9 @@ isOneToOne: false
 "block_user":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
+"can_download_cv":
+{ Args: { "p_candidate_id": string }; Returns: boolean
+                           },
 "can_edit_job":
 { Args: { "p_job_id": string }; Returns: boolean
                            },
@@ -1589,6 +1612,9 @@ isOneToOne: false
                            },
 "set_my_cover":
 { Args: { "p_path": string }; Returns: undefined
+                           },
+"set_my_cv":
+{ Args: { "p_file_name": string,"p_path": string }; Returns: undefined
                            },
 "set_my_job_title":
 { Args: { "p_title": string }; Returns: undefined
