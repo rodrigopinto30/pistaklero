@@ -17,6 +17,7 @@ const empty: ExtractedCv = {
   education: [],
   certifications: [],
   projects: [],
+  achievements: [],
 };
 const catalog = [
   { id: "11111111-1111-4111-8111-111111111111", name_es: "React", name_en: "React" },
@@ -121,10 +122,44 @@ describe("missingFromProfile", () => {
       education: [],
       certification: [],
       project: [],
+      achievement: [],
     });
     expect(missing.basics).toMatchObject({ headline: "", city: "Montevideo" });
     expect(missing.languages.map((l) => l.code)).toEqual(["pt"]);
     expect(missing.skills.map((s) => s.name)).toEqual(["Node.js"]);
     expect(missing.experience.map((e) => e.title)).toEqual(["Pasante"]);
+  });
+});
+
+describe("logros", () => {
+  it("limpia los logros del CV y no repite los que ya están en el perfil", () => {
+    const cv = normalizeCv(
+      {
+        ...empty,
+        achievements: [
+          { title: "Primer puesto en hackatón", context: "hackathon", description: "Un mapa de rampas.", result: "1.º de 40", date: "2024-05", url: "mapa.example.com" },
+          { title: "Mentoría", context: "volunteering", description: "", result: null, date: null, url: null },
+          { title: "Bot de turnos", context: "personal_project", description: "Un bot que da turnos.", result: null, date: "fecha rara", url: "http://inseguro.example.com" },
+        ],
+      },
+      catalog,
+      "es"
+    );
+    // Sin descripción no se puede guardar: se descarta.
+    expect(cv.achievement).toEqual([
+      { title: "Primer puesto en hackatón", context: "hackathon", description: "Un mapa de rampas.", result: "1.º de 40", achievedOn: "2024-05-01", url: "https://mapa.example.com" },
+      { title: "Bot de turnos", context: "personal_project", description: "Un bot que da turnos.", result: "", achievedOn: "", url: "https://inseguro.example.com" },
+    ]);
+    const missing = missingFromProfile(cv, {
+      basics: { headline: "", bio: "", country: "", city: "", githubUrl: "", linkedinUrl: "", websiteUrl: "" },
+      languages: [],
+      skillIds: [],
+      experience: [],
+      education: [],
+      certification: [],
+      project: [],
+      achievement: [{ title: "primer puesto en HACKATON" }],
+    });
+    expect(missing.achievement.map((a) => a.title)).toEqual(["Bot de turnos"]);
   });
 });

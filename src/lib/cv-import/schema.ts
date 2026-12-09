@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LANGUAGE_LEVELS } from "@/lib/languages";
+import { ACHIEVEMENT_CONTEXTS } from "@/lib/validation/profile";
 
 /**
  * Lo que devuelve Claude al leer un CV. Es solo una propuesta: normalize.ts lo limpia (fechas, enlaces,
@@ -23,5 +24,8 @@ export const extractedCvSchema = z.object({
   education: z.array(z.object({ degree: z.string(), institution: z.string(), startDate: date, endDate: date, current: z.boolean() })),
   certifications: z.array(z.object({ name: z.string(), issuer: z.string().nullable(), issuedOn: date, credentialUrl: z.string().nullable() })),
   projects: z.array(z.object({ title: z.string(), description: z.string().nullable(), url: z.string().nullable(), repoUrl: z.string().nullable() })),
+  achievements: z.array(
+    z.object({ title: z.string(), context: z.enum(ACHIEVEMENT_CONTEXTS), description: z.string(), result: z.string().nullable(), date, url: z.string().nullable() })
+  ),
 });
 export type ExtractedCv = z.infer<typeof extractedCvSchema>;

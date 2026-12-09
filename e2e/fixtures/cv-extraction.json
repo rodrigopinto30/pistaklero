@@ -28,5 +28,15 @@
   ],
   "projects": [
     { "title": "Lector de recetas", "description": "App que lee recetas en voz alta.", "url": "recetas.example.com", "repoUrl": null }
+  ],
+  "achievements": [
+    {
+      "title": "Primer puesto en la Hackatón Ciudad Abierta",
+      "context": "hackathon",
+      "description": "Armamos en 48 horas un mapa de rampas accesibles con datos abiertos.",
+      "result": "Primer puesto entre 40 equipos",
+      "date": "2024-05",
+      "url": "ciudadabierta.example.com"
+    }
   ]
 }
