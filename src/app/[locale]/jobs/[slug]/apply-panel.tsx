@@ -36,10 +36,11 @@ export async function ApplyPanel({ jobId, slug, autoOpen = false }: { jobId: str
   if (profile?.role !== "candidate") return <p className="text-sm text-muted-foreground">{t("onlyCandidates")}</p>;
 
   const supabase = await createClient();
-  const [{ data: existing }, { data: suggestions }, { data: questions }] = await Promise.all([
+  const [{ data: existing }, { data: suggestions }, { data: questions }, { data: storedCv }] = await Promise.all([
     supabase.from("applications").select("status").eq("job_id", jobId).eq("candidate_id", profile.id).maybeSingle(),
     supabase.rpc("candidate_suggestions", { p_candidate_id: profile.id }),
     supabase.from("job_questions").select("id, type, prompt, options, required").eq("job_id", jobId).order("position"),
+    supabase.from("candidate_cvs").select("file_name").eq("candidate_id", profile.id).maybeSingle(),
   ]);
 
   if (existing) {
@@ -59,7 +60,7 @@ export async function ApplyPanel({ jobId, slug, autoOpen = false }: { jobId: str
 
   return (
     <div className="flex flex-col gap-3">
-      <ApplyForm jobId={jobId} questions={questions ?? []} autoOpen={autoOpen} />
+      <ApplyForm jobId={jobId} questions={questions ?? []} storedCv={storedCv ? { fileName: storedCv.file_name } : null} autoOpen={autoOpen} />
       {/* No hace falta para postularse, pero ayuda: con el perfil completo, las empresas responden más. */}
       {tips.length > 0 && (
         <section aria-labelledby="apply-tips" className="flex flex-col gap-2 rounded-xl bg-warn/10 p-4 text-sm">

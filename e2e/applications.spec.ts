@@ -28,6 +28,7 @@ test("postulación en 1 clic, seguimiento y retiro", async ({ page, browser }) =
   await signInAsReadyCandidate(page);
   await page.goto(`/es/empleos/${slug}`);
   await page.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await page.getByRole("dialog", { name: "Postularme" }).getByRole("button", { name: "Enviar postulación" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
 
   await page.reload();
@@ -90,5 +91,6 @@ test("con el perfil incompleto igual se postula, y se le recomienda qué complet
 
   // Y se postula igual.
   await page.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await page.getByRole("dialog", { name: "Postularme" }).getByRole("button", { name: "Enviar postulación" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
 });

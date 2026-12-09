@@ -10,8 +10,8 @@ import { checkCvFile, type CvFileCheck } from "@/lib/cv-import/file";
 import { removeMyCv, type UploadCvState, uploadMyCv } from "../stored-cv-actions";
 
 /**
- * "Mi CV": el PDF que descargan las empresas donde la persona se postula (siempre el actual). Se
- * reemplaza o se borra cuando quiera; sin CV guardado, las empresas descargan el armado con el perfil.
+ * "Mi CV": el PDF privado de la persona, para adjuntarlo con un clic al postularse (cada postulación
+ * guarda su propia copia). Se reemplaza o se borra cuando quiera; ninguna empresa lo ve desde acá.
  */
 export function StoredCv({ saved }: { saved: { fileName: string; uploadedAt: string } | null }) {
   const t = useTranslations("Profile.storedCv");

@@ -6,7 +6,6 @@ import {
   expectNoA11yViolations,
   onboardAsCompany,
   publishJobFor,
-  seedOldApplication,
   signIn,
   signInAsReadyCandidate,
   test,
@@ -14,8 +13,8 @@ import {
 } from "./support/fixtures";
 
 /*
- * "Mi CV": la persona guarda su CV en PDF (lo reemplaza o lo borra cuando quiere) y la empresa donde se
- * postuló lo descarga, siempre el actual. Sin CV guardado, descarga el armado con el perfil.
+ * "Mi CV" es privado: la persona lo adjunta al postularse (o sube otro, o ninguno) y la empresa descarga
+ * solo la copia que le llegó con esa postulación. Nunca un CV armado con el perfil.
  */
 async function pdf(name: string, pages = 1) {
   const doc = await PDFDocument.create();
@@ -24,37 +23,24 @@ async function pdf(name: string, pages = 1) {
   return { name, mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) };
 }
 
-test("guarda, reemplaza y borra su CV; la empresa donde se postuló descarga el actual", async ({ browser }) => {
+test("la empresa descarga solo el CV adjunto a la postulación", async ({ browser }) => {
   const companyName = `CV ${Date.now()}`;
   const domain = `cv-${Date.now()}${Math.random().toString(36).slice(2, 6)}.com`;
   const recruiter = await (await browser.newContext()).newPage();
   await signIn(recruiter, uniqueEmail("rrhh", domain));
   await onboardAsCompany(recruiter, companyName, domain);
-  const job = await publishJobFor(companyName, `Analista ${Date.now().toString(36)}`);
+  const suffix = Date.now().toString(36);
+  const withSaved = await publishJobFor(companyName, `Analista ${suffix}`);
+  const withUpload = await publishJobFor(companyName, `Diseñadora ${suffix}`);
+  const withoutCv = await publishJobFor(companyName, `Soporte ${suffix}`);
 
   const candidate = await (await browser.newContext()).newPage();
   const candidateId = await signInAsReadyCandidate(candidate, "Carla Díaz");
-  await seedOldApplication(job.id, candidateId, 0);
 
-  // Sin CV guardado, la empresa descarga el armado con el perfil.
-  const applicants = `/es/panel/ofertas/${job.id}/postulantes`;
-  await recruiter.goto(applicants);
-  const download = recruiter.getByRole("link", { name: "Descargar CV de Carla Díaz, armado con su perfil" });
-  await expect(download).toBeVisible();
-  await expect(recruiter.getByText("No guardó un CV: se descarga el armado con su perfil.")).toBeVisible();
-  const harvard = await recruiter.request.get(`/api/applications/${(await applicationId(job.id, candidateId))}/cv`);
-  expect(harvard.status()).toBe(200);
-  expect(harvard.headers()["content-type"]).toBe("application/pdf");
-  expect(harvard.headers()["cache-control"]).toContain("no-store");
-  // El CV Harvard que ve la empresa no lleva el email de la persona.
-  const email = (await admin.auth.admin.getUserById(candidateId)).data.user!.email!;
-  expect((await harvard.body()).toString("latin1")).not.toContain(email);
-  await expectNoA11yViolations(recruiter);
-
-  // La candidata guarda su CV.
+  // Guarda "Mi CV" (privado).
   await candidate.goto("/es/perfil");
   const section = candidate.getByRole("region", { name: "Mi CV" });
-  await expect(section).toContainText("Si no guardás ninguno");
+  await expect(section).toContainText("Es privado");
   const save = section.getByRole("button", { name: "Guardar CV" });
   await expect(save).toBeDisabled();
   // Un archivo que no es PDF se rechaza por su contenido, aunque se llame .pdf.
@@ -67,39 +53,78 @@ test("guarda, reemplaza y borra su CV; la empresa donde se postuló descarga el 
   await save.click();
   await expect(section.getByRole("link", { name: /CV Carla 2026\.pdf/ })).toBeVisible();
   await expectNoA11yViolations(candidate);
-  const first = (await admin.from("candidate_cvs").select("path").eq("candidate_id", candidateId).single()).data!.path;
 
-  // La empresa ahora descarga ese archivo (un enlace firmado al bucket privado).
-  await recruiter.goto(`${applicants}?estado=viewed`);
-  await expect(recruiter.getByRole("link", { name: "Descargar CV de Carla Díaz" })).toBeVisible();
-  await expect(recruiter.getByText("No guardó un CV")).toHaveCount(0);
-  const [file] = await Promise.all([recruiter.waitForEvent("download"), recruiter.getByRole("link", { name: "Descargar CV de Carla Díaz" }).click()]);
-  expect(file.suggestedFilename()).toBe("CV Carla 2026.pdf");
+  // 1) Se postula con "Mi CV" (viene elegido).
+  await candidate.goto(`/es/empleos/${withSaved.slug}`);
+  await candidate.getByRole("button", { name: "Postularme rápidamente" }).click();
+  const dialog = candidate.getByRole("dialog", { name: "Postularme" });
+  const cv = dialog.getByRole("group", { name: "CV para esta postulación" });
+  await expect(cv.getByRole("radio", { name: "Mi CV: CV Carla 2026.pdf" })).toBeChecked();
+  await expect(cv).toHaveAccessibleDescription("La empresa solo puede descargar el CV que adjuntes acá.");
+  await expectNoA11yViolations(candidate);
+  await dialog.getByRole("button", { name: "Enviar postulación" }).click();
+  await expect(candidate.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
 
-  // Lo reemplaza: la empresa recibe el nuevo y el anterior se borra.
+  // 2) Sube otro CV solo para esta oferta.
+  await candidate.goto(`/es/empleos/${withUpload.slug}`);
+  await candidate.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await cv.getByRole("radio", { name: "Subir otro CV en PDF" }).check();
+  const send = dialog.getByRole("button", { name: "Enviar postulación" });
+  await expect(send).toBeDisabled();
+  await cv.getByLabel(/Tu CV en PDF/).setInputFiles(await pdf("CV Carla diseño.pdf"));
+  await expect(send).toBeEnabled();
+  await send.click();
+  await expect(candidate.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
+
+  // 3) Sin CV.
+  await candidate.goto(`/es/empleos/${withoutCv.slug}`);
+  await candidate.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await cv.getByRole("radio", { name: "No adjuntar CV" }).check();
+  await expect(cv).toHaveAccessibleDescription(/Sin CV, la empresa no va a poder descargarlo/);
+  await dialog.getByRole("button", { name: "Enviar postulación" }).click();
+  await expect(candidate.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
+
+  // Después cambia y borra "Mi CV": lo que ya mandó no cambia.
+  await candidate.goto("/es/perfil");
   await section.getByLabel(/Reemplazarlo por otro PDF/).setInputFiles(await pdf("CV Carla nuevo.pdf"));
   await section.getByRole("button", { name: "Reemplazar CV" }).click();
   await expect(section.getByRole("link", { name: /CV Carla nuevo\.pdf/ })).toBeVisible();
-  const [replaced] = await Promise.all([recruiter.waitForEvent("download"), recruiter.getByRole("link", { name: "Descargar CV de Carla Díaz" }).click()]);
-  expect(replaced.suggestedFilename()).toBe("CV Carla nuevo.pdf");
-  const { data: old } = await admin.storage.from("cvs").list(candidateId);
-  expect(old?.map((o) => `${candidateId}/${o.name}`)).not.toContain(first);
-  expect(old).toHaveLength(1);
+  await section.getByRole("button", { name: "Borrar mi CV" }).click();
+  await confirmDialog(candidate, "Sí, borrar");
+  await expect(section.getByRole("button", { name: "Guardar CV" })).toBeVisible();
+  // Quedan solo las dos copias de las postulaciones.
+  await expect.poll(async () => (await admin.storage.from("cvs").list(candidateId)).data?.length).toBe(2);
+
+  // La empresa descarga cada copia (un enlace firmado al bucket privado).
+  const applicants = (jobId: string) => `/es/panel/ofertas/${jobId}/postulantes`;
+  await recruiter.goto(applicants(withSaved.id));
+  const [first] = await Promise.all([recruiter.waitForEvent("download"), recruiter.getByRole("link", { name: "Descargar CV de Carla Díaz" }).click()]);
+  expect(first.suggestedFilename()).toBe("CV Carla 2026.pdf");
+  await expectNoA11yViolations(recruiter);
+  await recruiter.goto(`${applicants(withUpload.id)}?estado=received`);
+  const [second] = await Promise.all([recruiter.waitForEvent("download"), recruiter.getByRole("link", { name: "Descargar CV de Carla Díaz" }).click()]);
+  expect(second.suggestedFilename()).toBe("CV Carla diseño.pdf");
+
+  // Sin CV adjunto: el botón está desactivado y no se arma ninguno con el perfil.
+  await recruiter.goto(applicants(withoutCv.id));
+  await expect(recruiter.getByRole("button", { name: "No adjuntó CV" })).toBeDisabled();
+  await expect(recruiter.getByRole("link", { name: /Descargar CV/ })).toHaveCount(0);
+  const none = await recruiter.request.get(`/api/applications/${await applicationId(withoutCv.id, candidateId)}/cv`, { maxRedirects: 0 });
+  expect(none.status()).toBe(404);
+  expect(none.headers()["cache-control"]).toContain("no-store");
+  await expectNoA11yViolations(recruiter);
 
   // Otra empresa no puede pedirlo.
   const other = await (await browser.newContext()).newPage();
   const otherDomain = `otra-${Date.now()}${Math.random().toString(36).slice(2, 6)}.com`;
   await signIn(other, uniqueEmail("rrhh", otherDomain));
   await onboardAsCompany(other, `Otra ${Date.now()}`, otherDomain);
-  expect((await other.request.get(`/api/applications/${await applicationId(job.id, candidateId)}/cv`, { maxRedirects: 0 })).status()).toBe(404);
+  expect((await other.request.get(`/api/applications/${await applicationId(withSaved.id, candidateId)}/cv`, { maxRedirects: 0 })).status()).toBe(404);
 
-  // Lo borra: vuelve el armado con el perfil y no queda el archivo.
-  await section.getByRole("button", { name: "Borrar mi CV" }).click();
-  await confirmDialog(candidate, "Sí, borrar");
-  await expect(section.getByRole("button", { name: "Guardar CV" })).toBeVisible();
-  await expect.poll(async () => (await admin.storage.from("cvs").list(candidateId)).data?.length).toBe(0);
-  await recruiter.goto(`${applicants}?estado=viewed`);
-  await expect(recruiter.getByRole("link", { name: "Descargar CV de Carla Díaz, armado con su perfil" })).toBeVisible();
+  // La candidata ve en Mis postulaciones qué CV mandó.
+  await candidate.goto("/es/mis-postulaciones");
+  await expect(candidate.getByRole("link", { name: "CV Carla 2026.pdf" })).toBeVisible();
+  await expect(candidate.getByRole("link", { name: "CV Carla diseño.pdf" })).toBeVisible();
 });
 
 async function applicationId(jobId: string, candidateId: string) {

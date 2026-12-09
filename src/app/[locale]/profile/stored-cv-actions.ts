@@ -17,7 +17,7 @@ export type UploadCvState =
   | { status: "saved"; attempt: number }
   | { status: "error"; attempt: number; code: "no_file" | "not_pdf" | "too_large" | "too_many_pages" | "failed" };
 
-/** Guarda (o reemplaza) el CV en PDF que descargan las empresas donde la persona se postula. */
+/** Guarda (o reemplaza) "Mi CV", el PDF que la persona adjunta con un clic al postularse. */
 export async function uploadMyCv(_prev: UploadCvState, formData: FormData): Promise<UploadCvState> {
   const attempt = Date.now();
   const auth = await requireCandidate();
@@ -31,7 +31,7 @@ export async function uploadMyCv(_prev: UploadCvState, formData: FormData): Prom
   return { status: "saved", attempt };
 }
 
-/** Borra el CV guardado: desde ahí, las empresas descargan el CV armado con el perfil. */
+/** Borra el CV guardado (las postulaciones ya enviadas conservan su copia). */
 export async function removeMyCv() {
   const auth = await requireCandidate();
   if (!auth) return;

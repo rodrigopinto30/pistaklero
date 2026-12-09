@@ -349,8 +349,8 @@
     },
     "storedCv": {
       "title": "Mi CV",
-      "hintEmpty": "Guardá tu CV en PDF y las empresas donde te postules lo van a poder descargar. Si no guardás ninguno, descargan el CV armado con tu perfil.",
-      "hintSaved": "Lo descargan solo las empresas donde te postulaste, y siempre ven el último que guardaste.",
+      "hintEmpty": "Guardá tu CV en PDF para adjuntarlo con un clic cuando te postules. Es privado: las empresas solo reciben el CV que adjuntás a cada postulación.",
+      "hintSaved": "Es privado: lo adjuntás con un clic cuando te postulás. Cada empresa recibe una copia del CV que le mandaste; cambiarlo acá no cambia lo que ya enviaste.",
       "newTab": "(se abre en otra pestaña)",
       "uploadedOn": "Guardado el {date}",
       "remove": "Borrar mi CV",
@@ -845,7 +845,21 @@
     "optional": "(opcional)",
     "shortHint": "Hasta 280 caracteres.",
     "dialogTitle": "Postularme",
-    "dialogHint": "La empresa recibe tu perfil completo y estas respuestas.",
+    "dialogHint": "La empresa recibe tu perfil completo, el CV que adjuntes y estas respuestas.",
+    "dialogHintNoQuestions": "La empresa recibe tu perfil completo y el CV que adjuntes.",
+    "cv": {
+      "legend": "CV para esta postulación",
+      "stored": "Mi CV: {name}",
+      "upload": "Subir un CV en PDF",
+      "uploadOther": "Subir otro CV en PDF",
+      "none": "No adjuntar CV",
+      "file": "Tu CV en PDF (hasta 5 MB y 10 páginas)",
+      "hint": "La empresa solo puede descargar el CV que adjuntes acá.",
+      "noneHint": "Sin CV, la empresa no va a poder descargarlo: solo ve tu perfil.",
+      "noFile": "Elegí el PDF de tu CV.",
+      "failed": "No pudimos adjuntar tu CV. Probá de nuevo en un rato.",
+      "invalid": "Revisá el archivo: tiene que ser un PDF de hasta 5 MB y 10 páginas."
+    },
     "success": "¡Listo! Tu postulación fue enviada. Seguí su estado en Mis postulaciones.",
     "signInToApply": "Ingresá para postularte",
     "onlyCandidates": "Solo las cuentas de candidato pueden postularse.",
@@ -861,6 +875,7 @@
       "rate_limited": "Llegaste a 20 postulaciones en las últimas 24 horas. Probá de nuevo mañana.",
       "answer_required": "Respondé las preguntas obligatorias.",
       "invalid_answer": "Revisá tus respuestas.",
+      "invalid_cv": "No pudimos adjuntar tu CV. Probá de nuevo.",
       "unknown": "No pudimos enviar la postulación. Probá de nuevo."
     },
     "successToast": "¡Listo! Tu postulación fue enviada. 🚀",
@@ -876,6 +891,7 @@
     }
   },
   "Applications": {
+    "cvSent": "CV que enviaste:",
     "metaTitle": "Mis postulaciones",
     "title": "Mis postulaciones",
     "subtitle": "El estado de cada postulación, siempre a la vista.",
@@ -972,8 +988,7 @@
     "rejectDescription": "Contale qué priorizaron para este puesto: le llega como devolución, junto con el mensaje.",
     "downloadCv": "Descargar CV",
     "cvOf": "de {name}",
-    "cvFromProfileOf": "de {name}, armado con su perfil",
-    "cvFromProfile": "No guardó un CV: se descarga el armado con su perfil."
+    "noCv": "No adjuntó CV"
   },
   "Report": {
     "toggle": "Reportar esta oferta",
@@ -1313,7 +1328,7 @@
         },
         "providers": {
           "title": "Proveedores",
-          "body": "Los datos se alojan en Supabase y el sitio en Vercel. Las copias de seguridad, cifradas, se guardan en Cloudflare. Los emails se envían con Resend. Si elegís entrar con Google, Google confirma tu identidad; no recibimos tu contraseña ni nada más de tu cuenta de Google. Para cargar ofertas de otros sitios usamos Claude (Anthropic) solo con el texto de esas ofertas, nunca con datos de candidatas o candidatos. Si usás «Completar con mi CV», el PDF se envía a Anthropic (Claude) solo para leerlo. Tu CV se guarda solo si lo elegís (en el alta o en «Mi CV»): queda privado y lo descargan únicamente las empresas donde te postulaste; lo podés reemplazar o borrar cuando quieras. Si una empresa crea ofertas desde una imagen o un texto, se envían a Claude solo para leerlos; tampoco los guardamos."
+          "body": "Los datos se alojan en Supabase y el sitio en Vercel. Las copias de seguridad, cifradas, se guardan en Cloudflare. Los emails se envían con Resend. Si elegís entrar con Google, Google confirma tu identidad; no recibimos tu contraseña ni nada más de tu cuenta de Google. Para cargar ofertas de otros sitios usamos Claude (Anthropic) solo con el texto de esas ofertas, nunca con datos de candidatas o candidatos. Si usás «Completar con mi CV», el PDF se envía a Anthropic (Claude) solo para leerlo. Tu CV se guarda solo si lo elegís (en el alta o en «Mi CV») y queda privado; lo podés reemplazar o borrar cuando quieras. Al postularte podés adjuntar un CV: guardamos una copia para esa postulación y solo la descarga la empresa de la oferta (deja de verla si retirás la postulación o bloqueás a la empresa). Si una empresa crea ofertas desde una imagen o un texto, se envían a Claude solo para leerlos; tampoco los guardamos."
         },
         "rights": {
           "title": "Tus derechos",
@@ -1766,7 +1781,7 @@
     "forgotPassword": "¿Olvidaste tu contraseña?",
     "removeMyCv": {
       "title": "¿Borrar tu CV?",
-      "description": "Las empresas donde te postulaste van a descargar el CV armado con tu perfil. Podés guardar otro cuando quieras."
+      "description": "Las postulaciones que ya enviaste conservan el CV que adjuntaste. Podés guardar otro cuando quieras."
     }
   },
   "Industries": {
@@ -2232,7 +2247,7 @@
       "achievement": "Logros"
     },
     "checking": "Revisando el archivo…",
-    "keep": "Guardar este CV en mi perfil para que lo puedan descargar las empresas donde me postule. Lo podés cambiar o borrar cuando quieras.",
+    "keep": "Guardar este CV en «Mi CV» para adjuntarlo con un clic al postularme. Es privado y lo podés cambiar o borrar cuando quieras.",
     "kept": "Guardamos tu CV en tu perfil."
   },
   "JobImport": {
