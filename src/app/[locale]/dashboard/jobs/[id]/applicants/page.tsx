@@ -13,8 +13,11 @@ import { ViewedMarker } from "./_components/viewed-marker";
 import { ApplicationTimeline } from "@/components/applications/timeline";
 import { MessageButton } from "@/components/messages/message-button";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Download, FileX } from "lucide-react";
+import { Check, Download, FileX, X } from "lucide-react";
 import { JobManageHeader } from "../../_components/job-manage-header";
+import { languageName } from "@/lib/geo";
+import { type ApplicantProfile, type MatchSource, matchRequirement, salaryInRange } from "@/lib/applicants/match";
+import { type ApplicantMeta, ApplicantsBoard } from "./_components/applicants-board";
 
 const TABS = {
   received: ["received"],
@@ -38,7 +41,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const { data: job } = await supabase.from("jobs").select("id, title, language, area, slug, status, valid_through, job_requirements(name, years, position)").eq("id", id).eq("company_id", company.id).maybeSingle();
+  const { data: job } = await supabase.from("jobs").select("id, title, language, area, slug, status, valid_through, salary_min, salary_max, salary_currency, salary_period, salary_basis, job_requirements(name, years, position)").eq("id", id).eq("company_id", company.id).maybeSingle();
   if (!job) notFound();
 
   const { estado } = await searchParams;
@@ -47,70 +50,89 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   const [{ data: applications }, { data: questions }, t, tTabs, tProfile, format] = await Promise.all([
     supabase
       .from("applications")
-      .select("id, status, created_at, candidate_id, candidates(headline, slug, availability, people(full_name)), application_answers(question_id, answer_text, answer_option), application_events(to_status, created_at)")
+      // Con el perfil, para ver qué requisitos cumple (las reglas de la base dejan leer el de quien se postuló).
+      .select(
+        "id, status, created_at, candidate_id, application_cvs(application_id), application_answers(question_id, answer_text, answer_option), application_events(to_status, created_at), candidates(headline, slug, availability, languages, people(full_name), candidate_skills(skills(name_es, name_en)), candidate_experiences(title, company_name, description), candidate_projects(title, description), candidate_achievements(title, description, result), candidate_education(degree, institution))"
+      )
       .eq("job_id", id)
       .order("created_at", { ascending: true }),
-    supabase.from("job_questions").select("id, prompt, options").eq("job_id", id).order("position"),
+    supabase.from("job_questions").select("id, type, prompt, options").eq("job_id", id).order("position"),
     getTranslations("Applicants"),
     getTranslations("Applicants.tabs"),
     getTranslations("Profile.preferences.availabilityOptions"),
     getFormatter(),
   ]);
+  const [tJobs, tMatch] = await Promise.all([getTranslations("Jobs.requirements"), getTranslations("Applicants.matches")]);
 
   const all = applications ?? [];
   const visible = all.filter((a) => (TABS[tab] as readonly string[]).includes(a.status));
-  const candidateIds = visible.map((a) => a.candidate_id);
   // Solo vuelven las expectativas que la candidata eligió compartir con las empresas donde se postula (RLS).
-  const [{ data: salaries }, { data: attachedCvs }] = candidateIds.length
-    ? await Promise.all([
-        supabase.from("candidate_salary_expectations").select("candidate_id, amount, currency, period").in("candidate_id", candidateIds),
-        // Las postulaciones que llegaron con un CV adjunto (nunca se arma uno con el perfil).
-        supabase.from("application_cvs").select("application_id").in("application_id", visible.map((a) => a.id)),
-      ])
-    : [{ data: [] }, { data: [] }];
+  const { data: salaries } = all.length
+    ? await supabase.from("candidate_salary_expectations").select("candidate_id, amount, currency, period, basis").in("candidate_id", all.map((a) => a.candidate_id))
+    : { data: [] };
+
+  const requirements = [...job.job_requirements].sort((a, b) => a.position - b.position);
+  const requirementLabel = (r: { name: string; years: number | null }) => (r.years ? `${r.name} · ${tJobs("years_count", { years: r.years })}` : r.name);
+  const choiceQuestions = (questions ?? []).filter((q) => q.type === "single_choice" && (q.options ?? []).length > 0);
+  const jobSalary = { min: job.salary_min, max: job.salary_max, currency: job.salary_currency, period: job.salary_period, basis: job.salary_basis };
+
+  // Por cada postulación: qué requisitos cumple (y dónde) y los datos de los demás filtros.
+  const sourcesById = new Map<string, (MatchSource | null)[]>();
+  const metas: ApplicantMeta[] = all.map((application) => {
+    const candidate = application.candidates;
+    const profile: ApplicantProfile = {
+      skills: (candidate?.candidate_skills ?? []).flatMap((s) => (s.skills ? [s.skills.name_es, s.skills.name_en] : [])),
+      languages: ((candidate?.languages ?? []) as { code: string }[]).flatMap((l) => [languageName(l.code, "es"), languageName(l.code, "en")]),
+      headline: candidate?.headline ?? "",
+      experience: (candidate?.candidate_experiences ?? []).map((e) => `${e.title} ${e.company_name} ${e.description}`),
+      project: (candidate?.candidate_projects ?? []).map((p) => `${p.title} ${p.description}`),
+      achievement: (candidate?.candidate_achievements ?? []).map((a) => `${a.title} ${a.description} ${a.result}`),
+      education: (candidate?.candidate_education ?? []).map((e) => `${e.degree} ${e.institution}`),
+    };
+    const sources = requirements.map((r) => matchRequirement(r.name, profile));
+    sourcesById.set(application.id, sources);
+    const salary = salaries?.find((s) => s.candidate_id === application.candidate_id) ?? null;
+    return {
+      id: application.id,
+      tab: (Object.keys(TABS) as Tab[]).find((key) => (TABS[key] as readonly string[]).includes(application.status)) ?? "closed",
+      matched: requirements.filter((_, i) => sources[i]).map((r) => r.position),
+      hasCv: Boolean(application.application_cvs),
+      immediate: candidate?.availability === "immediate",
+      salaryInRange: salaryInRange(salary, jobSalary) === true,
+      answers: Object.fromEntries(
+        application.application_answers.filter((a) => a.answer_option != null).map((a) => [a.question_id, a.answer_option as number])
+      ),
+    };
+  });
   // Para la devolución al descartar: el mensaje va en el idioma de la oferta (en el que la empresa le habla a quien se postula).
   const feedbackJob = {
     title: job.title,
     language: job.language === "en" ? ("en" as const) : ("es" as const),
     area: job.area,
-    requirements: [...job.job_requirements].sort((a, b) => a.position - b.position).map(({ name, years }) => ({ name, years })),
+    requirements: requirements.map(({ name, years }) => ({ name, years })),
   };
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
       <JobManageHeader job={job} current="applicants" heading={t("title", { job: job.title })} />
 
-      <nav aria-label={t("tabsLabel")}>
-        <ul className="flex flex-wrap gap-2">
-          {(Object.keys(TABS) as Tab[]).map((key) => {
-            const count = all.filter((a) => (TABS[key] as readonly string[]).includes(a.status)).length;
-            return (
-              <li key={key}>
-                <Link
-                  href={{ pathname: "/dashboard/jobs/[id]/applicants", params: { id }, query: { estado: key } }}
-                  aria-current={key === tab ? "page" : undefined}
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-medium aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
-                >
-                  {tTabs(key)}
-                  <span className="rounded-full bg-muted px-2 text-xs text-foreground">{count}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-
-      {visible.length === 0 ? (
-        <p className="rounded-2xl bg-card shadow-soft p-6 text-muted-foreground">{t("empty")}</p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {visible.map((application) => {
+      <ApplicantsBoard
+        jobId={id}
+        tab={tab}
+        tabs={(Object.keys(TABS) as Tab[]).map((key) => ({ key, label: tTabs(key) }))}
+        requirements={requirements.map((r) => ({ position: r.position, label: requirementLabel(r) }))}
+        questions={choiceQuestions.map((q) => ({ id: q.id, prompt: q.prompt, options: q.options ?? [] }))}
+        salaryFilter={jobSalary.min != null || jobSalary.max != null}
+        metas={metas}
+        cards={Object.fromEntries(
+          visible.map((application) => {
             const candidate = application.candidates;
             const salary = salaries?.find((s) => s.candidate_id === application.candidate_id);
             const name = candidate?.people?.full_name ?? t("unavailable");
-            return (
-              <li key={application.id} className="rounded-2xl bg-card p-5 shadow-soft">
-                <Card viewedMarker={application.status === "received"} applicationId={application.id}>
+            const sources = sourcesById.get(application.id) ?? [];
+            return [
+              application.id,
+                <Card key={application.id} viewedMarker={application.status === "received"} applicationId={application.id}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex flex-col gap-1">
                     <h2 className="text-lg font-semibold">
@@ -138,6 +160,19 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                   </div>
                   <ApplicationStatusBadge status={application.status} />
                 </div>
+                {requirements.length > 0 && (
+                  <RequirementMatches
+                    summary={tMatch("summary", { matched: sources.filter(Boolean).length, total: requirements.length })}
+                    items={requirements.map((r, i) => {
+                      const source = sources[i];
+                      return {
+                        label: requirementLabel(r),
+                        met: Boolean(source),
+                        detail: source ? tMatch(`sources.${source}`) : tMatch("missing"),
+                      };
+                    })}
+                  />
+                )}
                 <ApplicationTimeline status={application.status} createdAt={application.created_at} events={application.application_events ?? []} />
                 {/* Contactarla directo (una postulación de por medio: el mensaje le llega sin solicitud). */}
                 <div className="flex flex-wrap items-center gap-2">
@@ -145,7 +180,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                   {/* Solo el CV que adjuntó al postularse; sin CV adjunto, el botón queda desactivado. */}
                   {candidate &&
                     application.status !== "withdrawn" &&
-                    (attachedCvs?.some((cv) => cv.application_id === application.id) ? (
+                    (application.application_cvs ? (
                       <a
                         href={`/api/applications/${application.id}/cv`}
                         download
@@ -187,11 +222,33 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                   />
                 )}
                 </Card>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+            ];
+          })
+        )}
+      />
+    </div>
+  );
+}
+
+/** Qué requisitos de la oferta cumple (y dónde aparecen en su perfil) y cuáles no. */
+function RequirementMatches({ summary, items }: { summary: string; items: { label: string; met: boolean; detail: string }[] }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm font-medium">{summary}</p>
+      <ul className="flex flex-wrap gap-1.5">
+        {items.map((item) => (
+          <li
+            key={item.label}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs ${item.met ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
+          >
+            {item.met ? <Check aria-hidden="true" className="size-3.5" /> : <X aria-hidden="true" className="size-3.5" />}
+            <span>
+              {item.label}
+              <span className={item.met ? "text-foreground" : undefined}>: {item.detail}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
