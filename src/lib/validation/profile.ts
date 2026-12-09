@@ -43,6 +43,11 @@ export const salarySchema = z.object({
   salaryVisibility: z.enum(["private", "applied_companies"]),
 });
 
+/** Dónde se logró: no hace falta que haya sido en un trabajo. */
+export const ACHIEVEMENT_CONTEXTS = ["personal_project", "school", "freelance", "volunteering", "work", "hackathon", "other"] as const;
+export type AchievementContext = (typeof ACHIEVEMENT_CONTEXTS)[number];
+export const MAX_ACHIEVEMENTS = 10;
+
 export const SKILL_LEVELS = ["basic", "intermediate", "advanced", "expert"] as const;
 export const skillSchema = z.object({
   skillId: z.uuid(),
@@ -97,6 +102,14 @@ export const entrySchemas = {
     description: richText(500),
     url: optionalHttpsUrl,
     repoUrl: optionalHttpsUrl,
+  }),
+  achievement: z.object({
+    title: requiredText(120),
+    context: z.enum(ACHIEVEMENT_CONTEXTS, { error: "required" }),
+    description: richText(500, 1),
+    result: optionalText(200),
+    achievedOn: optionalMonth,
+    url: optionalHttpsUrl,
   }),
 };
 

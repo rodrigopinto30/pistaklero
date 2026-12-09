@@ -23,6 +23,8 @@ export type CvData = {
   education: { degree: string; institution: string; period: string }[];
   projects: { title: string; links: string[]; description: string }[];
   certifications: { name: string; detail: string; url: string | null }[];
+  /** Logros: título, dónde y cuándo ("Hackatón · may 2024"), qué hizo y el resultado. */
+  achievements: { title: string; detail: string; description: string; result: string; url: string | null }[];
 };
 
 export type CvLabels = {
@@ -31,6 +33,8 @@ export type CvLabels = {
   education: string;
   projects: string;
   certifications: string;
+  achievements: string;
+  result: string;
   skills: string;
   languages: string;
   skillsSection: string;
@@ -232,6 +236,16 @@ export async function renderCv(data: CvData, labels: CvLabels, locale: "es" | "e
       w.text(p.title, { style: "bold" });
       for (const link of p.links) w.text(link.replace(/^https?:\/\//, ""), { size: 9.5, style: "italic" });
       w.bullets(toBullets(p.description));
+      w.space(5);
+    }
+  }
+
+  if (data.achievements.length > 0) {
+    w.heading(labels.achievements);
+    for (const a of data.achievements) {
+      w.row(a.title, a.detail, { style: "bold" });
+      if (a.url) w.text(a.url.replace(/^https?:\/\//, ""), { size: 9.5, style: "italic" });
+      w.bullets([...toBullets(a.description), ...(a.result ? [`${labels.result}: ${a.result}`] : [])]);
       w.space(5);
     }
   }

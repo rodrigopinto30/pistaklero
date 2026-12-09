@@ -274,6 +274,29 @@
         "description": "Description",
         "url": "Link (website, Figma, campaign…)",
         "repoUrl": "Repository"
+      },
+      "limitReached": "You've reached the maximum of {max}. Delete one to add another.",
+      "achievement": {
+        "title": "Achievements",
+        "empty": "Tell what you achieved, even if it wasn't at a job: a personal project, college, volunteering or a hackathon.",
+        "add": "Add achievement",
+        "title_field": "Title",
+        "context": "Where",
+        "contextPlaceholder": "Choose where you achieved it",
+        "contexts": {
+          "personal_project": "Personal project",
+          "school": "College or course",
+          "freelance": "Freelance",
+          "volunteering": "Volunteering",
+          "work": "Work",
+          "hackathon": "Hackathon",
+          "other": "Other"
+        },
+        "description": "What you did",
+        "result": "Result",
+        "achievedOn": "Date",
+        "url": "Link",
+        "resultLabel": "Result"
       }
     },
     "blocked": {
@@ -309,7 +332,8 @@
       "salary": "Salary expectation (optional)",
       "submit": "Finish sign-up",
       "submitting": "Saving…",
-      "certificationHint": "Courses and certificates that add to your profile."
+      "certificationHint": "Courses and certificates that add to your profile.",
+      "achievementHint": "Optional: what you achieved in projects, college, volunteering or hackathons."
     },
     "survey": {
       "title": "What you expect from a company",
@@ -342,6 +366,7 @@
     "skills": "Skills",
     "experience": "Experience",
     "projects": "Projects",
+    "achievements": "Achievements",
     "education": "Education",
     "certifications": "Certifications",
     "links": "Links",
@@ -1348,7 +1373,9 @@
     "skills": "Skills",
     "languages": "Languages",
     "present": "present",
-    "skillsSection": "Skills & languages"
+    "skillsSection": "Skills & languages",
+    "achievements": "Achievements",
+    "result": "Result"
   },
   "Person": {
     "title": "Personal details",
@@ -2199,7 +2226,8 @@
       "noStart": "No start date in the CV: add it by hand.",
       "add": "Add to my profile",
       "discard": "Discard",
-      "error": "We couldn't add it. Please try again."
+      "error": "We couldn't add it. Please try again.",
+      "achievement": "Achievements"
     },
     "checking": "Checking the file…",
     "keep": "Save this CV to my profile so the companies I apply to can download it. You can change or delete it anytime.",

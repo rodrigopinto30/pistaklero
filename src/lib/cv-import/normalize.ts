@@ -1,15 +1,17 @@
 import { COUNTRY_CODES, LANGUAGE_CODES } from "@/lib/geo";
 import { type CandidateLanguage, LANGUAGE_LEVELS, MAX_LANGUAGES } from "@/lib/languages";
 import { optionalHttpsUrl } from "@/lib/validation/onboarding";
+import type { AchievementContext } from "@/lib/validation/profile";
 import type { ExtractedCv } from "./schema";
 
 /** Cuántos de cada cosa admite el perfil (los mismos topes que la base). */
-export const CV_LIMITS = { experience: 20, education: 10, certification: 20, project: 12, skills: 30 } as const;
+export const CV_LIMITS = { experience: 20, education: 10, certification: 20, project: 12, achievement: 10, skills: 30 } as const;
 
 export type CvExperience = { title: string; companyName: string; startDate: string; endDate: string; current: boolean; description: string };
 export type CvEducation = { degree: string; institution: string; startDate: string; endDate: string; current: boolean };
 export type CvCertification = { name: string; issuer: string; issuedOn: string; credentialUrl: string };
 export type CvProject = { title: string; description: string; url: string; repoUrl: string };
+export type CvAchievement = { title: string; context: AchievementContext; description: string; result: string; achievedOn: string; url: string };
 
 /** Los datos del CV ya limpios, con los nombres de campo de los formularios del perfil. */
 export type CvPrefill = {
@@ -20,6 +22,7 @@ export type CvPrefill = {
   education: CvEducation[];
   certification: CvCertification[];
   project: CvProject[];
+  achievement: CvAchievement[];
 };
 
 export type SkillCatalogEntry = { id: string; name_es: string; name_en: string };
@@ -118,6 +121,17 @@ export function normalizeCv(cv: ExtractedCv, catalog: SkillCatalogEntry[], local
       .map((p) => ({ title: clip(p.title, 80), description: clip(p.description, 500), url: cvUrl(p.url), repoUrl: cvUrl(p.repoUrl) }))
       .filter((p) => p.title)
       .slice(0, CV_LIMITS.project),
+    achievement: cv.achievements
+      .map((a) => ({
+        title: clip(a.title, 120),
+        context: a.context,
+        description: clip(a.description, 500),
+        result: clip(a.result, 200),
+        achievedOn: cvDate(a.date),
+        url: cvUrl(a.url),
+      }))
+      .filter((a) => a.title && a.description)
+      .slice(0, CV_LIMITS.achievement),
   };
 }
 
@@ -130,6 +144,7 @@ export type CurrentProfile = {
   education: { degree: string; institution: string }[];
   certification: { name: string }[];
   project: { title: string }[];
+  achievement: { title: string }[];
 };
 
 /**
@@ -145,6 +160,7 @@ export function missingFromProfile(cv: CvPrefill, current: CurrentProfile): CvPr
   const educationKeys = current.education.map((e) => fold(e.degree) + "|" + fold(e.institution));
   const certificationKeys = current.certification.map((c) => fold(c.name));
   const projectKeys = current.project.map((p) => fold(p.title));
+  const achievementKeys = current.achievement.map((a) => fold(a.title));
   const room = (limit: number, used: number) => Math.max(0, limit - used);
 
   return {
@@ -159,6 +175,9 @@ export function missingFromProfile(cv: CvPrefill, current: CurrentProfile): CvPr
       .slice(0, room(CV_LIMITS.education, current.education.length)),
     certification: cv.certification.filter((c) => !has(certificationKeys, fold(c.name))).slice(0, room(CV_LIMITS.certification, current.certification.length)),
     project: cv.project.filter((p) => !has(projectKeys, fold(p.title))).slice(0, room(CV_LIMITS.project, current.project.length)),
+    achievement: cv.achievement
+      .filter((a) => !has(achievementKeys, fold(a.title)))
+      .slice(0, room(CV_LIMITS.achievement, current.achievement.length)),
   };
 }
 
@@ -166,6 +185,6 @@ export function missingFromProfile(cv: CvPrefill, current: CurrentProfile): CvPr
 export function hasAnything(cv: CvPrefill) {
   return (
     Object.values(cv.basics).some(Boolean) ||
-    [cv.languages, cv.skills, cv.experience, cv.education, cv.certification, cv.project].some((list) => list.length > 0)
+    [cv.languages, cv.skills, cv.experience, cv.education, cv.certification, cv.project, cv.achievement].some((list) => list.length > 0)
   );
 }

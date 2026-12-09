@@ -23,6 +23,7 @@ import { avatarUrl, candidateCoverUrl } from "@/lib/storage";
 import { BackLink } from "@/components/back-link";
 import { CvImport } from "./_components/cv-import";
 import { StoredCv } from "./_components/stored-cv";
+import { MAX_ACHIEVEMENTS } from "@/lib/validation/profile";
 import { isCvImportEnabled } from "@/lib/ai/extract-cv";
 import { SurveySection } from "@/components/surveys/survey-section";
 import { AreasForm } from "./_components/areas-form";
@@ -52,7 +53,7 @@ export default async function ProfilePage() {
   const userId = profile!.id;
 
   const supabase = await createClient();
-  const [person, candidate, catalog, skills, experiences, education, certifications, projects, salary, blocked, survey, storedCv] = await Promise.all([
+  const [person, candidate, catalog, skills, experiences, education, certifications, projects, salary, blocked, survey, storedCv, achievements] = await Promise.all([
     supabase.from("people").select("first_name, middle_name, last_name, full_name, avatar_path").eq("user_id", userId).single(),
     supabase.from("candidates").select("*").eq("user_id", userId).single(),
     supabase.from("skills").select("id, name_es, name_en, category").order("slug"),
@@ -65,6 +66,12 @@ export default async function ProfilePage() {
     supabase.from("candidate_blocked_companies").select("company_id, companies(name)").eq("candidate_id", userId),
     supabase.from("candidate_surveys").select("*").eq("user_id", userId).maybeSingle(),
     supabase.from("candidate_cvs").select("file_name, uploaded_at").eq("candidate_id", userId).maybeSingle(),
+    supabase
+      .from("candidate_achievements")
+      .select("*")
+      .eq("candidate_id", userId)
+      .order("achieved_on", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false }),
   ]);
 
   const t = await getTranslations("Profile");
@@ -74,7 +81,7 @@ export default async function ProfilePage() {
   const period = (start: string | null, end: string | null) =>
     start ? `${formatMonth(start, locale)} – ${end ? formatMonth(end, locale) : t("entries.present")}` : null;
 
-  const entries: Record<"experience" | "education" | "certification" | "project", EntryItem[]> = {
+  const entries: Record<"experience" | "education" | "certification" | "project" | "achievement", EntryItem[]> = {
     experience: (experiences.data ?? []).map((e) => ({
       id: e.id,
       heading: e.title,
@@ -102,6 +109,13 @@ export default async function ProfilePage() {
       subheading: e.description,
       period: null,
       values: { title: e.title, description: e.description, url: e.url ?? "", repoUrl: e.repo_url ?? "" },
+    })),
+    achievement: (achievements.data ?? []).map((e) => ({
+      id: e.id,
+      heading: e.title,
+      subheading: t(`entries.achievement.contexts.${e.context}`),
+      period: formatMonth(e.achieved_on, locale),
+      values: { title: e.title, context: e.context, description: e.description, result: e.result, achievedOn: toMonth(e.achieved_on), url: e.url ?? "" },
     })),
   };
 
@@ -213,6 +227,9 @@ export default async function ProfilePage() {
           </Section>
           <Section id="projects" title={t("entries.project.title")}>
             <EntriesSection block="project" entries={entries.project} />
+          </Section>
+          <Section id="achievements" title={t("entries.achievement.title")}>
+            <EntriesSection block="achievement" entries={entries.achievement} max={MAX_ACHIEVEMENTS} />
           </Section>
           <Section id="experience" title={t("entries.experience.title")}>
             <EntriesSection block="experience" entries={entries.experience} />

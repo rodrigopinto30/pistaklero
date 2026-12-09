@@ -18,6 +18,7 @@ Rules:
 - Dates: "YYYY-MM" when the month is known, "YYYY" when only the year is, null when there is no date. current: true if the role or study is ongoing ("present", "actualidad"), then endDate is null.
 - experiences: every job, most recent first. description: the responsibilities and achievements as short lines starting with "- ", at most 1000 characters.
 - education: degrees and courses. certifications: certificates with their issuer and date. projects: personal or open-source projects with their links.
+- achievements: only what the CV presents as an achievement, award or result (an "Achievements" or "Awards" section, a hackathon prize, a measurable result), at most 10; never turn ordinary job duties into achievements. context: where it happened: personal_project, school (college or a course), freelance, volunteering, work, hackathon or other. description: what the person did, at most 500 characters. result: the outcome the CV states (a number, a prize), at most 200 characters, else null.
 - URLs: only https links that appear in the CV (LinkedIn, GitHub, portfolio, project, credential). Add "https://" if the CV shows the address without it. Otherwise null.`;
 
 /**

@@ -54,6 +54,11 @@ test("en el alta, el CV completa todo el formulario y se revisa antes de finaliz
   await expect(first.getByLabel(/Fin/)).toBeDisabled();
   await expect(experience.getByRole("group", { name: "Ítem 4" }).getByLabel(/Empresa/)).toHaveValue("Municipio Cuatro");
   await expect(page.getByRole("region", { name: "Certificaciones" }).getByRole("group")).toHaveCount(1);
+  // El logro, con dónde se logró (lo eligió Claude entre las opciones).
+  const achievement = page.getByRole("region", { name: "Logros" }).getByRole("group", { name: "Ítem 1" });
+  await expect(achievement.getByLabel(/^Título/)).toHaveValue("Primer puesto en la Hackatón Ciudad Abierta");
+  await expect(achievement.getByRole("combobox", { name: /Dónde/ })).toHaveValue("hackathon");
+  await expect(achievement.getByLabel(/^Resultado/)).toHaveValue("Primer puesto entre 40 equipos");
   // Solo las habilidades del catálogo ("Cobol antiguo" no está).
   const skills = page.getByRole("region", { name: "Habilidades" }).getByRole("list", { name: /elegid/i });
   await expect(skills.getByRole("listitem")).toHaveText([/React/, /TypeScript/]);
@@ -74,6 +79,7 @@ test("en el alta, el CV completa todo el formulario y se revisa antes de finaliz
     await expect(saved.getByRole("heading", { name: title, exact: true })).toBeVisible();
   }
   await expect(page.getByRole("region", { name: "Certificaciones" }).getByRole("heading", { name: "AWS Cloud Practitioner" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Logros" }).getByRole("heading", { name: "Primer puesto en la Hackatón Ciudad Abierta" })).toBeVisible();
 });
 
 test("en el perfil, el CV agrega solo lo que falta y se elige qué", async ({ page }) => {
@@ -104,6 +110,7 @@ test("en el perfil, el CV agrega solo lo que falta y se elige qué", async ({ pa
   await expect(experience.getByRole("checkbox")).toHaveCount(3);
   // Lo que no se puede cargar sin un dato queda deshabilitado, con el motivo.
   await expect(card.getByRole("group", { name: "Formación" }).getByRole("checkbox", { name: /Curso de accesibilidad web/ })).toBeDisabled();
+  await expect(card.getByRole("group", { name: "Logros" }).getByRole("checkbox", { name: /Primer puesto en la Hackatón/ })).toBeChecked();
   // Se puede destildar lo que no se quiere.
   await experience.getByRole("checkbox", { name: /Pasante de sistemas/ }).uncheck();
   await expectNoA11yViolations(page);
@@ -116,4 +123,5 @@ test("en el perfil, el CV agrega solo lo que falta y se elige qué", async ({ pa
   await expect(saved.getByRole("heading", { name: "Desarrolladora Frontend", exact: true })).toHaveCount(1);
   await expect(page.getByRole("region", { name: "Datos básicos" }).getByLabel(/Titular/)).toHaveValue("Frontend Junior");
   await expect(page.getByRole("region", { name: "Datos básicos" }).getByLabel(/Ciudad/)).toHaveValue("Rosario");
+  await expect(page.getByRole("region", { name: "Logros" }).getByRole("heading", { name: "Primer puesto en la Hackatón Ciudad Abierta" })).toBeVisible();
 });

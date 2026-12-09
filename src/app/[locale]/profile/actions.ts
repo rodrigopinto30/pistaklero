@@ -206,7 +206,7 @@ export async function removeSkill(formData: FormData) {
 }
 
 // ---------------------------------------------------------------------------
-// Bloques: experiencia, formación, certificaciones y proyectos
+// Bloques: experiencia, formación, certificaciones, proyectos y logros
 // ---------------------------------------------------------------------------
 
 const blockSchema = z.enum(ENTRY_BLOCKS as [EntryBlock, ...EntryBlock[]]);
@@ -217,6 +217,7 @@ const ENTRY_TABLES = {
   education: "candidate_education",
   certification: "candidate_certifications",
   project: "candidate_projects",
+  achievement: "candidate_achievements",
 } as const;
 
 export async function saveEntry(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -313,14 +314,14 @@ export async function unblockCompany(formData: FormData) {
 // Alta en un paso: todo el perfil en un solo envío ("Finalizar registro")
 // ---------------------------------------------------------------------------
 
-type SetupBlock = "experience" | "education" | "certification" | "project";
+type SetupBlock = "experience" | "education" | "certification" | "project" | "achievement";
 const hasFile = (value: FormDataEntryValue | null): value is File => value instanceof File && value.size > 0;
 
 /** Los grupos repetibles llegan como "experience.3.title": se juntan por bloque y por número. */
 function setupGroups(formData: FormData) {
   const groups = new Map<string, { block: SetupBlock; key: string; values: Record<string, string> }>();
   for (const [name, value] of formData.entries()) {
-    const match = /^(experience|education|certification|project)\.(\d{1,4})\.(\w+)$/.exec(name);
+    const match = /^(experience|education|certification|project|achievement)\.(\d{1,4})\.(\w+)$/.exec(name);
     if (!match || typeof value !== "string") continue;
     const [, block, key, field] = match as unknown as [string, SetupBlock, string, string];
     const id = `${block}.${key}`;
