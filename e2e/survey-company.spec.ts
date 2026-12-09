@@ -47,7 +47,9 @@ test("al terminar el alta de la empresa aparece su cuestionario y queda en la p�
   expect(data).toMatchObject({ support: ["mentor"], junior_max: 2 });
 
   await page.goto("/es/panel/empresa");
-  await expect(page.getByRole("region", { name: "Cómo suman a quien está empezando" }).getByRole("button", { name: "Editar respuestas" })).toBeVisible();
+  // Se responde una sola vez por empresa: la sección ya no aparece.
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Cómo suman a quien está empezando" })).toHaveCount(0);
 });
 
 test("quienes buscan trabajo ven cómo contratan las empresas (solo totales)", async ({ page }) => {

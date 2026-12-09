@@ -27,19 +27,13 @@ const chip =
  * final "Enviar". Se cierra de tres maneras, cada una con su efecto:
  * - "Completar más tarde": vuelve a aparecer en 2 días (hasta 3 veces).
  * - ✕, Esc o un clic afuera: no aparece más solo (se puede completar desde el perfil).
- * - Enviar: queda respondido (y se puede editar después).
- * Si ya estaba respondido (se abre para editar), cerrarlo no cambia nada.
+ * - Enviar: queda respondido. Es una encuesta: se responde una sola vez y no se cambia después.
  */
 export function SurveyDialog({
   audience,
-  initial,
-  answered,
   onClose,
 }: {
   audience: SurveyAudience;
-  initial: Answers;
-  /** Ya lo había respondido: se abre para cambiar las respuestas. */
-  answered: boolean;
   onClose: (reason: SurveyCloseReason) => void;
 }) {
   const t = useTranslations("Surveys");
@@ -53,10 +47,10 @@ export function SurveyDialog({
   const reason = useRef<SurveyCloseReason>("dismissed");
   const sections = SURVEYS[audience];
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Answers>(initial);
+  const [answers, setAnswers] = useState<Answers>({});
   const [missing, setMissing] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<false | "already" | "failed">(false);
   const section = sections[step];
   const last = step === sections.length - 1;
 
@@ -105,10 +99,10 @@ export function SurveyDialog({
     const result = await saveSurvey(audience, answers);
     setSaving(false);
     if (!result.ok) {
-      setFailed(true);
+      setFailed(result.error === "already" ? "already" : "failed");
       return;
     }
-    notify(t(answered ? "updated" : "thanks"), "success");
+    notify(t("thanks"), "success");
     close("saved");
   };
 
@@ -120,9 +114,9 @@ export function SurveyDialog({
       onClose={(event) => {
         if (event.target !== dialog.current) return;
         const why = reason.current;
-        // Sin responder: "Más tarde" lo pospone y cerrarlo lo apaga. (Respondido, cerrarlo no cambia nada.)
-        if (!answered && why === "later") void snoozeSurvey();
-        if (!answered && why === "dismissed") void dismissSurvey();
+        // Sin responder: "Más tarde" lo pospone y cerrarlo lo apaga.
+        if (why === "later") void snoozeSurvey();
+        if (why === "dismissed") void dismissSurvey();
         onClose(why);
       }}
       onClick={(event) => {
@@ -188,7 +182,7 @@ export function SurveyDialog({
             ))}
             {failed && (
               <p role="alert" className="text-sm text-destructive">
-                {t("failed")}
+                {t(failed === "already" ? "alreadyAnswered" : "failed")}
               </p>
             )}
           </div>
@@ -204,21 +198,24 @@ export function SurveyDialog({
                 </Button>
               )}
             </div>
-            <Button type="button" onClick={next} disabled={saving} aria-busy={saving || undefined}>
+            <Button type="button" onClick={next} disabled={saving} aria-busy={saving || undefined} aria-describedby={last ? `${id}-once` : undefined}>
               {saving && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" />}
-              {last ? t(answered ? "save" : "send") : t("next")}
+              {last ? t("send") : t("next")}
               {!last && <ArrowRight aria-hidden="true" />}
             </Button>
           </div>
-          {!answered && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <Button type="button" variant="outline" size="sm" onClick={() => close("later")}>
-                <Clock aria-hidden="true" />
-                {t("later")}
-              </Button>
-              <p className="min-w-48 flex-1 text-xs text-muted-foreground">{t(audience === "candidate" ? "closeNote" : "closeNoteCompany")}</p>
-            </div>
+          {last && (
+            <p id={`${id}-once`} className="text-xs text-muted-foreground sm:text-right">
+              {t("onceNote")}
+            </p>
           )}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Button type="button" variant="outline" size="sm" onClick={() => close("later")}>
+              <Clock aria-hidden="true" />
+              {t("later")}
+            </Button>
+            <p className="min-w-48 flex-1 text-xs text-muted-foreground">{t(audience === "candidate" ? "closeNote" : "closeNoteCompany")}</p>
+          </div>
         </footer>
       </div>
     </dialog>

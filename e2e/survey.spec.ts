@@ -65,6 +65,8 @@ test("al terminar el alta aparece el cuestionario; se responde por secciones y q
 
   await answerAll(page);
   await expectNoA11yViolations(page);
+  // Al final avisa que es una sola vez.
+  await expect(dialog.getByRole("button", { name: "Enviar" })).toHaveAccessibleDescription("Se responde una sola vez: después de enviarlo no se puede cambiar.");
   await dialog.getByRole("button", { name: "Enviar" }).click();
   await expectToast(page, "¡Gracias! Tus respuestas ya suman.");
   await expect(dialog).toBeHidden();
@@ -72,15 +74,11 @@ test("al terminar el alta aparece el cuestionario; se responde por secciones y q
   const { data } = await admin.from("candidate_surveys").select("*").eq("user_id", userId).single();
   expect(data).toMatchObject({ trainee_min: 0, trainee_max: 1, junior_min: 1, junior_max: 3, priorities: ["salary", "tech_stack", "daily_tasks"], response_time: "w1_2" });
 
-  // En el perfil se puede cambiar (y ya no aparece solo).
+  // Como una encuesta: respondido, desaparece del perfil y no aparece más solo.
   await page.reload();
-  const section = page.getByRole("region", { name: "Qué esperás de una empresa" });
-  await expect(section.getByText("Ya respondiste.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Qué esperás de una empresa" })).toHaveCount(0);
   await expect(dialog).toBeHidden();
-  await section.getByRole("button", { name: "Editar respuestas" }).click();
-  await expect(dialog.getByRole("group", { name: /puesto Junior/ }).getByText("Entre 1 y 3 años")).toBeVisible();
-  // Respondido, no hay "Más tarde".
-  await expect(dialog.getByRole("button", { name: "Completar más tarde" })).toHaveCount(0);
 });
 
 test("'Completar más tarde' lo pospone 2 días y cerrarlo lo apaga", async ({ page }) => {

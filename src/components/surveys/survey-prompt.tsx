@@ -60,5 +60,5 @@ export function SurveyPrompt({ audience }: { audience: SurveyAudience }) {
   }, [pathname, open, checks]);
 
   if (!open) return null;
-  return <SurveyDialog audience={audience} initial={{}} answered={false} onClose={() => setOpen(false)} />;
+  return <SurveyDialog audience={audience} onClose={() => setOpen(false)} />;
 }

@@ -2320,17 +2320,13 @@
     "back": "Atrás",
     "next": "Siguiente",
     "send": "Enviar",
-    "save": "Guardar cambios",
     "later": "Completar más tarde",
     "closeNote": "Si lo cerrás, no te lo volvemos a mostrar. Podés completarlo cuando quieras desde tu perfil.",
     "closeNoteCompany": "Si lo cerrás, no se lo volvemos a mostrar. Pueden completarlo cuando quieran desde la página de la empresa.",
-    "anonymous": "Las respuestas son anónimas: nadie ve quién respondió qué, solo totales. Se pueden cambiar cuando quieras.",
+    "anonymous": "Las respuestas son anónimas: nadie ve quién respondió qué, solo totales.",
     "thanks": "¡Gracias! Tus respuestas ya suman.",
-    "updated": "Respuestas actualizadas.",
     "failed": "No pudimos guardar las respuestas. Probá de nuevo.",
-    "answeredNote": "Ya respondiste. Podés cambiar las respuestas cuando quieras.",
     "start": "Completar cuestionario",
-    "edit": "Editar respuestas",
     "hints": {
       "range": "Mové las manijas hasta el rango que te parezca.",
       "single": "Elegí una opción.",
@@ -2555,7 +2551,9 @@
           "junior_to_ssr": "Cuánto se tarda en pasar de Junior a Semi Senior"
         }
       }
-    }
+    },
+    "onceNote": "Se responde una sola vez: después de enviarlo no se puede cambiar.",
+    "alreadyAnswered": "Este cuestionario ya se respondió."
   },
   "Areas": {
     "technology": "Tecnología y desarrollo",

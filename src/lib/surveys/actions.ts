@@ -5,9 +5,9 @@ import { getCurrentProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { answersSchema, COMPANY_SURVEY_ENABLED, type Range, type SurveyAudience } from "./questions";
 
-export type SaveSurveyResult = { ok: true } | { ok: false; error: "invalid" | "unknown" };
+export type SaveSurveyResult = { ok: true } | { ok: false; error: "invalid" | "already" | "unknown" };
 
-/** Guarda (o actualiza) las respuestas del cuestionario de la cuenta actual. */
+/** Guarda las respuestas del cuestionario de la cuenta actual. Se responde una sola vez. */
 export async function saveSurvey(audience: SurveyAudience, input: unknown): Promise<SaveSurveyResult> {
   const profile = await getCurrentProfile();
   if (!profile || profile.suspended_at) return { ok: false, error: "unknown" };
@@ -50,10 +50,14 @@ export async function saveSurvey(audience: SurveyAudience, input: unknown): Prom
           p_junior_to_ssr: one("junior_to_ssr"),
         });
   if (error) {
+    if (error.message === "already_answered") {
+      refresh();
+      return { ok: false, error: "already" };
+    }
     if (error.message !== "invalid_answers") console.error("No se pudo guardar el cuestionario", { code: error.code, message: error.message });
     return { ok: false, error: error.message === "invalid_answers" ? "invalid" : "unknown" };
   }
-  // La sección del perfil (o de la empresa) pasa a "Ya respondiste" y la campana se actualiza.
+  // La sección del perfil (o de la empresa) desaparece y la campana se actualiza.
   refresh();
   return { ok: true };
 }
