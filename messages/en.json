@@ -777,7 +777,7 @@
     "process": {
       "title": "What happens next",
       "native": {
-        "apply": "You apply with your profile, in one click.",
+        "apply": "You apply with your profile and, if you want, your CV.",
         "review": "The company reviews your profile; you see when they open it.",
         "interview": "If you move forward: shortlist and interview.",
         "answerDays": "Based on its track record, this company usually replies in ~{days, plural, one {# day} other {# days}}. We'll let you know about every update.",
@@ -988,7 +988,35 @@
     "rejectDescription": "Tell them what you prioritized for this role: they get it as feedback, along with the message.",
     "downloadCv": "Download CV",
     "cvOf": "of {name}",
-    "noCv": "No CV attached"
+    "noCv": "No CV attached",
+    "filters": {
+      "title": "Filter applicants",
+      "toggle": "Filters",
+      "activeCount": "{count, plural, one {# filter applied} other {# filters applied}}",
+      "requirements": "Job requirements",
+      "requirementsHint": "We look for them in their skills, languages and what they wrote in their profile. Years aren't checked: see their experience.",
+      "others": "Other filters",
+      "withCv": "With an attached CV",
+      "immediate": "Available immediately",
+      "salary": "Expectation within range",
+      "anyAnswer": "Any answer",
+      "showing": "Showing {shown} of {total} in this tab",
+      "noneMatch": "No one in this tab meets all the selected filters.",
+      "clear": "Clear filters"
+    },
+    "matches": {
+      "summary": "Meets {matched} of {total} {total, plural, one {requirement} other {requirements}}",
+      "missing": "not found",
+      "sources": {
+        "skill": "in skills",
+        "language": "in languages",
+        "headline": "in their headline",
+        "experience": "in their experience",
+        "project": "in their projects",
+        "achievement": "in their achievements",
+        "education": "in their education"
+      }
+    }
   },
   "Report": {
     "toggle": "Report this job",

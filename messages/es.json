@@ -777,7 +777,7 @@
     "process": {
       "title": "Cómo sigue",
       "native": {
-        "apply": "Te postulás con tu perfil, en un clic.",
+        "apply": "Te postulás con tu perfil y, si querés, con tu CV.",
         "review": "La empresa revisa tu perfil; ves cuándo lo abre.",
         "interview": "Si avanzás: preselección y entrevista.",
         "answerDays": "Según su historial, esta empresa suele responder en ~{days, plural, one {# día} other {# días}}. Te avisamos de cada novedad.",
@@ -988,7 +988,35 @@
     "rejectDescription": "Contale qué priorizaron para este puesto: le llega como devolución, junto con el mensaje.",
     "downloadCv": "Descargar CV",
     "cvOf": "de {name}",
-    "noCv": "No adjuntó CV"
+    "noCv": "No adjuntó CV",
+    "filters": {
+      "title": "Filtrar postulantes",
+      "toggle": "Filtros",
+      "activeCount": "{count, plural, one {# filtro aplicado} other {# filtros aplicados}}",
+      "requirements": "Requisitos de la oferta",
+      "requirementsHint": "Se buscan en sus habilidades, sus idiomas y lo que escribió en su perfil. Los años no se comprueban: miralos en su experiencia.",
+      "others": "Otros filtros",
+      "withCv": "Con CV adjunto",
+      "immediate": "Disponibilidad inmediata",
+      "salary": "Expectativa dentro del rango",
+      "anyAnswer": "Cualquier respuesta",
+      "showing": "Mostrando {shown} de {total} en esta pestaña",
+      "noneMatch": "Nadie en esta pestaña cumple con todos los filtros elegidos.",
+      "clear": "Limpiar filtros"
+    },
+    "matches": {
+      "summary": "Cumple {matched} de {total} {total, plural, one {requisito} other {requisitos}}",
+      "missing": "no aparece",
+      "sources": {
+        "skill": "en habilidades",
+        "language": "en idiomas",
+        "headline": "en su titular",
+        "experience": "en su experiencia",
+        "project": "en sus proyectos",
+        "achievement": "en sus logros",
+        "education": "en su formación"
+      }
+    }
   },
   "Report": {
     "toggle": "Reportar esta oferta",
