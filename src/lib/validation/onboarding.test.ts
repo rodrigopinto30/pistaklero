@@ -14,7 +14,9 @@ describe("onboardingSchema", () => {
     expect(onboardingSchema.safeParse({ ...ana, areas: [] }).success).toBe(false);
     expect(onboardingSchema.safeParse({ ...ana, areas: ["hr", "legal", "data", "sales"] }).success).toBe(false);
     expect(onboardingSchema.safeParse({ ...ana, areas: ["astronauta"] }).success).toBe(false);
-    expect(onboardingSchema.safeParse({ ...ana, areas: ["hr", "legal"] }).success).toBe(true);
+    // Una sola área.
+    expect(onboardingSchema.safeParse({ ...ana, areas: ["hr", "legal"] }).success).toBe(false);
+    expect(onboardingSchema.safeParse({ ...ana, areas: ["hr"] }).success).toBe(true);
   });
 
   it("exige nombre y apellido para los dos roles", () => {

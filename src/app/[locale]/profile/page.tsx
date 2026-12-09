@@ -249,7 +249,7 @@ export default async function ProfilePage() {
             {c.areas.length === 0 && (
               <p className="rounded-xl bg-warn/10 p-3 text-sm">{t("areas.missing")}</p>
             )}
-            <AreasForm saved={c.areas as Area[]} />
+            <AreasForm saved={(c.areas[0] as Area | undefined) ?? null} />
           </Section>
           <Section id="survey" title={t("survey.title")} description={t("survey.hint")}>
             <SurveySection audience="candidate" answers={survey.data ? answersFromRow("candidate", survey.data) : null} />

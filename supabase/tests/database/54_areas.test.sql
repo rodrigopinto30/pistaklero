@@ -8,12 +8,12 @@ select tests.create_user('beto@areas.pgtap.test') as beto \gset
 select tests.create_user('caro@areas.pgtap.test') as caro \gset
 
 select tests.authenticate_as(:'ana');
-select lives_ok($$select public.onboard_candidate('Ana', '', 'Áreas', 'Frontend', 'es', array['technology', 'data', 'technology'])$$,
-  'la bienvenida guarda sus áreas');
-select is((select areas from public.candidates where user_id = :'ana'), array['technology', 'data'], 'sin repetidos');
-select lives_ok($$update public.candidates set areas = array['hr'] where user_id = auth.uid()$$, 'las puede cambiar');
-select throws_ok($$update public.candidates set areas = array['hr', 'legal', 'data', 'sales'] where user_id = auth.uid()$$,
-  '23514', null, 'más de 3 no');
+select lives_ok($$select public.onboard_candidate('Ana', '', 'Áreas', 'Frontend', 'es', array['technology', 'technology'])$$,
+  'la bienvenida guarda su área');
+select is((select areas from public.candidates where user_id = :'ana'), array['technology'], 'sin repetidos');
+select lives_ok($$update public.candidates set areas = array['hr'] where user_id = auth.uid()$$, 'la puede cambiar');
+select throws_ok($$update public.candidates set areas = array['hr', 'legal'] where user_id = auth.uid()$$,
+  '23514', null, 'una sola área');
 reset role;
 
 select tests.authenticate_as(:'beto');

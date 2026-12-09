@@ -95,7 +95,7 @@ export async function updatePreferences(_prev: FormState, formData: FormData): P
   return successState();
 }
 
-/** Área de trabajo: de 1 a 3 (para, más adelante, avisarle de las ofertas de su área). */
+/** Área de trabajo: una sola (para, más adelante, avisarle de las ofertas de su área). */
 export async function saveAreas(_prev: FormState, formData: FormData): Promise<FormState> {
   const areas = formData.getAll("areas").map(String);
   const values = { areas: areas.join(",") };
