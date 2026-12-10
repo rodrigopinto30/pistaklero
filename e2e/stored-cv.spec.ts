@@ -26,6 +26,8 @@ async function pdf(name: string, pages = 1) {
 }
 
 test("la empresa descarga solo el CV adjunto a la postulación", async ({ browser }) => {
+  // Tres cuentas con su alta completa: en local tarda ~35 s, en CI pasaba los 60 s del tope.
+  test.slow();
   const companyName = `CV ${Date.now()}`;
   const domain = `cv-${Date.now()}${Math.random().toString(36).slice(2, 6)}.com`;
   const recruiter = await (await browser.newContext()).newPage();
