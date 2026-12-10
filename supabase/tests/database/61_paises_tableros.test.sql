@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(4);
+select plan(6);
 
 select tests.create_profile('admin@paises.pgtap.test', 'admin') as admin \gset
 select tests.authenticate_as(:'admin');
@@ -31,6 +31,17 @@ select public.sync_import_source(:'source', '[
 ]'::jsonb);
 reset role;
 select is((select countries from public.jobs where external_id = 'paises:1'), array['AR'], 'y se actualiza');
+
+-- Sin vacíos ni repetidos, aunque lleguen así.
+set local role service_role;
+select public.sync_import_source(:'source', '[
+  {"externalId": "1", "title": "QA Analyst", "url": "https://boards.pgtap.test/q1", "summary": "Pruebas.", "language": "es",
+   "seniority": "senior", "employmentType": "full_time", "workMode": "remote", "countries": ["AR", null, "UY", "AR"], "city": null}
+]'::jsonb);
+reset role;
+select is((select countries from public.jobs where external_id = 'paises:1'), array['AR', 'UY'], 'sin vacíos ni repetidos');
+select throws_ok(format($$update public.jobs set countries = array['AR', null] where id = %L$$,
+  (select id from public.jobs where external_id = 'paises:1')), '23514', null, 'la base no guarda un país vacío');
 
 select * from finish();
 rollback;

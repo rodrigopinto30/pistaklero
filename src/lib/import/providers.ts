@@ -59,7 +59,8 @@ const leverJob = z.object({
   additionalPlain: text,
   country: text,
   workplaceType: text,
-  categories: z.object({ commitment: text, location: text, allLocations: z.array(z.string()).nullish() }).nullish(),
+  // Datos secundarios: si llegan con otra forma, se ignoran (no hacen saltear la oferta).
+  categories: z.object({ commitment: text, location: text, allLocations: z.array(z.unknown()).nullish().catch(null) }).nullish(),
   salaryRange: z.object({ min: z.number().nullish(), max: z.number().nullish(), currency: text, interval: text }).nullish(),
 });
 
@@ -70,6 +71,7 @@ const ashbySalary = z.object({
   minValue: z.number().nullish(),
   maxValue: z.number().nullish(),
 });
+const ashbyLocation = z.object({ location: text, address: z.object({ postalAddress: z.object({ addressCountry: text }).nullish() }).nullish() });
 const ashbyJob = z.object({
   id: z.string(),
   title: z.string(),
@@ -81,9 +83,8 @@ const ashbyJob = z.object({
   employmentType: text,
   descriptionPlain: text,
   address: z.object({ postalAddress: z.object({ addressCountry: text, addressLocality: text }).nullish() }).nullish(),
-  secondaryLocations: z
-    .array(z.object({ location: text, address: z.object({ postalAddress: z.object({ addressCountry: text }).nullish() }).nullish() }))
-    .nullish(),
+  // Datos secundarios: si llegan con otra forma, se ignoran (no hacen saltear la oferta).
+  secondaryLocations: z.array(z.unknown()).nullish().catch(null),
   compensation: z.object({ compensationTiers: z.array(z.object({ components: z.array(ashbySalary).nullish() })).nullish() }).nullish(),
 });
 
@@ -170,7 +171,9 @@ const normalizers: { [P in Provider]: { url: (token: string) => string; list: (b
         // solo si la oferta tiene varias.
         countries: uniqueCountries([
           isoCountry(j.country) ?? countryFromText(j.categories?.location),
-          ...((j.categories?.allLocations?.length ?? 0) > 1 ? (j.categories?.allLocations ?? []).map(countryFromText) : []),
+          ...((j.categories?.allLocations?.length ?? 0) > 1
+          ? (j.categories?.allLocations ?? []).map((location) => (typeof location === "string" ? countryFromText(location) : null))
+          : []),
         ]),
         city: cityFromText(j.categories?.location),
         ...salary(range?.min, range?.max, range?.currency, PERIODS[range?.interval ?? ""] ?? null),
@@ -195,7 +198,10 @@ const normalizers: { [P in Provider]: { url: (token: string) => string; list: (b
         workMode: workModeFromText(j.workplaceType) ?? (j.isRemote ? "remote" : (workModeFromText(j.location) ?? "onsite")),
         countries: uniqueCountries([
           countryFromText(address?.addressCountry) ?? countryFromText(j.location),
-          ...(j.secondaryLocations ?? []).map((s) => countryFromText(s.address?.postalAddress?.addressCountry) ?? countryFromText(s.location)),
+          ...(j.secondaryLocations ?? []).map((raw) => {
+          const s = ashbyLocation.safeParse(raw).data;
+          return countryFromText(s?.address?.postalAddress?.addressCountry) ?? countryFromText(s?.location);
+        }),
         ]),
         city: address?.addressLocality?.slice(0, 80) || cityFromText(j.location),
         ...salary(pay?.minValue, pay?.maxValue, pay?.currencyCode, PERIODS[pay?.interval ?? ""] ?? null),

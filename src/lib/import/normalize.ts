@@ -162,7 +162,10 @@ export function isoCountry(code: string | null | undefined) {
 export function countryFromText(value: string | null | undefined) {
   if (!value) return null;
   const parts = value.split(/[,·|/()]|\s[-–]\s/).map((part) => part.trim()).filter(Boolean);
-  for (const part of parts.reverse()) {
+  for (const [index, part] of [...parts].reverse().entries()) {
+    // "Georgia" es un país y un estado de EE.UU.: con una ciudad adelante ("Atlanta, Georgia") es el estado,
+    // salvo que la ciudad sea georgiana ("Tbilisi, Georgia"). Sola, es el país.
+    if (fold(part) === "georgia" && index === 0 && parts.length > 1 && !/tbilisi|batumi|kutaisi|rustavi/i.test(value)) return "US";
     const byName = countryNames().get(fold(part));
     if (byName) return byName;
     if (US_STATES.has(part)) return "US";

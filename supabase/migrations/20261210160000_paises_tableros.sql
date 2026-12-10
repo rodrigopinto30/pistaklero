@@ -1,6 +1,14 @@
 -- Tableros sincronizados (Greenhouse, Lever, Ashby, Workable): una oferta en varias ubicaciones guarda
 -- todos sus países (antes, solo el primero). La app manda `countries` (lista); si llega el `country`
 -- de antes (un solo país), se sigue aceptando. Misma firma: se reemplaza.
+
+-- Los países, sin vacíos (array_to_string los saltea, así que el check de antes no los veía).
+alter table public.jobs drop constraint jobs_countries_valid;
+alter table public.jobs add constraint jobs_countries_valid check (
+  cardinality(countries) <= 30
+  and array_position(countries, null) is null
+  and array_to_string(countries, ',') ~ '^([A-Z]{2}(,[A-Z]{2})*)?$'
+);
 create or replace function public.sync_import_source(p_source_id uuid, p_jobs jsonb, p_skipped int default 0)
 returns jsonb
 language plpgsql
@@ -40,7 +48,11 @@ begin
         (v_job ->> 'employmentType')::public.employment_type, (v_job ->> 'workMode')::public.work_mode,
         case
           when jsonb_typeof(v_job -> 'countries') = 'array'
-            then array(select c from jsonb_array_elements_text(v_job -> 'countries') as c limit 30)
+            -- Sin vacíos ni repetidos, en el orden en que llegan.
+            then array(
+              select c from jsonb_array_elements_text(v_job -> 'countries') with ordinality as e(c, i)
+              where c is not null group by c order by min(i) limit 30
+            )
           else coalesce(array_remove(array[v_job ->> 'country'], null), '{}')
         end,
         v_job ->> 'city',

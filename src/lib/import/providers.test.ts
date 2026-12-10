@@ -78,6 +78,28 @@ describe("fetchBoard", () => {
       })
     );
     expect(workable.ok && workable.jobs[0].countries).toEqual(["AR", "UY"]);
+
+    // "Atlanta, Georgia" es EE.UU.; un dato secundario con otra forma se ignora (la oferta no se saltea).
+    const lever = await fetchBoard(
+      "lever",
+      "acme",
+      fakeFetch([
+        {
+          id: "l1",
+          text: "Support Engineer",
+          hostedUrl: "https://jobs.lever.co/acme/l1",
+          workplaceType: "onsite",
+          categories: { location: "Atlanta, Georgia", allLocations: ["Atlanta, Georgia", "Tbilisi, Georgia", null] },
+        },
+      ])
+    );
+    expect(lever.ok && lever.jobs[0].countries).toEqual(["US", "GE"]);
+    const ashby = await fetchBoard(
+      "ashby",
+      "acme",
+      fakeFetch({ jobs: [{ id: "a1", title: "Data Engineer", jobUrl: "https://jobs.ashbyhq.com/acme/a1", isRemote: true, location: "Remote - Chile", secondaryLocations: "raro" }] })
+    );
+    expect(ashby.ok && ashby.jobs[0].countries).toEqual(["CL"]);
   });
 
   it("Lever: híbrida con sueldo y país", async () => {
