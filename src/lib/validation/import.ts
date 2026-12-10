@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { COUNTRY_CODES } from "@/lib/geo";
+import { REGION_CODES } from "@/lib/regions";
 import { COUNTRY_SCOPES, EMPLOYMENT_TYPES, SENIORITIES, VALID_DAYS, WORK_MODES } from "./job";
 import { optionalHttpsUrl } from "./onboarding";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "./profile";
 
+/** Una lista que llega como un campo por elemento o separada por comas (el asistente), sin repetir. */
+const list = (value: unknown) => [...new Set(typeof value === "string" ? value.split(",").filter(Boolean) : Array.isArray(value) ? value : [])];
 const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 const optionalNumber = z.preprocess(emptyToUndefined, z.coerce.number().positive().max(1_000_000_000).optional());
 
@@ -27,10 +30,8 @@ export const importedJobSchema = z
     // Dónde: sin especificar, global o uno o varios países (como en las ofertas de las empresas). Los
     // países llegan como un campo por país o separados por comas (el asistente de varias posiciones).
     countryScope: z.enum(COUNTRY_SCOPES),
-    countries: z.preprocess(
-      (value) => (typeof value === "string" ? value.split(",").filter(Boolean) : (value ?? [])),
-      z.array(z.enum(COUNTRY_CODES)).max(30)
-    ),
+    countries: z.preprocess(list, z.array(z.enum(COUNTRY_CODES)).max(30)),
+    regions: z.preprocess(list, z.array(z.enum(REGION_CODES)).max(REGION_CODES.length)),
     city: z.string().trim().max(80),
     salaryMin: optionalNumber,
     salaryMax: optionalNumber,
@@ -43,10 +44,10 @@ export const importedJobSchema = z
     if (!job.confidential && job.companyName.length < 2) {
       ctx.addIssue({ code: "custom", path: ["companyName"], message: "required" });
     }
-    if (job.countryScope === "countries" && job.countries.length === 0) {
+    if (job.countryScope === "countries" && job.countries.length === 0 && job.regions.length === 0) {
       ctx.addIssue({ code: "custom", path: ["countries"], message: "countries_required" });
-    } else if (job.workMode !== "remote" && job.countryScope !== "countries") {
-      // Presencial o híbrida: hay que decir en qué país (la base también lo pide en las importadas).
+    } else if (job.workMode !== "remote" && (job.countryScope !== "countries" || job.countries.length === 0)) {
+      // Presencial o híbrida: hay que decir en qué país, no alcanza con la región (la base también lo pide).
       ctx.addIssue({ code: "custom", path: ["countries"], message: "required_unless_remote" });
     }
     // Salario opcional. Si está: el mínimo, el máximo o los dos ("Hasta USD 7K" va solo en el máximo),

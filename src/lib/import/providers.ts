@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { regionsFromText } from "@/lib/regions";
 import {
   cityFromText,
   cleanTitle,
@@ -148,6 +149,7 @@ const normalizers: { [P in Provider]: { url: (token: string) => string; list: (b
           ...(j.offices ?? []).map((o) => countryFromText(o.location) ?? countryFromText(o.name)),
           ...locationsFromText(j.location?.name).map(countryFromText),
         ]),
+        regions: [...new Set([j.location?.name, ...(j.offices ?? []).map((o) => o.name)].flatMap(regionsFromText))],
         city: cityFromText(j.offices?.[0]?.location ?? j.location?.name),
       });
     },
@@ -175,6 +177,11 @@ const normalizers: { [P in Provider]: { url: (token: string) => string; list: (b
           ? (j.categories?.allLocations ?? []).map((location) => (typeof location === "string" ? countryFromText(location) : null))
           : []),
         ]),
+        regions: [
+          ...new Set(
+            [j.categories?.location, ...(j.categories?.allLocations ?? [])].flatMap((location) => (typeof location === "string" ? regionsFromText(location) : []))
+          ),
+        ],
         city: cityFromText(j.categories?.location),
         ...salary(range?.min, range?.max, range?.currency, PERIODS[range?.interval ?? ""] ?? null),
       });
@@ -203,6 +210,9 @@ const normalizers: { [P in Provider]: { url: (token: string) => string; list: (b
           return countryFromText(s?.address?.postalAddress?.addressCountry) ?? countryFromText(s?.location);
         }),
         ]),
+        regions: [
+          ...new Set([j.location, ...(j.secondaryLocations ?? []).map((raw) => ashbyLocation.safeParse(raw).data?.location)].flatMap(regionsFromText)),
+        ],
         city: address?.addressLocality?.slice(0, 80) || cityFromText(j.location),
         ...salary(pay?.minValue, pay?.maxValue, pay?.currencyCode, PERIODS[pay?.interval ?? ""] ?? null),
       });
@@ -224,6 +234,7 @@ const normalizers: { [P in Provider]: { url: (token: string) => string; list: (b
         employmentType: mapEmploymentType(j.employment_type, j.title),
         workMode: j.telecommuting ? "remote" : "onsite",
         countries: uniqueCountries([...(j.locations ?? []).map((l) => isoCountry(l.countryCode)), countryFromText(j.country)]),
+        regions: regionsFromText(j.country),
         city: (location?.city ?? j.city)?.slice(0, 80) || null,
       });
     },

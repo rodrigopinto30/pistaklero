@@ -32,6 +32,7 @@ export function normalizePosition(position: ExtractedPosition): PostingPrefill {
   if (!position.employmentType) flag("employmentType", "missing");
   if (!position.workMode) flag("workMode", "missing");
 
+  const regions = [...new Set(position.regions)];
   const countries = [...new Set(position.countries.map((code) => code.trim().toUpperCase()).filter((code) => COUNTRY_SET.has(code)))].slice(0, 30);
 
   // Salario: los dos montos y la moneda, con sentido (como lo pide el formulario). Si no, vacío.
@@ -65,8 +66,9 @@ export function normalizePosition(position: ExtractedPosition): PostingPrefill {
       seniority: position.seniority ?? "junior",
       employmentType: position.employmentType ?? "full_time",
       workMode: position.workMode ?? "remote",
-      countryScope: countries.length > 0 ? "countries" : "unspecified",
+      countryScope: countries.length > 0 || regions.length > 0 ? "countries" : "unspecified",
       countries: countries.join(","),
+      regions: regions.join(","),
       city: clip(position.city, 80),
       salaryMin: salary ? String(min) : "",
       salaryMax: salary ? String(max) : "",

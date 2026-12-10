@@ -11,7 +11,7 @@ const base = {
   seniority: "junior",
   employmentType: "full_time",
   workMode: "remote",
-  country: "",
+  countryScope: "unspecified",
   city: "",
   salaryMin: "",
   salaryMax: "",

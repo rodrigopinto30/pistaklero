@@ -22,6 +22,7 @@ function valuesFrom(form: HTMLFormElement, previous: Record<string, string>) {
     ...values,
     salaryNegotiable: data.get("salaryNegotiable") === "on" ? "on" : "",
     countries: data.getAll("countries").map(String).join(","),
+    regions: data.getAll("regions").map(String).join(","),
     requirements: JSON.stringify(requirementsFromForm(data)),
   };
 }

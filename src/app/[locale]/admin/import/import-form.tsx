@@ -275,12 +275,13 @@ function SinglePosition({ prefill, countries, onAnother }: { prefill: PostingPre
 function importValuesFrom(form: HTMLFormElement, previous: Values): Values {
   const data = new FormData(form);
   const values: Values = {};
-  for (const [key, value] of data.entries()) if (typeof value === "string" && key !== "countries") values[key] = value;
+  for (const [key, value] of data.entries()) if (typeof value === "string" && key !== "countries" && key !== "regions") values[key] = value;
   return {
     ...previous,
     ...values,
     confidential: data.get("confidential") === "on" ? "on" : "",
     countries: data.getAll("countries").map(String).join(","),
+    regions: data.getAll("regions").map(String).join(","),
   };
 }
 

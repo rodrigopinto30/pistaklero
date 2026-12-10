@@ -22,7 +22,8 @@
         "AR",
         "UY",
         "MX"
-      ]
+      ],
+      "regions": []
     },
     {
       "title": "QA Analyst",
@@ -39,7 +40,8 @@
       "salaryBasis": null,
       "applyUrl": null,
       "inferred": [],
-      "countries": []
+      "countries": [],
+      "regions": []
     }
   ]
 }

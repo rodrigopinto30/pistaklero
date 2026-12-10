@@ -11,6 +11,7 @@ const position = (overrides: Partial<ExtractedImport["positions"][number]> = {})
   employmentType: "full_time",
   workMode: "hybrid",
   countries: ["ar"],
+  regions: [],
   city: "Córdoba",
   salaryMin: null,
   salaryMax: null,
@@ -54,6 +55,11 @@ describe("normalizeImport", () => {
       { field: "salary", reason: "missing" },
     ]);
     expect(only.values).toMatchObject({ externalUrl: "", seniority: "junior", countryScope: "countries", countries: "UY,AR", salaryMin: "1000", salaryMax: "1500", salaryPeriod: "month", salaryBasis: "gross" });
+  });
+
+  it("una región («remoto, LATAM») va como región, no como sus países", () => {
+    const [only] = normalizeImport({ isJobPosting: true, companyName: "Acme", companyWebsite: null, positions: [position({ workMode: "remote", countries: [], regions: ["latam", "latam"] })] });
+    expect(only.values).toMatchObject({ countryScope: "countries", countries: "", regions: "latam" });
   });
 
   it("salario con un solo extremo («Hasta USD 7K»), y sin salario si no tiene sentido", () => {
@@ -100,6 +106,10 @@ describe("importedJobSchema", () => {
     expect(importedJobSchema.safeParse({ ...company, countryScope: "countries", countries: "" }).error?.issues[0].message).toBe("countries_required");
     expect(importedJobSchema.safeParse({ ...company, workMode: "onsite", countryScope: "global" }).error?.issues[0].message).toBe("required_unless_remote");
     expect(importedJobSchema.safeParse({ ...company, workMode: "onsite", countryScope: "countries", countries: ["MX"] }).success).toBe(true);
+    // Una región alcanza si es remota; presencial necesita el país.
+    expect(importedJobSchema.safeParse({ ...company, countryScope: "countries", regions: "latam,europe" }).data?.regions).toEqual(["latam", "europe"]);
+    expect(importedJobSchema.safeParse({ ...company, workMode: "onsite", countryScope: "countries", regions: "latam" }).success).toBe(false);
+    expect(importedJobSchema.safeParse({ ...company, countryScope: "countries", regions: "mars" }).success).toBe(false);
   });
 
   it("si no es confidencial, la empresa es obligatoria", () => {

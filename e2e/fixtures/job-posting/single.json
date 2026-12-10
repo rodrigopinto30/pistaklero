@@ -37,7 +37,8 @@
       "applyUrl": null,
       "inferred": [
         "workMode"
-      ]
+      ],
+      "regions": []
     }
   ]
 }

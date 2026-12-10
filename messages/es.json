@@ -142,7 +142,7 @@
       "invalid_date": "Escribí una fecha válida, por ejemplo 30/09/2025.",
       "amount_positive": "Escribí un monto mayor a 0, solo con números.",
       "too_many_gifs": "Hasta 3 GIFs por texto: sacá alguno.",
-      "countries_required": "Elegí al menos un país, o marcá «Sin especificar» o «Global».",
+      "countries_required": "Elegí al menos una región o un país, o marcá «Sin especificar» o «Global».",
       "salary_both": "Completá el mínimo y el máximo, o dejá los dos vacíos.",
       "requirement_name": "Cada requisito necesita un nombre: los años solos no alcanzan.",
       "salary_amount": "Cargá el mínimo, el máximo o los dos."
@@ -716,10 +716,10 @@
     "countryScopes": {
       "unspecified": "Sin especificar",
       "global": "Global (cualquier país)",
-      "countries": "Elegir países"
+      "countries": "Elegir regiones o países"
     },
     "countries": "Países",
-    "countriesHint": "Uno o varios. Para habilitarlo, marcá «Elegir países».",
+    "countriesHint": "Uno o varios, además de las regiones (o en lugar de ellas). Para habilitarlo, marcá «Elegir regiones o países».",
     "salaryNegotiable": "Es un salario aproximado",
     "salaryNegotiableHint": "El rango es una referencia y se puede negociar.",
     "salaryApprox": "aprox.",
@@ -795,7 +795,18 @@
     "areaPlaceholder": "Elegí un área",
     "confidentialCompany": "Empresa confidencial",
     "salaryUpTo": "Hasta {amount}",
-    "salaryFrom": "Desde {amount}"
+    "salaryFrom": "Desde {amount}",
+    "regionsLabel": "Regiones",
+    "regionsHint": "Por ejemplo, «LATAM» en lugar de cada país. Quien filtre por Perú también la encuentra.",
+    "regions": {
+      "latam": "LATAM",
+      "north_america": "Norteamérica",
+      "europe": "Europa",
+      "middle_east": "Medio Oriente",
+      "asia": "Asia",
+      "africa": "África",
+      "oceania": "Oceanía"
+    }
   },
   "Search": {
     "submit": "Buscar",

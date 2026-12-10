@@ -37,6 +37,7 @@ describe("fetchBoard", () => {
           employmentType: "full_time",
           workMode: "remote",
           countries: ["DE"],
+          regions: [],
           city: null,
         },
       ],
@@ -100,6 +101,14 @@ describe("fetchBoard", () => {
       fakeFetch({ jobs: [{ id: "a1", title: "Data Engineer", jobUrl: "https://jobs.ashbyhq.com/acme/a1", isRemote: true, location: "Remote - Chile", secondaryLocations: "raro" }] })
     );
     expect(ashby.ok && ashby.jobs[0].countries).toEqual(["CL"]);
+
+    // "Remote - LATAM": la región, no sus países.
+    const latam = await fetchBoard(
+      "greenhouse",
+      "acme",
+      fakeFetch({ jobs: [{ id: 9, title: "Frontend Engineer", absolute_url: "https://job-boards.greenhouse.io/acme/jobs/9", location: { name: "Remote - LATAM" }, content: "x" }] })
+    );
+    expect(latam.ok && latam.jobs[0]).toMatchObject({ workMode: "remote", countries: [], regions: ["latam"] });
   });
 
   it("Lever: híbrida con sueldo y país", async () => {
