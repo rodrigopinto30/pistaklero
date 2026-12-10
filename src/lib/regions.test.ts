@@ -23,5 +23,9 @@ describe("regiones", () => {
     expect(regionsFromText("Remote (Europe)")).toEqual(["europe"]);
     expect(regionsFromText("APAC")).toEqual(["asia"]);
     expect(regionsFromText("Buenos Aires, Argentina")).toEqual([]);
+    expect(regionsFromText("Remoto, África")).toEqual(["africa"]);
+    expect(regionsFromText("Remoto desde Oceanía")).toEqual(["oceania"]);
+    expect(regionsFromText("Remote - US/EU overlap")).toEqual([]);
+    expect(regionsFromText("Eurasia Group")).toEqual([]);
   });
 });

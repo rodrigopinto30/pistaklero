@@ -37,15 +37,20 @@ export function countriesOfRegions(regions: readonly string[]) {
   return [...new Set(regions.filter(isRegion).flatMap((region) => REGION_COUNTRIES[region]))];
 }
 
-/** Región escrita en un texto de un tablero o un posteo: "Remote - LATAM", "Europe", "EMEA" no (es ambigua). */
+/**
+ * Región escrita en un texto de un tablero o un posteo: "Remote - LATAM", "Europe", "África". "EMEA" no
+ * (es ambigua) y "EU" tampoco ("US/EU overlap" es un horario, no un lugar). Los bordes son de letra
+ * Unicode, no `\b`, para que funcionen las palabras con acento.
+ */
+const word = (names: string) => new RegExp(`(?<!\\p{L})(${names})(?!\\p{L})`, "iu");
 const REGION_NAMES: [RegExp, Region][] = [
-  [/\b(latam|latin america|latinoam[eé]rica|am[eé]rica latina|south america|sudam[eé]rica|sur ?am[eé]rica)\b/i, "latam"],
-  [/\b(north america|norteam[eé]rica|am[eé]rica del norte)\b/i, "north_america"],
-  [/\b(europe|europa|european union|eu)\b/i, "europe"],
-  [/\b(middle east|medio oriente|oriente medio)\b/i, "middle_east"],
-  [/\b(asia|apac|asia[- ]pacific)\b/i, "asia"],
-  [/\b(africa|áfrica)\b/i, "africa"],
-  [/\b(oceania|oceanía)\b/i, "oceania"],
+  [word("latam|latin america|latinoam[eé]rica|am[eé]rica latina|south america|sudam[eé]rica|sur ?am[eé]rica"), "latam"],
+  [word("north america|norteam[eé]rica|am[eé]rica del norte"), "north_america"],
+  [word("europe|europa|european union|uni[oó]n europea"), "europe"],
+  [word("middle east|medio oriente|oriente medio"), "middle_east"],
+  [word("asia|apac|asia[- ]pacific"), "asia"],
+  [word("africa|[aá]frica"), "africa"],
+  [word("oceania|ocean[ií]a"), "oceania"],
 ];
 
 export function regionsFromText(value: string | null | undefined): Region[] {
