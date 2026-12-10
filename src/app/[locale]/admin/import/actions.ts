@@ -113,8 +113,10 @@ export type PublishImportedJobsState =
   | { status: "error"; run: number; code: string; index?: number; fieldErrors?: Record<string, FieldError> };
 
 /**
- * Paso 3 (varias posiciones): publica las que el admin confirmó. Se valida todo y se resuelven las
- * empresas antes de crear nada; las ofertas se insertan juntas, así no quedan publicadas a medias.
+ * Paso 3 (varias posiciones): publica las que el admin confirmó. Primero se valida todo; después se
+ * resuelven las empresas y las ofertas se insertan juntas, así no quedan publicadas a medias. Si algo
+ * falla después de resolver alguna empresa, esa empresa queda creada sin ofertas (sin reclamar): al
+ * reintentar se reusa por dominio o por nombre, no se duplica.
  * `index` dice cuál posición del lote falló (para volver a ella con el campo marcado).
  */
 export async function publishImportedJobs(_prev: PublishImportedJobsState, formData: FormData): Promise<PublishImportedJobsState> {
