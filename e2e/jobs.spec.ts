@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, expectToast, jobSlug, expectNoA11yViolations, onboardAsCompany, signIn, test, uniqueEmail } from "./support/fixtures";
+import { confirmDialog, expect, expectToast, jobSlug, expectNoA11yViolations, onboardAsCompany, signIn, test, uniqueEmail } from "./support/fixtures";
 
 async function newCompany(page: Page) {
   const domain = `ofertas-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.com`;
@@ -98,7 +98,9 @@ test("una empresa publica una oferta y se ve en público, con Markdown seguro", 
 
   // Pausarla: deja de ser pública (se puede volver a publicar)
   await page.getByRole("link", { name: "Desarrolladora Frontend Junior" }).click();
-  await page.getByRole("button", { name: "Pausar oferta" }).click();
+  await page.getByRole("button", { name: "Opciones de «Desarrolladora Frontend Junior»" }).click();
+  await page.getByRole("menuitem", { name: "Ocultar" }).click();
+  await confirmDialog(page, "Sí, ocultar");
   await expect(page.getByText("Pausada", { exact: true }).filter({ visible: true })).toBeVisible();
   expect((await visitor.goto(publicHref!))?.status()).toBe(404);
 });

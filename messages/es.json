@@ -596,9 +596,6 @@
     "saveDraft": "Guardar borrador",
     "publish": "Publicar",
     "saveChanges": "Guardar cambios",
-    "close": "Pausar oferta",
-    "reopen": "Volver a publicar",
-    "deleteDraft": "Eliminar borrador",
     "viewPublic": "Ver oferta publicada",
     "status": {
       "draft": "Borrador",
@@ -758,10 +755,10 @@
         "description": "Desaparece del sitio para siempre y la búsqueda se da por finalizada: las postulaciones que seguían abiertas se cierran y le avisamos a cada persona. No se puede deshacer.",
         "confirm": "Sí, eliminar"
       },
-      "endItem": "Finalizar búsqueda"
+      "endItem": "Finalizar búsqueda",
+      "duplicateItem": "Duplicar"
     },
     "endSearch": {
-      "button": "Finalizar búsqueda",
       "item": "Finalizar búsqueda",
       "title": "¿Finalizar la búsqueda de «{title}»?",
       "description": "Es definitivo: la oferta deja de recibir postulaciones y no se puede volver a publicar (sí duplicar). Las postulaciones que siguen abiertas pasan a «Búsqueda finalizada» y le avisamos a cada persona. Si solo querés frenarla un tiempo, pausala.",
@@ -960,7 +957,6 @@
   },
   "Applicants": {
     "metaTitle": "Postulantes",
-    "backToJob": "Volver a la oferta",
     "tabsLabel": "Filtrar por estado",
     "empty": "No hay postulaciones en este estado.",
     "unavailable": "Perfil no disponible",
@@ -1549,7 +1545,6 @@
     "logoUpdated": "Logo actualizado.",
     "photoUpdated": "Foto de perfil actualizada.",
     "statusUpdated": "Estado actualizado: le avisamos por email.",
-    "jobStatusUpdated": "Estado de la oferta actualizado.",
     "jobSaved": "Oferta guardada.",
     "published": "Oferta publicada.",
     "coverUpdated": "Portada actualizada.",
@@ -1999,13 +1994,6 @@
       "clicks": "{count, plural, one {# clic a tu sitio} other {# clics a tu sitio}}",
       "shortlisted": "{count, plural, one {# preseleccionada} other {# preseleccionadas}}",
       "interview": "{count} en entrevista"
-    },
-    "actions": {
-      "applicants": "Postulantes",
-      "edit": "Editar",
-      "duplicate": "Duplicar",
-      "viewPublic": "Ver aviso",
-      "summary": "Resumen de {title}"
     },
     "tabsLabel": "Secciones de la oferta",
     "tabs": {

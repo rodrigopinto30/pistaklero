@@ -8,8 +8,10 @@ import { cn } from "cn"
  *   por eso no hay `outline-none` ni anillos propios.
  * - Alto mínimo de 36 px y 40 px por defecto (la especificación pide 40 px; WCAG 2.5.8 pide ≥ 24 px).
  * - Forma de píldora en todo el sitio, como el buscador y las tarjetas.
+ * - buttonVariants devuelve las clases ya combinadas (con cn): usado directo en un <Link> o un <button>,
+ *   la variante gana sobre la base (por ejemplo, el borde de "outline" sobre el transparente).
  */
-const buttonVariants = cva(
+const buttonBase = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all select-none active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
@@ -43,12 +45,18 @@ const buttonVariants = cva(
   }
 )
 
+type ButtonVariantProps = VariantProps<typeof buttonBase>
+
+function buttonVariants(props?: Parameters<typeof buttonBase>[0]) {
+  return cn(buttonBase(props))
+}
+
 function Button({
   className,
   variant = "default",
   size = "default",
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & ButtonVariantProps) {
   return (
     <ButtonPrimitive
       data-slot="button"
@@ -58,4 +66,4 @@ function Button({
   )
 }
 
-export { Button, buttonVariants }
+export { Button, buttonVariants, type ButtonVariantProps }

@@ -596,9 +596,6 @@
     "saveDraft": "Save draft",
     "publish": "Publish",
     "saveChanges": "Save changes",
-    "close": "Pause job",
-    "reopen": "Publish again",
-    "deleteDraft": "Delete draft",
     "viewPublic": "View published job",
     "status": {
       "draft": "Draft",
@@ -758,10 +755,10 @@
         "description": "It disappears from the site for good and the search ends: applications still open are closed and we let each person know. This can't be undone.",
         "confirm": "Yes, delete"
       },
-      "endItem": "End search"
+      "endItem": "End search",
+      "duplicateItem": "Duplicate"
     },
     "endSearch": {
-      "button": "End search",
       "item": "End search",
       "title": "End the search for “{title}”?",
       "description": "This is final: the job stops receiving applications and can't be published again (you can duplicate it). Applications still open move to “Search ended” and we let each person know. If you just want to stop it for a while, pause it.",
@@ -960,7 +957,6 @@
   },
   "Applicants": {
     "metaTitle": "Applicants",
-    "backToJob": "Back to the job",
     "tabsLabel": "Filter by status",
     "empty": "There are no applications with this status.",
     "unavailable": "Profile unavailable",
@@ -1549,7 +1545,6 @@
     "logoUpdated": "Logo updated.",
     "photoUpdated": "Profile photo updated.",
     "statusUpdated": "Status updated: we emailed them.",
-    "jobStatusUpdated": "Job status updated.",
     "jobSaved": "Job saved.",
     "published": "Job published.",
     "coverUpdated": "Cover updated.",
@@ -1999,13 +1994,6 @@
       "clicks": "{count, plural, one {# click to your site} other {# clicks to your site}}",
       "shortlisted": "{count, plural, one {# shortlisted} other {# shortlisted}}",
       "interview": "{count} in interview"
-    },
-    "actions": {
-      "applicants": "Applicants",
-      "edit": "Edit",
-      "duplicate": "Duplicate",
-      "viewPublic": "View posting",
-      "summary": "Summary of {title}"
     },
     "tabsLabel": "Job sections",
     "tabs": {

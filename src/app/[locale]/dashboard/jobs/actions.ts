@@ -159,30 +159,6 @@ export async function duplicateJob(formData: FormData) {
   redirect({ href: { pathname: "/dashboard/jobs/[id]/edit", params: { id: copy.id } }, locale });
 }
 
-export async function setJobStatus(_prev: FormState, formData: FormData): Promise<FormState> {
-  const member = await requireMember();
-  const jobId = z.uuid().safeParse(formData.get("jobId"));
-  const status = z.enum(["published", "closed"]).safeParse(formData.get("status"));
-  if (!member || !jobId.success || !status.success) return errorState({}, {}, "unknown");
-
-  const { error } = await member.supabase.from("jobs").update({ status: status.data }).eq("id", jobId.data);
-  if (error) return errorState({}, {}, jobErrorCode(error));
-
-  refresh();
-  return successState();
-}
-
-export async function deleteDraft(formData: FormData) {
-  const member = await requireMember();
-  const jobId = z.uuid().safeParse(formData.get("jobId"));
-  const locale = parseLocale(formData.get("locale"));
-  if (!member || !jobId.success) return;
-  await member.supabase.from("jobs").delete().eq("id", jobId.data).eq("status", "draft");
-  await flash("removed");
-  refresh();
-  redirect({ href: "/dashboard/jobs", locale });
-}
-
 /**
  * Finalizar la búsqueda (definitivo): cubrimos el puesto o la cancelamos. La base cierra las
  * postulaciones abiertas como "Búsqueda finalizada" y le avisa a cada persona (campana y email), con
@@ -246,4 +222,6 @@ export async function deleteJobFromCard(formData: FormData) {
     await flash("jobDeleted");
   }
   refresh();
+  // Desde la página de la oferta (que deja de existir), a Mis ofertas.
+  if (!error && formData.has("leave")) redirect({ href: "/dashboard/jobs", locale: parseLocale(formData.get("leave")) });
 }
