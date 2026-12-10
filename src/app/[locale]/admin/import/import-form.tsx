@@ -126,13 +126,13 @@ function ImportFields({ prefix, v, errors, countries }: { prefix: string; v: (na
           <Field id={id("salaryMax")} name="salaryMax" label={tj("salaryMax")} error={errors.salaryMax}>
             {(p) => <Input {...p} type="number" inputMode="decimal" min="1" step="any" defaultValue={v("salaryMax")} />}
           </Field>
-          <Field id={id("salaryCurrency")} name="salaryCurrency" label={tj("salaryCurrency")}>
+          <Field id={id("salaryCurrency")} name="salaryCurrency" label={tj("salaryCurrency")} error={errors.salaryCurrency}>
             {select("salaryCurrency", CURRENCIES, (o) => o, "—")}
           </Field>
-          <Field id={id("salaryPeriod")} name="salaryPeriod" label={tj("salaryPeriod")}>
+          <Field id={id("salaryPeriod")} name="salaryPeriod" label={tj("salaryPeriod")} error={errors.salaryPeriod}>
             {select("salaryPeriod", SALARY_PERIODS, (o) => tj(`periodShort.${o as (typeof SALARY_PERIODS)[number]}`), "—")}
           </Field>
-          <Field id={id("salaryBasis")} name="salaryBasis" label={tj("salaryBasis")}>
+          <Field id={id("salaryBasis")} name="salaryBasis" label={tj("salaryBasis")} error={errors.salaryBasis}>
             {select("salaryBasis", SALARY_BASES, (o) => tj(`basisShort.${o as (typeof SALARY_BASES)[number]}`), "—")}
           </Field>
         </FieldGrid>

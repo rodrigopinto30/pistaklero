@@ -8,7 +8,7 @@ const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 const optionalNumber = z.preprocess(emptyToUndefined, z.coerce.number().positive().max(1_000_000_000).optional());
 
 /**
- * Oferta importada lista para publicar: salario opcional, enlace al original obligatorio (la oferta o el
+ * Oferta importada lista para publicar: salario opcional (con uno o los dos extremos), enlace al original obligatorio (la oferta o el
  * posteo). La empresa, con nombre o confidencial (cuando el posteo no la dice).
  */
 export const importedJobSchema = z
@@ -40,11 +40,18 @@ export const importedJobSchema = z
     if (job.workMode !== "remote" && !job.country) {
       ctx.addIssue({ code: "custom", path: ["country"], message: "required_unless_remote" });
     }
-    const salary = [job.salaryMin, job.salaryMax, job.salaryCurrency, job.salaryPeriod, job.salaryBasis];
-    const filled = salary.filter((value) => value !== undefined).length;
-    if (filled > 0 && filled < salary.length) {
-      ctx.addIssue({ code: "custom", path: [job.salaryMin === undefined ? "salaryMin" : "salaryMax"], message: "required" });
-    } else if (job.salaryMin !== undefined && job.salaryMax !== undefined) {
+    // Salario opcional. Si está: el mínimo, el máximo o los dos ("Hasta USD 7K" va solo en el máximo),
+    // con moneda, período y bruto/neto.
+    const hasAmount = job.salaryMin !== undefined || job.salaryMax !== undefined;
+    const details = { salaryCurrency: job.salaryCurrency, salaryPeriod: job.salaryPeriod, salaryBasis: job.salaryBasis };
+    const hasDetails = Object.values(details).some((value) => value !== undefined);
+    if (hasAmount || hasDetails) {
+      if (!hasAmount) ctx.addIssue({ code: "custom", path: ["salaryMax"], message: "salary_amount" });
+      for (const [field, value] of Object.entries(details)) {
+        if (value === undefined) ctx.addIssue({ code: "custom", path: [field], message: "required" });
+      }
+    }
+    if (job.salaryMin !== undefined && job.salaryMax !== undefined) {
       if (job.salaryMax < job.salaryMin) ctx.addIssue({ code: "custom", path: ["salaryMax"], message: "max_below_min" });
       else if (job.salaryMax > job.salaryMin * 3) ctx.addIssue({ code: "custom", path: ["salaryMax"], message: "range_too_wide" });
     }

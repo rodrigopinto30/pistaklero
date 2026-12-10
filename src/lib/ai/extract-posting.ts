@@ -112,7 +112,7 @@ Rules:
 - language: "es" if the posting is written in Spanish, otherwise "en".
 - seniority, employmentType and workMode: only if stated or clearly implied; otherwise null. If you only deduce them from indirect hints (a hashtag, years of experience), fill them and add them to inferred.
 - country: ISO 3166-1 alpha-2 code, uppercase, of where the job is; null if not stated. city: the city, or null.
-- Salary: only if stated explicitly, as plain numbers; otherwise every salary field is null.
+- Salary: only if stated explicitly; otherwise every salary field is null. Amounts as plain numbers, expanding abbreviations (7K = 7000; "18,5 MM" or "18.5M" = 18500000). "Up to X" / "Hasta X" is only salaryMax (salaryMin null); "From X" / "Desde X" is only salaryMin. salaryPeriod and salaryBasis are null unless stated.
 - applyUrl: an https link to apply, if the posting has one; otherwise null (an email address or "send me a DM" is not a link).
 - inferred: the fields you filled from indirect hints rather than from an explicit statement.`;
 

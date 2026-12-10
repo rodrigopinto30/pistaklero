@@ -79,7 +79,7 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
 export async function JobCard({ job, locale, index, viewer }: { job: JobCardData; locale: string; index?: number; viewer?: JobViewer }) {
   const t = await getTranslations("Jobs");
   const tImages = await getTranslations("Images");
-  const salary = formatSalaryRange(job, locale);
+  const salary = formatSalaryRange(job, locale, { upTo: (amount) => t("salaryUpTo", { amount }), from: (amount) => t("salaryFrom", { amount }) });
   // Empresa confidencial (posteos que no dicen cuál es): sin nombre propio ni logo.
   const confidential = isConfidentialCompany(job.company_slug);
   const companyName = confidential ? t("confidentialCompany") : job.company_name;

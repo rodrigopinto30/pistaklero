@@ -144,7 +144,8 @@
       "too_many_gifs": "Up to 3 GIFs per text: remove one.",
       "countries_required": "Choose at least one country, or select “Not specified” or “Global”.",
       "salary_both": "Fill in both the minimum and the maximum, or leave both empty.",
-      "requirement_name": "Each requirement needs a name: years alone aren't enough."
+      "requirement_name": "Each requirement needs a name: years alone aren't enough.",
+      "salary_amount": "Enter the minimum, the maximum or both."
     },
     "noChanges": "Nothing to save yet"
   },
@@ -792,7 +793,9 @@
     "area": "Area",
     "areaHint": "What the person will do (not what the company does).",
     "areaPlaceholder": "Choose an area",
-    "confidentialCompany": "Confidential company"
+    "confidentialCompany": "Confidential company",
+    "salaryUpTo": "Up to {amount}",
+    "salaryFrom": "From {amount}"
   },
   "Search": {
     "submit": "Search",
@@ -1196,7 +1199,7 @@
     "summary": "Summary",
     "summaryHint": "In your own words, 20 to 600 characters: the original description isn't copied.",
     "salary": "Salary (if the posting states it)",
-    "salaryHint": "All or nothing: if you fill in the minimum, also fill in maximum, currency, period and gross/net.",
+    "salaryHint": "Optional. If the posting states it: the minimum, the maximum or both (\"Up to USD 7K\" goes in the maximum only), with currency, period and gross/net.",
     "publish": "Publish imported job",
     "published": "Done: the imported job is published.",
     "sources": {

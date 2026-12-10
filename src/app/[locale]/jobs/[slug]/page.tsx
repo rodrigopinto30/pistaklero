@@ -80,7 +80,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
     supabase.from("job_requirements").select("name, years").eq("job_id", job.id).order("position"),
     supabase.rpc("job_poster", { p_job_id: job.id }),
     // Si no publica el salario: una referencia con ofertas parecidas (vacía si no hay suficientes).
-    job.salary_min == null ? supabase.rpc("job_salary_estimate", { p_job_id: job.id }) : Promise.resolve({ data: null }),
+    job.salary_currency == null ? supabase.rpc("job_salary_estimate", { p_job_id: job.id }) : Promise.resolve({ data: null }),
   ]);
   const estimate = estimates?.[0] ?? null;
   const poster = posters?.[0] ?? null;
@@ -91,7 +91,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   const confidential = isConfidentialCompany(company?.slug);
   const companyName = confidential ? t("confidentialCompany") : (company?.name ?? "");
   const logo = confidential ? null : companyLogoUrl(company?.logo_path ?? null);
-  const salary = formatSalaryRange(job, locale);
+  const salary = formatSalaryRange(job, locale, { upTo: (amount) => t("salaryUpTo", { amount }), from: (amount) => t("salaryFrom", { amount }) });
   const location = jobLocation(job, locale, t("detail.global"));
   const isOpen = job.status === "published" && !isExpired(job.valid_through);
   const viewer = await getJobViewer([job.id]);
