@@ -153,7 +153,8 @@ function ReviewForm({ proposed, countries, onPublished }: { proposed: Values; co
     <form ref={formRef} action={action} noValidate className="flex flex-col gap-4">
       <ImportFields prefix="imp" v={(name) => valueOf(state, name, proposed[name] ?? "")} errors={errors} countries={countries} />
       <SubmitButton label={t("publish")} requireChanges={false} className="self-start" />
-      <FormMessage state={state} />
+      {/* Lo publicado lo muestra la pantalla de "¡Listo!" (sin toast): acá solo los errores. */}
+      {state.status === "error" && <FormMessage state={state} />}
     </form>
   );
 }
@@ -178,7 +179,7 @@ function Published({ jobs, total, onAnother }: { jobs: PublishedJob[]; total: nu
             {t("title", { count: jobs.length })}
           </h2>
           <p className="text-sm text-muted-foreground">
-            {t("hint")}
+            {t("hint", { count: jobs.length })}
             {total > jobs.length && <> {t("discarded", { count: total - jobs.length })}</>}
           </p>
         </div>
@@ -342,7 +343,7 @@ function ImportWizard({
       summary={(values) =>
         `${values.confidential === "on" ? tj("confidentialCompany") : values.companyName} · ${tj(`workModeOptions.${values.workMode as "remote"}`)}`
       }
-      question={{ title: (count) => t("question", { count }), hint: t("questionHint") }}
+      question={{ title: (count) => t("question", { count }), hint: (count) => t("questionHint", { count }) }}
       confirm={(context) => <PublishAll context={context} onPublished={onPublished} />}
       onClose={onClose}
     />

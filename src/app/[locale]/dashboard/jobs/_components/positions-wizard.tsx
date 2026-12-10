@@ -49,7 +49,7 @@ export function PositionsWizard({
       readValues={valuesFrom}
       check={checkJobPosition}
       summary={(values) => `${tJobs(`seniorityOptions.${values.seniority as "junior"}`)} · ${tJobs(`workModeOptions.${values.workMode as "remote"}`)}`}
-      question={{ title: (count) => t("question", { count }), hint: t("questionHint") }}
+      question={{ title: (count) => t("question", { count }), hint: (count) => t("questionHint", { count }) }}
       confirm={(context) => <CreateJobs locale={locale} context={context} />}
       onClose={onClose}
     />
@@ -69,7 +69,7 @@ function CreateJobs({ locale, context }: { locale: string; context: ConfirmConte
           {t("failed")}
         </p>
       )}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
         <Button type="submit" name="intent" value="draft" variant="outline" disabled={creating || count === 0}>
           {t("saveDrafts")}
         </Button>

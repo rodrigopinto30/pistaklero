@@ -111,7 +111,7 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(wizard).toHaveCount(0);
   // Al terminar, lo publicado reemplaza la importación, con su enlace.
   await expect(page.getByRole("heading", { name: "¡Listo! Publicaste la oferta" })).toBeFocused();
-  await expect(page.getByText("Ya se ven en Empleos. Descartaste 1 posición.")).toBeVisible();
+  await expect(page.getByText("Ya se ve en Empleos. Descartaste 1 posición.")).toBeVisible();
   await expectNoA11yViolations(page);
   await page.getByRole("link", { name: `Ver oferta: Desarrolladora Frontend ${run}` }).click();
   // En el detalle, los tres países (en la tarjeta, "+1").

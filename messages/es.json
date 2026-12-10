@@ -1262,10 +1262,10 @@
     "confidentialHint": "Para posteos que no dicen qué empresa busca. La oferta dice «Empresa confidencial», sin logo ni página de empresa.",
     "wizardIntro": "Revisá cada posición, cambiá lo que haga falta y pasá a la siguiente. Lo que corregís de la empresa pasa a las que siguen. Al final las publicás todas juntas.",
     "question": "¿Publicar {count, plural, one {la oferta} other {las # ofertas}}?",
-    "questionHint": "Van a quedar visibles en Empleos para todos. Nada se publica hasta que toques el botón de abajo.",
+    "questionHint": "{count, plural, one {Va a quedar visible en Empleos para todos.} other {Van a quedar visibles en Empleos para todos.}} Nada se publica hasta que toques el botón de abajo.",
     "done": {
       "title": "{count, plural, =0 {No publicaste ninguna oferta} one {¡Listo! Publicaste la oferta} other {¡Listo! Publicaste # ofertas}}",
-      "hint": "Ya se ven en Empleos.",
+      "hint": "{count, plural, one {Ya se ve en Empleos.} other {Ya se ven en Empleos.}}",
       "discarded": "{count, plural, one {Descartaste # posición.} other {Descartaste # posiciones.}}",
       "view": "Ver oferta",
       "another": "Importar otra oferta"
@@ -2363,7 +2363,7 @@
         "leave": "Salir y descartar"
       },
       "question": "¿Qué hacemos con {count, plural, one {la oferta} other {las # ofertas}}?",
-      "questionHint": "Publicadas, se ven en Empleos. Como borradores, las terminás de revisar y las publicás desde Mis ofertas."
+      "questionHint": "{count, plural, one {Publicada, se ve en Empleos. Como borrador, la terminás de revisar y la publicás desde Mis ofertas.} other {Publicadas, se ven en Empleos. Como borradores, las terminás de revisar y las publicás desde Mis ofertas.}}"
     },
     "foundMany": "Encontramos {count} posiciones: revisalas de a una.",
     "goToPositions": "Ir a las posiciones"

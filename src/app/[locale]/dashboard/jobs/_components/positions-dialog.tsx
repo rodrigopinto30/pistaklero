@@ -52,7 +52,7 @@ export function PositionsDialog({
   check: (values: Values) => Promise<{ ok: true } | { ok: false; fieldErrors: StepErrors }>;
   carry?: (target: Values, before: Values, after: Values) => Values;
   summary: (values: Values) => string;
-  question: { title: (count: number) => string; hint: string };
+  question: { title: (count: number) => string; hint: (count: number) => string };
   confirm: (context: ConfirmContext) => ReactNode;
   onClose: () => void;
 }) {
@@ -262,7 +262,7 @@ export function PositionsDialog({
                     <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold focus:outline-none">
                       {question.title(included.length)}
                     </h3>
-                    <p className="text-sm">{question.hint}</p>
+                    <p className="text-sm">{question.hint(included.length)}</p>
                   </div>
                 </div>
               ) : (
@@ -333,7 +333,8 @@ export function PositionsDialog({
               </Button>
             )}
           </div>
-          {!current && confirm(context)}
+          {/* Sin posiciones incluidas no hay nada que confirmar (el cuerpo dice que vuelva a incluir alguna). */}
+          {!current && included.length > 0 && confirm(context)}
           {current && (
             <div className="flex flex-wrap gap-2">
               {current.discarded ? (

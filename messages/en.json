@@ -1262,10 +1262,10 @@
     "confidentialHint": "For posts that don't say which company is hiring. The job shows “Confidential company”, with no logo or company page.",
     "wizardIntro": "Review each position, change what you need and move on to the next. Company changes carry over to the following ones. At the end you publish them all together.",
     "question": "Publish {count, plural, one {the job} other {the # jobs}}?",
-    "questionHint": "They will be visible to everyone in Jobs. Nothing is published until you press the button below.",
+    "questionHint": "{count, plural, one {It will be visible to everyone in Jobs.} other {They will be visible to everyone in Jobs.}} Nothing is published until you press the button below.",
     "done": {
       "title": "{count, plural, =0 {You did not publish any job} one {Done! You published the job} other {Done! You published # jobs}}",
-      "hint": "They are already showing in Jobs.",
+      "hint": "{count, plural, one {It is already showing in Jobs.} other {They are already showing in Jobs.}}",
       "discarded": "{count, plural, one {You discarded # position.} other {You discarded # positions.}}",
       "view": "View job",
       "another": "Import another job"
@@ -2363,7 +2363,7 @@
         "leave": "Leave and discard"
       },
       "question": "What should we do with {count, plural, one {the job} other {the # jobs}}?",
-      "questionHint": "Published, they show up in Jobs. As drafts, you finish reviewing them and publish them from My jobs."
+      "questionHint": "{count, plural, one {Published, it shows up in Jobs. As a draft, you finish reviewing it and publish it from My jobs.} other {Published, they show up in Jobs. As drafts, you finish reviewing them and publish them from My jobs.}}"
     },
     "foundMany": "We found {count} positions: review them one by one.",
     "goToPositions": "Go to the positions"

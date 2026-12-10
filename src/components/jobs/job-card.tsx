@@ -148,7 +148,8 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
               location.short
             ) : (
               <>
-                <span aria-hidden="true" title={location.full ?? undefined}>
+                {/* relative: por encima del enlace que cubre la tarjeta, para que el mouse llegue al title. */}
+                <span aria-hidden="true" title={location.full ?? undefined} className="relative cursor-help">
                   {location.short}
                 </span>
                 <span className="sr-only">{location.full}</span>
