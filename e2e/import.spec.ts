@@ -59,34 +59,51 @@ test("el admin importa una oferta, se cuentan los clics y la empresa se transfie
 // texto dice "varias", import-multiple.json (dos posiciones de Nimbo Labs).
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
 
-test("el admin importa posteos: varias posiciones de a una y una empresa confidencial", async ({ page, browser }) => {
+test("el admin importa posteos: varias posiciones en el modal y una empresa confidencial", async ({ page, browser }) => {
   test.slow();
   const run = Date.now().toString(36);
   const post = `https://www.linkedin.com/posts/nimbo_busqueda-activity-${run}`;
 
   await signInAsAdmin(page);
-  await page.goto("/es/admin/importar");
   const read = page.getByRole("region", { name: "Leer la oferta con IA" });
   const review = page.getByRole("region", { name: "Revisar y publicar" });
 
-  // Un texto con varias posiciones: se revisan de a una y la empresa queda completa.
+  // Lo escrito no queda para la próxima visita (Next guarda la página oculta al salir).
+  const importLink = page.getByRole("main").getByRole("link", { name: "Importar oferta" });
+  await page.goto("/es/admin");
+  await importLink.click();
+  await read.getByLabel("Texto de la oferta").fill("Un borrador que no tiene que quedar");
+  await page.getByRole("link", { name: "Volver" }).click();
+  await importLink.click();
+  await expect(read.getByLabel("Texto de la oferta")).toHaveValue("");
+
+  // Un texto con varias posiciones: el mismo asistente que el de las empresas, en un modal.
   await read.getByLabel("Texto de la oferta").fill(`Nimbo Labs busca varias personas para su equipo de producto ${run}.`);
   await read.getByRole("button", { name: "Generar oferta" }).last().click();
-  await expect(read.getByText("Encontramos 2 posiciones: revisalas de a una.")).toBeVisible();
-  await expect(review.getByRole("heading", { name: "Posición 1 de 2: Desarrolladora Frontend" })).toBeVisible();
-  await expect(review.getByRole("textbox", { name: /^Empresa/ })).toHaveValue("Nimbo Labs");
+  const wizard = page.getByRole("dialog", { name: /Revisá las 2 posiciones/ });
+  await expect(wizard.getByRole("heading", { name: /^Posición 1 de 2/ })).toBeFocused();
+  await expect(wizard.getByRole("textbox", { name: /^Empresa/ })).toHaveValue("Nimbo Labs");
   await expectNoA11yViolations(page);
 
-  await review.getByLabel(/^Enlace a la oferta o al posteo original/).fill(post);
-  await review.getByLabel(/^Puesto/).fill(`Desarrolladora Frontend ${run}`);
-  await review.getByRole("button", { name: "Publicar oferta importada" }).click();
-  // La segunda: el foco va a su título, que cuenta qué pasó con la anterior y trae el enlace (no tenía uno propio).
-  const second = review.getByRole("heading", { name: "Posición 2 de 2: QA Analyst" });
-  await expect(second).toBeFocused();
-  await expect(second).toHaveAccessibleDescription(`Publicaste «Desarrolladora Frontend ${run}».`);
-  await expect(review.getByLabel(/^Enlace a la oferta o al posteo original/)).toHaveValue(post);
-  await review.getByRole("button", { name: "Saltear esta posición" }).click();
-  await expect(review.getByRole("heading", { name: "Publicaste 1 de 2 posiciones." })).toBeFocused();
+  // Se valida antes de pasar a la siguiente.
+  await wizard.getByLabel(/^Enlace a la oferta o al posteo original/).fill(post);
+  await wizard.getByRole("textbox", { name: /^Puesto/ }).fill("");
+  await wizard.getByRole("button", { name: "Siguiente" }).click();
+  await expect(wizard.getByText("Revisá los campos marcados antes de seguir.")).toBeVisible();
+  await expect(wizard.getByRole("textbox", { name: /^Puesto/ })).toBeFocused();
+  await wizard.getByRole("textbox", { name: /^Puesto/ }).fill(`Desarrolladora Frontend ${run}`);
+  await wizard.getByRole("button", { name: "Siguiente" }).click();
+
+  // El enlace pasa a la segunda (no tenía uno propio). Se descarta y se confirma.
+  await expect(wizard.getByRole("heading", { name: /^Posición 2 de 2/ })).toBeFocused();
+  await expect(wizard.getByLabel(/^Enlace a la oferta o al posteo original/)).toHaveValue(post);
+  await wizard.getByRole("button", { name: "Descartar esta posición" }).click();
+  await expect(wizard.getByRole("heading", { name: "Confirmá y subí" })).toBeFocused();
+  await expect(wizard.getByText(`Desarrolladora Frontend ${run}`, { exact: true })).toBeVisible();
+  await expectNoA11yViolations(page);
+  await wizard.getByRole("button", { name: "Publicar la oferta" }).click();
+  await expect(wizard).toHaveCount(0);
+  await expect(review.getByRole("status").filter({ hasText: "Publicaste 1 de 2 posiciones." })).toBeFocused();
 
   // En Empleos (para quien visita): el botón lleva al posteo y lo dice.
   const visitor = await (await browser.newContext()).newPage();

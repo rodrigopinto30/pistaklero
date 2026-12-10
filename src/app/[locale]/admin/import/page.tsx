@@ -7,6 +7,7 @@ import { getPathname, redirect } from "@/i18n/navigation";
 import { ImportForm } from "./import-form";
 import { SourcesSection } from "./sources-section";
 import { BackLink } from "@/components/back-link";
+import { FreshOnVisit } from "@/components/fresh-on-visit";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Import");
@@ -29,7 +30,10 @@ export default async function ImportPage() {
         <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-muted-foreground">{t("subtitle")}</p>
       </div>
-      <ImportForm aiEnabled={isJobImportEnabled()} countries={countryOptions(locale)} locale={locale} />
+      {/* Cada visita empieza limpia: sin el texto ni el archivo de la vez anterior. */}
+      <FreshOnVisit>
+        <ImportForm aiEnabled={isJobImportEnabled()} countries={countryOptions(locale)} locale={locale} />
+      </FreshOnVisit>
       <SourcesSection />
     </div>
   );
