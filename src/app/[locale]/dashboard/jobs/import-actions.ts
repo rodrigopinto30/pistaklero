@@ -3,10 +3,10 @@
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { parseLocale } from "@/i18n/locale";
-import { extractPosting, isJobImportEnabled, type PostingSource } from "@/lib/ai/extract-posting";
+import { extractPosting, isJobImportEnabled } from "@/lib/ai/extract-posting";
 import { getCurrentRecruiter } from "@/lib/auth/recruiter";
 import { flash } from "@/lib/flash.server";
-import { checkPostingFile, POSTING_MAX_CHARS, POSTING_MIN_CHARS } from "@/lib/job-import/file";
+import { postingSourceFromForm } from "@/lib/job-import/source.server";
 import { MAX_POSITIONS, normalizePosition, type PostingPrefill } from "@/lib/job-import/normalize";
 import { jobRow } from "@/lib/jobs/row";
 import { createClient } from "@/lib/supabase/server";
@@ -49,20 +49,9 @@ export async function readPosting(_prev: ReadPostingState, formData: FormData): 
   if (!member) return fail("failed");
   if (!isJobImportEnabled()) return fail("disabled");
 
-  // Lo mismo que revisa el navegador antes de habilitar el botón, otra vez acá por si lo saltean.
-  let source: PostingSource;
-  if (formData.get("source") === "text") {
-    const text = String(formData.get("text") ?? "").trim();
-    if (!text) return fail("no_input");
-    if (text.length < POSTING_MIN_CHARS) return fail("too_short");
-    source = { kind: "text", text: text.slice(0, POSTING_MAX_CHARS) };
-  } else {
-    const file = formData.get("posting");
-    if (!(file instanceof File) || file.size === 0) return fail("no_input");
-    const check = await checkPostingFile(file);
-    if (check.status !== "ok") return fail(check.status);
-    source = { kind: "file", mediaType: check.mediaType, data: Buffer.from(await file.arrayBuffer()), name: file.name };
-  }
+  const read = await postingSourceFromForm(formData);
+  if (!read.ok) return fail(read.code);
+  const source = read.source;
 
   // 10 por empresa y 200 en todo el sitio por día: el gasto en la API tiene techo.
   const { data: slot, error: slotError } = await member.supabase.rpc("take_job_import_slot");

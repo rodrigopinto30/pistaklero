@@ -8,33 +8,15 @@ const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 const optionalNumber = z.preprocess(emptyToUndefined, z.coerce.number().positive().max(1_000_000_000).optional());
 
 /**
- * Lo que devuelve Claude al leer una oferta pegada. Es solo una propuesta para completar el formulario:
- * el admin la revisa y lo que se publica se valida con importedJobSchema.
+ * Oferta importada lista para publicar: salario opcional, enlace al original obligatorio (la oferta o el
+ * posteo). La empresa, con nombre o confidencial (cuando el posteo no la dice).
  */
-export const extractedJobSchema = z.object({
-  companyName: z.string(),
-  companyWebsite: z.string().nullable(),
-  title: z.string(),
-  summary: z.string(),
-  language: z.enum(["es", "en"]),
-  seniority: z.enum(SENIORITIES),
-  employmentType: z.enum(EMPLOYMENT_TYPES),
-  workMode: z.enum(WORK_MODES),
-  country: z.string().nullable(),
-  city: z.string().nullable(),
-  salaryMin: z.number().nullable(),
-  salaryMax: z.number().nullable(),
-  salaryCurrency: z.enum(CURRENCIES).nullable(),
-  salaryPeriod: z.enum(SALARY_PERIODS).nullable(),
-  salaryBasis: z.enum(SALARY_BASES).nullable(),
-});
-export type ExtractedJob = z.infer<typeof extractedJobSchema>;
-
-/** Oferta importada lista para publicar: salario opcional, enlace al original obligatorio. */
 export const importedJobSchema = z
   .object({
-    companyName: z.string().trim().min(2).max(80),
-    companyWebsite: optionalHttpsUrl,
+    confidential: z.preprocess((value) => value === "on", z.boolean()),
+    // Con "Empresa confidencial" el formulario no muestra (ni envía) los campos de la empresa.
+    companyName: z.string().trim().max(80).default(""),
+    companyWebsite: z.preprocess((value) => value ?? "", optionalHttpsUrl),
     externalUrl: z.string().trim().pipe(z.url({ protocol: /^https$/, hostname: z.regexes.domain })),
     title: z.string().trim().min(3).max(100),
     summary: z.string().trim().min(20).max(600),
@@ -52,6 +34,9 @@ export const importedJobSchema = z
     validDays: z.enum(VALID_DAYS),
   })
   .superRefine((job, ctx) => {
+    if (!job.confidential && job.companyName.length < 2) {
+      ctx.addIssue({ code: "custom", path: ["companyName"], message: "required" });
+    }
     if (job.workMode !== "remote" && !job.country) {
       ctx.addIssue({ code: "custom", path: ["country"], message: "required_unless_remote" });
     }

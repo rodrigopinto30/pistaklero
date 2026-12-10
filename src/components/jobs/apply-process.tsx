@@ -4,13 +4,14 @@ import { responseTime } from "@/lib/jobs/response-time";
 /**
  * "Cómo sigue": el proceso antes de postularse, para que nadie se postule a ciegas.
  * En Pistaklero: los pasos y, al final, cuánto suele tardar la empresa según su historial (no se
- * promete un plazo ni se cierra nada solo). En otro sitio: que el seguimiento se lleva igual acá.
+ * promete un plazo ni se cierra nada solo). En otro sitio (o en un posteo, que dice cómo postularse): que
+ * el seguimiento se lleva igual acá.
  */
-export async function ApplyProcess({ external, medianHours }: { external: boolean; medianHours: number | null | undefined }) {
+export async function ApplyProcess({ external, post = false, medianHours }: { external: boolean; post?: boolean; medianHours: number | null | undefined }) {
   const t = await getTranslations("Jobs.process");
   const time = external ? null : responseTime(medianHours);
   const steps = external
-    ? [t("external.apply"), t("external.confirm"), t("external.track")]
+    ? [t(post ? "external.applyPost" : "external.apply"), t("external.confirm"), t("external.track")]
     : [
         t("native.apply"),
         t("native.review"),

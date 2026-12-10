@@ -15,6 +15,7 @@ import { jobPostingJsonLd, serializeJsonLd } from "@/lib/jobs/json-ld";
 import { getPublicEnv } from "@/lib/env";
 import { getPathname } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
+import { isConfidentialCompany } from "@/lib/jobs/confidential";
 import { companyLogoUrl } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { Link } from "@/i18n/navigation";
@@ -50,7 +51,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/jobs/[sl
   const locale = (await getLocale()) as AppLocale;
   const description = (job.summary || job.description).slice(0, 160);
   return {
-    title: `${job.title} · ${job.companies?.name ?? ""}`,
+    title: `${job.title} · ${isConfidentialCompany(job.companies?.slug) ? t("confidentialCompany") : (job.companies?.name ?? "")}`,
     description,
     alternates: {
       canonical: getPathname({ locale, href }),
@@ -86,7 +87,10 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   const viewerId = (await getCurrentUser())?.id ?? null;
 
   const company = job.companies;
-  const logo = companyLogoUrl(company?.logo_path ?? null);
+  // Empresa confidencial (posteos que no dicen cuál es): sin logo ni enlace a una página que no existe.
+  const confidential = isConfidentialCompany(company?.slug);
+  const companyName = confidential ? t("confidentialCompany") : (company?.name ?? "");
+  const logo = confidential ? null : companyLogoUrl(company?.logo_path ?? null);
   const salary = formatSalaryRange(job, locale);
   const location = jobLocation(job, locale, t("detail.global"));
   const isOpen = job.status === "published" && !isExpired(job.valid_through);
@@ -113,7 +117,8 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
                 <img src={logo} alt="" width={48} height={48} className="size-12 rounded-xl bg-muted object-contain" />
               </ImageTooltip>
             ) : null}
-            {company && (
+            {confidential && <span className="font-medium">{companyName}</span>}
+            {company && !confidential && (
               <Link href={{ pathname: "/companies/[slug]", params: { slug: company.slug } }} className="inline-flex items-center gap-1 font-medium text-violet underline-offset-4 hover:underline">
                 {company.name}
                 {company.verified_at && <VerifiedBadge label={t("detail.verified")} />}
@@ -227,12 +232,13 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
               <ExternalApplyLink
                 jobId={job.id}
                 title={job.title}
-                company={company?.name ?? ""}
+                company={companyName}
                 track={viewer.mode === "candidate"}
                 className={buttonVariants({ size: "lg", className: "w-full gap-2" })}
               >
-                {t("detail.applyExternal")}
-                <span className="sr-only"> {t("detail.newTab")}</span>
+                {/* Un posteo (LinkedIn, X…) dice ahí cómo postularse: no es un formulario. */}
+                {job.external_is_post ? t("detail.viewPost") : t("detail.applyExternal")}
+                <span className="sr-only"> {t(job.external_is_post ? "detail.newTabPost" : "detail.newTab")}</span>
               </ExternalApplyLink>
             </div>
           ) : (
@@ -253,7 +259,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
             </GuestAction>
           )}
           {isOpen && (job.external_url || job.source === "native") && (
-            <ApplyProcess external={Boolean(job.external_url)} medianHours={company?.company_response_stats?.median_first_response_hours} />
+            <ApplyProcess external={Boolean(job.external_url)} post={Boolean(job.external_is_post)} medianHours={company?.company_response_stats?.median_first_response_hours} />
           )}
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <CalendarClock aria-hidden="true" className="size-4" />

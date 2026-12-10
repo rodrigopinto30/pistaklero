@@ -668,7 +668,9 @@
       },
       "global": "Global",
       "salaryNegotiable": "aproximado, a negociar",
-      "ended": "La búsqueda finalizó: esta oferta ya no recibe postulaciones."
+      "ended": "La búsqueda finalizó: esta oferta ya no recibe postulaciones.",
+      "viewPost": "Ver la publicación original",
+      "newTabPost": "(se abre en una pestaña nueva, ahí dice cómo postularse)"
     },
     "viewApplicants": "Ver postulantes",
     "templates": {
@@ -694,7 +696,8 @@
         "limit_reached": "Llegaste a 500 empleos guardados. Sacá alguno para sumar otro.",
         "unknown": "No pudimos guardar el empleo. Probá de nuevo."
       },
-      "applyExternalTo": "Postularme a {title} en el sitio de la empresa (se abre en una pestaña nueva)"
+      "applyExternalTo": "Postularme a {title} en el sitio de la empresa (se abre en una pestaña nueva)",
+      "viewPostOf": "Ver la publicación original de {title}, que dice cómo postularse (se abre en una pestaña nueva)"
     },
     "verified": "Empresa verificada",
     "applyHint": "En Pistaklero las postulaciones llegan ordenadas a tu panel. Si preferís tu portal, cargá el link.",
@@ -782,12 +785,14 @@
       "external": {
         "apply": "Te postulás en el sitio de la empresa.",
         "confirm": "Al volver te preguntamos si te postulaste.",
-        "track": "Llevás el seguimiento en Mis postulaciones (entrevista, oferta…) y te recordamos actualizarlo."
+        "track": "Llevás el seguimiento en Mis postulaciones (entrevista, oferta…) y te recordamos actualizarlo.",
+        "applyPost": "En la publicación original te dicen cómo postularte."
       }
     },
     "area": "Área",
     "areaHint": "Qué va a hacer la persona (no a qué se dedica la empresa).",
-    "areaPlaceholder": "Elegí un área"
+    "areaPlaceholder": "Elegí un área",
+    "confidentialCompany": "Empresa confidencial"
   },
   "Search": {
     "submit": "Buscar",
@@ -883,7 +888,8 @@
       "skills": "Tus habilidades: las empresas buscan por ellas",
       "photo": "Una foto de perfil",
       "bio": "Unas líneas sobre vos en «Sobre mí»"
-    }
+    },
+    "viewPost": "Ver la publicación original"
   },
   "Applications": {
     "cvSent": "CV que enviaste:",
@@ -1180,25 +1186,13 @@
     "title": "Importar una oferta",
     "subtitle": "Para ofertas de otros sitios: se publican con un resumen propio y un enlace al original.",
     "back": "Volver al panel de admin",
-    "aiTitle": "Completar con IA",
-    "posting": "Texto de la oferta",
-    "postingHint": "Pegá el texto completo de la oferta. Claude propone los campos; vos revisás todo antes de publicar.",
-    "extract": "Completar los campos",
-    "extracted": "Listo: revisá los campos de abajo.",
-    "aiDisabled": "La carga con IA está apagada: falta ANTHROPIC_API_KEY. Completá los campos a mano.",
-    "errors": {
-      "disabled": "La carga con IA está apagada.",
-      "refused": "El modelo no quiso procesar este texto. Completá los campos a mano.",
-      "failed": "No pudimos leer la oferta. Probá de nuevo o completá los campos a mano.",
-      "empty": "Pegá el texto de la oferta (al menos 50 caracteres).",
-      "too_long": "El texto es demasiado largo (máximo 20.000 caracteres)."
-    },
+    "aiDisabled": "La lectura con IA está apagada: completá los campos a mano.",
     "reviewTitle": "Revisar y publicar",
-    "reviewHint": "Nada se publica sin tu revisión. Si la empresa no existe, se crea sin reclamar.",
+    "reviewHint": "Nada se publica sin tu revisión. Si la empresa no existe, se crea sin reclamar: la puede reclamar quien tenga un email de su dominio.",
     "companyName": "Empresa",
     "companyWebsite": "Sitio de la empresa",
-    "externalUrl": "Enlace a la oferta original",
-    "externalUrlHint": "Ahí se postulan las personas. Tiene que ser https.",
+    "externalUrl": "Enlace a la oferta o al posteo original",
+    "externalUrlHint": "Ahí se postulan las personas (https). Si es un posteo de LinkedIn u otra red, el botón dice «Ver la publicación original».",
     "summary": "Resumen",
     "summaryHint": "Con tus palabras, entre 20 y 600 caracteres: no se copia la descripción original.",
     "salary": "Salario (si la oferta lo informa)",
@@ -1238,7 +1232,8 @@
         "invalid_companyName": "Escribí el nombre de la empresa.",
         "invalid_websiteUrl": "El sitio tiene que empezar con https://.",
         "invalid_provider": "Elegí un sistema.",
-        "invalid_boardToken": "El identificador solo puede tener letras, números, puntos, guiones y guiones bajos."
+        "invalid_boardToken": "El identificador solo puede tener letras, números, puntos, guiones y guiones bajos.",
+        "company_exists": "Ese dominio ya es de una empresa registrada en Pistaklero: no se importan ofertas a su nombre."
       },
       "syncErrors": {
         "not_found": "No encontramos ese tablero: revisá el identificador.",
@@ -1248,7 +1243,16 @@
         "failed": "No pudimos guardar las ofertas.",
         "not_found_source": "El tablero ya no existe."
       }
-    }
+    },
+    "readTitle": "Leer la oferta con IA",
+    "confidential": "Empresa confidencial",
+    "confidentialHint": "Para posteos que no dicen qué empresa busca. La oferta dice «Empresa confidencial», sin logo ni página de empresa.",
+    "step": "Posición {current} de {total}: {title}",
+    "skip": "Saltear esta posición",
+    "publishedOne": "Publicaste «{title}».",
+    "skippedOne": "Salteaste «{title}».",
+    "batchDone": "{published, plural, =0 {No publicaste ninguna de las {total} posiciones} one {Publicaste 1 de {total} posiciones} other {Publicaste # de {total} posiciones}}.",
+    "another": "Importar otra oferta"
   },
   "Settings": {
     "metaTitle": "Ajustes",
@@ -2341,7 +2345,9 @@
         "stay": "Seguir revisando",
         "leave": "Salir y descartar"
       }
-    }
+    },
+    "foundMany": "Encontramos {count} posiciones: revisalas de a una.",
+    "goToPositions": "Ir a las posiciones"
   },
   "Surveys": {
     "close": "Cerrar",

@@ -31,7 +31,8 @@ async function loadCompany(slug: string) {
   const supabase = await createClient();
   // RLS oculta las empresas suspendidas: para el visitante, no existen.
   const { data } = await supabase.from("companies").select("*").eq("slug", slug).maybeSingle();
-  return data;
+  // La empresa confidencial (ofertas de posteos que no dicen cuál es) no tiene página.
+  return data?.is_confidential ? null : data;
 }
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/companies/[slug]">): Promise<Metadata> {

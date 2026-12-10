@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import { isAiImportEnabled } from "@/lib/ai/extract-job";
+import { isJobImportEnabled } from "@/lib/ai/extract-posting";
 import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { countryOptions } from "@/lib/geo";
 import { getPathname, redirect } from "@/i18n/navigation";
@@ -29,7 +29,7 @@ export default async function ImportPage() {
         <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-muted-foreground">{t("subtitle")}</p>
       </div>
-      <ImportForm aiEnabled={isAiImportEnabled()} countries={countryOptions(locale)} locale={locale} />
+      <ImportForm aiEnabled={isJobImportEnabled()} countries={countryOptions(locale)} locale={locale} />
       <SourcesSection />
     </div>
   );
