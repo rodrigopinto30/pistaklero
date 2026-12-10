@@ -4,6 +4,7 @@ import { ApplicationStatusBadge } from "@/components/applications/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { FileText } from "lucide-react";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
+import { isConfidentialCompany } from "@/lib/jobs/confidential";
 import { timeAgo } from "@/lib/jobs/time";
 import { createClient } from "@/lib/supabase/server";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
@@ -40,6 +41,7 @@ export default async function MyApplicationsPage() {
   const t = await getTranslations("Applications");
   const tConfirm = await getTranslations("Confirm");
   const tFeedback = await getTranslations("Feedback");
+  const tJobs = await getTranslations("Jobs");
   const format = await getFormatter();
   const supabase = await createClient();
   const { data: applications } = await supabase
@@ -89,14 +91,17 @@ export default async function MyApplicationsPage() {
                         t("removedJob")
                       )}
                     </h2>
-                    {job?.companies && (
-                      <Link
-                        href={{ pathname: "/companies/[slug]", params: { slug: job.companies.slug } }}
-                        className="inline-flex min-h-6 items-center self-start text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                      >
-                        {job.companies.name}
-                      </Link>
-                    )}
+                    {job?.companies &&
+                      (isConfidentialCompany(job.companies.slug) ? (
+                        <span className="text-sm text-muted-foreground">{tJobs("confidentialCompany")}</span>
+                      ) : (
+                        <Link
+                          href={{ pathname: "/companies/[slug]", params: { slug: job.companies.slug } }}
+                          className="inline-flex min-h-6 items-center self-start text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                        >
+                          {job.companies.name}
+                        </Link>
+                      ))}
                   </div>
                   <ApplicationStatusBadge status={application.status} />
                 </div>
@@ -181,7 +186,7 @@ export default async function MyApplicationsPage() {
                     <span className="font-semibold">{t("removedJob")}</span>
                   )}
                   <span className="text-sm text-muted-foreground">
-                    {item.jobs?.companies?.name}
+                    {isConfidentialCompany(item.jobs?.companies?.slug) ? tJobs("confidentialCompany") : item.jobs?.companies?.name}
                     {" · "}
                     {t("external.appliedOn", { date: format.dateTime(new Date(item.created_at), { dateStyle: "medium" }) })}
                   </span>

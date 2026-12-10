@@ -10,13 +10,13 @@ test("el admin importa una oferta, se cuentan los clics y la empresa se transfie
   await page.goto("/es/admin");
   await page.getByRole("link", { name: "Importar oferta" }).click();
   await page.waitForURL("/es/admin/importar");
-  await expect(page.getByText(/La carga con IA está apagada|Completar los campos/).first()).toBeVisible();
+  await expect(page.getByText(/La lectura con IA está apagada|Generar oferta/).first()).toBeVisible();
   await expectNoA11yViolations(page);
 
   const review = page.getByRole("region", { name: "Revisar y publicar" });
-  await review.getByLabel(/^Empresa/).fill(companyName);
+  await review.getByRole("textbox", { name: /^Empresa/ }).fill(companyName);
   await review.getByLabel(/^Sitio de la empresa/).fill(domain);
-  await review.getByLabel(/^Enlace a la oferta original/).fill(`https://${domain}/empleos/42`);
+  await review.getByLabel(/^Enlace a la oferta o al posteo original/).fill(`https://${domain}/empleos/42`);
   await review.getByLabel(/^Puesto/).fill(title);
   await review.getByLabel(/^Resumen/).fill("Analizar datos de ventas y armar tableros para el equipo comercial.");
   // Salario incompleto: el formulario lo marca
@@ -53,4 +53,71 @@ test("el admin importa una oferta, se cuentan los clics y la empresa se transfie
   await owner.goto("/es/panel");
   await expect(owner.getByRole("heading", { level: 1, name: `Panel de ${companyName}` })).toBeVisible();
   await expect(owner.getByText("Verificada", { exact: true })).toBeVisible();
+});
+
+// La respuesta de Claude es fija (JOB_IMPORT_FAKE): import-single.json (un posteo sin empresa) o, si el
+// texto dice "varias", import-multiple.json (dos posiciones de Nimbo Labs).
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
+
+test("el admin importa posteos: varias posiciones de a una y una empresa confidencial", async ({ page, browser }) => {
+  test.slow();
+  const run = Date.now().toString(36);
+  const post = `https://www.linkedin.com/posts/nimbo_busqueda-activity-${run}`;
+
+  await signInAsAdmin(page);
+  await page.goto("/es/admin/importar");
+  const read = page.getByRole("region", { name: "Leer la oferta con IA" });
+  const review = page.getByRole("region", { name: "Revisar y publicar" });
+
+  // Un texto con varias posiciones: se revisan de a una y la empresa queda completa.
+  await read.getByLabel("Texto de la oferta").fill(`Nimbo Labs busca varias personas para su equipo de producto ${run}.`);
+  await read.getByRole("button", { name: "Generar oferta" }).last().click();
+  await expect(read.getByText("Encontramos 2 posiciones: revisalas de a una.")).toBeVisible();
+  await expect(review.getByRole("heading", { name: "Posición 1 de 2" })).toBeVisible();
+  await expect(review.getByRole("textbox", { name: /^Empresa/ })).toHaveValue("Nimbo Labs");
+  await expectNoA11yViolations(page);
+
+  await review.getByLabel(/^Enlace a la oferta o al posteo original/).fill(post);
+  await review.getByLabel(/^Puesto/).fill(`Desarrolladora Frontend ${run}`);
+  await review.getByRole("button", { name: "Publicar oferta importada" }).click();
+  await expect(review.getByRole("status").filter({ hasText: `Publicaste «Desarrolladora Frontend ${run}».` })).toBeVisible();
+  // La segunda trae el enlace de la primera; la salteamos.
+  await expect(review.getByRole("heading", { name: "Posición 2 de 2" })).toBeFocused();
+  await expect(review.getByLabel(/^Enlace a la oferta o al posteo original/)).toHaveValue(post);
+  await review.getByRole("button", { name: "Saltear esta posición" }).click();
+  await expect(review.getByRole("heading", { name: "Publicaste 1 de 2 posiciones." })).toBeFocused();
+
+  // En Empleos (para quien visita): el botón lleva al posteo y lo dice.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(`/es?q=${encodeURIComponent(`Frontend ${run}`)}`);
+  const card = visitor.getByRole("article").filter({ hasText: `Desarrolladora Frontend ${run}` });
+  await expect(card.getByText("Nimbo Labs")).toBeVisible();
+  await expect(card.getByRole("link", { name: /^Ver la publicación original de Desarrolladora Frontend/ })).toBeVisible();
+
+  // Una captura de un posteo sin empresa: queda como "Empresa confidencial".
+  await page.goto("/es/admin/importar");
+  await read.getByLabel("Imagen o PDF de la oferta").setInputFiles({ name: "posteo.png", mimeType: "image/png", buffer: PNG });
+  await read.getByRole("button", { name: "Generar oferta" }).first().click();
+  await expect(read.getByText("¡Listo! Completamos el formulario.")).toBeVisible();
+  await expect(review.getByRole("checkbox", { name: "Empresa confidencial" })).toBeChecked();
+  await expect(review.getByRole("textbox", { name: /^Empresa/ })).toHaveCount(0);
+  await review.getByLabel(/^Enlace a la oferta o al posteo original/).fill(`https://www.linkedin.com/posts/reclutadora_analista-activity-${run}`);
+  await review.getByLabel(/^Puesto/).fill(`Analista de Datos ${run}`);
+  await review.getByRole("button", { name: "Publicar oferta importada" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "la oferta importada ya está publicada" })).toBeVisible();
+
+  await page.goto(`/es?q=${encodeURIComponent(`Analista de Datos ${run}`)}`);
+  const confidential = page.getByRole("article").filter({ hasText: `Analista de Datos ${run}` });
+  await expect(confidential.getByText("Empresa confidencial")).toBeVisible();
+  await confidential.getByRole("link", { name: `Analista de Datos ${run}`, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: `Analista de Datos ${run}` })).toBeVisible();
+  await expect(page.getByText("Empresa confidencial").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Empresa confidencial" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Ver la publicación original/ })).toBeVisible();
+  await expect(page.getByText("En la publicación original te dicen cómo postularte.")).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  // No tiene página de empresa.
+  const response = await page.goto("/es/empresas/empresa-confidencial");
+  expect(response?.status()).toBe(404);
 });

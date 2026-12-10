@@ -5,6 +5,7 @@ import { VerifiedBadge } from "@/components/verified-badge";
 import { getTranslations } from "next-intl/server";
 import { formatSalaryRange, jobLocation } from "@/lib/jobs/format";
 import { timeAgo } from "@/lib/jobs/time";
+import { isConfidentialCompany } from "@/lib/jobs/confidential";
 import { companyLogoUrl } from "@/lib/storage";
 import type { Database } from "@/lib/supabase/database.types";
 import { Bookmark } from "lucide-react";
@@ -29,6 +30,7 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
   const t = await getTranslations("Jobs.actions");
   const tApply = await getTranslations("Apply");
   const jobHref = { pathname: "/jobs/[slug]" as const, params: { slug: job.slug } };
+  const companyName = isConfidentialCompany(job.company_slug) ? (await getTranslations("Jobs"))("confidentialCompany") : job.company_name;
   const applyLink = (href: Parameters<typeof Link>[0]["href"]) => (
     <Link href={href} aria-label={t("applyTo", { title: job.title })} className={buttonVariants({ className: "relative z-10 w-full rounded-full" })}>
       {tApply("apply")}
@@ -40,12 +42,13 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
     <ExternalApplyLink
       jobId={job.id}
       title={job.title}
-      company={job.company_name}
+      company={companyName}
       track={track}
-      ariaLabel={t("applyExternalTo", { title: job.title })}
+      ariaLabel={job.external_post ? t("viewPostOf", { title: job.title }) : t("applyExternalTo", { title: job.title })}
       className={buttonVariants({ className: "relative z-10 w-full gap-1.5 rounded-full" })}
     >
-      {tApply("applyExternal")}
+      {/* Si el enlace es un posteo (LinkedIn, X…), ahí se ve cómo postularse: no es un formulario. */}
+      {job.external_post ? tApply("viewPost") : tApply("applyExternal")}
     </ExternalApplyLink>
   );
 
@@ -77,7 +80,10 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
   const t = await getTranslations("Jobs");
   const tImages = await getTranslations("Images");
   const salary = formatSalaryRange(job, locale);
-  const logo = companyLogoUrl(job.company_logo_path);
+  // Empresa confidencial (posteos que no dicen cuál es): sin nombre propio ni logo.
+  const confidential = isConfidentialCompany(job.company_slug);
+  const companyName = confidential ? t("confidentialCompany") : job.company_name;
+  const logo = confidential ? null : companyLogoUrl(job.company_logo_path);
   const requirements = (job.requirements ?? []) as { name: string; years: number | null }[];
   const location = jobLocation(job, locale, t("detail.global"));
 
@@ -85,7 +91,7 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
     <article id={index ? `resultado-${index}` : undefined} aria-labelledby={`job-${job.id}`} className="relative flex h-full flex-col gap-3 rounded-2xl bg-card shadow-soft p-5 transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-soft-lg">
       <div className="flex items-center gap-3">
         {logo ? (
-          <ImageTooltip label={tImages("logoOf", { name: job.company_name })} inCard>
+          <ImageTooltip label={tImages("logoOf", { name: companyName })} inCard>
             {/* eslint-disable-next-line @next/next/no-img-element -- WebP de 256 px ya optimizado, desde nuestro Storage. */}
             <img src={logo} alt="" width={40} height={40} className="size-10 rounded-lg bg-muted object-contain" />
           </ImageTooltip>
@@ -95,8 +101,8 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
           </span>
         )}
         <span className="flex items-center gap-1 text-sm text-muted-foreground">
-          {job.company_name}
-          {job.company_verified && <VerifiedBadge label={t("verified")} />}
+          {companyName}
+          {job.company_verified && !confidential && <VerifiedBadge label={t("verified")} />}
         </span>
         <span className="ml-auto flex items-center gap-2">
           {job.source === "imported" && (

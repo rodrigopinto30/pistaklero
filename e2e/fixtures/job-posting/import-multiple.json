@@ -1,0 +1,41 @@
+{
+  "isJobPosting": true,
+  "companyName": "Nimbo Labs",
+  "companyWebsite": "https://nimbolabs.example.com",
+  "positions": [
+    {
+      "title": "Desarrolladora Frontend",
+      "summary": "Nimbo Labs suma una persona para el equipo de producto: desarrollar interfaces con React y TypeScript y cuidar la accesibilidad. Remoto desde Latinoamérica.",
+      "language": "es",
+      "seniority": "semi_senior",
+      "employmentType": "full_time",
+      "workMode": "remote",
+      "country": null,
+      "city": null,
+      "salaryMin": null,
+      "salaryMax": null,
+      "salaryCurrency": null,
+      "salaryPeriod": null,
+      "salaryBasis": null,
+      "applyUrl": null,
+      "inferred": []
+    },
+    {
+      "title": "QA Analyst",
+      "summary": "Buscan QA para probar la aplicación web y móvil, escribir casos de prueba y automatizar con Playwright. Remoto, con inglés intermedio.",
+      "language": "es",
+      "seniority": "junior",
+      "employmentType": null,
+      "workMode": "remote",
+      "country": null,
+      "city": null,
+      "salaryMin": null,
+      "salaryMax": null,
+      "salaryCurrency": null,
+      "salaryPeriod": null,
+      "salaryBasis": null,
+      "applyUrl": null,
+      "inferred": []
+    }
+  ]
+}

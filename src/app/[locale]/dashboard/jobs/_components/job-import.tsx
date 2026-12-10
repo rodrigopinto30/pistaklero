@@ -48,21 +48,48 @@ export function JobImport({
         <Sparkles aria-hidden="true" className="size-4 text-primary" />
         {t("title")}
       </h2>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <ImageOption locale={locale} onResult={handle} />
-        <TextOption locale={locale} onResult={handle} />
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {t.rich("privacy", { link: (chunks) => <Link href="/legal/privacy" className="underline underline-offset-4">{chunks}</Link> })}
-      </p>
+      <PostingInputs locale={locale} read={readPosting} onResult={handle} />
       {multiple && <PositionsWizard key={multiple.attempt} locale={locale} countries={countries} positions={multiple.positions} onClose={() => setMultiple(null)} />}
     </section>
   );
 }
 
+type ReadAction = (prev: ReadPostingState, formData: FormData) => Promise<ReadPostingState>;
+/** Adónde lleva "Ir al formulario" y si se avisa cuántas posiciones se encontraron (cuando no hay asistente en un modal). */
+type Target = { anchor: string; announceMany: boolean };
+
+/**
+ * Las dos opciones (imagen o PDF, y texto pegado) con su aviso de privacidad. `read` es la acción que lee
+ * la oferta: la de las empresas o la del admin ("Importar una oferta").
+ */
+export function PostingInputs({
+  locale,
+  read,
+  onResult,
+  target = { anchor: "#job-form", announceMany: false },
+}: {
+  locale: string;
+  read: ReadAction;
+  onResult: (state: ReadPostingState) => void;
+  target?: Target;
+}) {
+  const t = useTranslations("JobImport");
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <ImageOption locale={locale} read={read} onResult={onResult} target={target} />
+        <TextOption locale={locale} read={read} onResult={onResult} target={target} />
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {t.rich("privacy", { link: (chunks) => <Link href="/legal/privacy" className="underline underline-offset-4">{chunks}</Link> })}
+      </p>
+    </>
+  );
+}
+
 /** Lee con la acción del servidor sin vaciar el formulario (si algo falla, lo elegido o pegado queda). */
-function usePostingReader(onResult: (state: ReadPostingState) => void) {
-  const [state, action, pending] = useActionState(readPosting, { status: "idle" });
+function usePostingReader(read: ReadAction, onResult: (state: ReadPostingState) => void) {
+  const [state, action, pending] = useActionState(read, { status: "idle" });
   const handled = useRef(0);
   useEffect(() => {
     if (state.status !== "idle" && handled.current !== state.attempt) {
@@ -78,10 +105,10 @@ function usePostingReader(onResult: (state: ReadPostingState) => void) {
   return { state, pending, submit };
 }
 
-function ImageOption({ locale, onResult }: { locale: string; onResult: (state: ReadPostingState) => void }) {
+function ImageOption({ locale, read, onResult, target }: { locale: string; read: ReadAction; onResult: (state: ReadPostingState) => void; target: Target }) {
   const t = useTranslations("JobImport");
   const id = useId();
-  const { state, pending, submit } = usePostingReader(onResult);
+  const { state, pending, submit } = usePostingReader(read, onResult);
   const [file, setFile] = useState<"none" | "checking" | PostingFileCheck["status"]>("none");
   const choice = useRef(0);
 
@@ -129,15 +156,15 @@ function ImageOption({ locale, onResult }: { locale: string; onResult: (state: R
       <p id={`${id}-hint`} className="text-sm text-muted-foreground">
         {t("image.hint")}
       </p>
-      <ReadStatus state={state} />
+      <ReadStatus state={state} target={target} />
     </form>
   );
 }
 
-function TextOption({ locale, onResult }: { locale: string; onResult: (state: ReadPostingState) => void }) {
+function TextOption({ locale, read, onResult, target }: { locale: string; read: ReadAction; onResult: (state: ReadPostingState) => void; target: Target }) {
   const t = useTranslations("JobImport");
   const id = useId();
-  const { state, pending, submit } = usePostingReader(onResult);
+  const { state, pending, submit } = usePostingReader(read, onResult);
   const [length, setLength] = useState(0);
   const short = length > 0 && length < POSTING_MIN_CHARS;
 
@@ -173,7 +200,7 @@ function TextOption({ locale, onResult }: { locale: string; onResult: (state: Re
       <p id={`${id}-hint`} className="text-sm text-muted-foreground">
         {t("text.hint")}
       </p>
-      <ReadStatus state={state} />
+      <ReadStatus state={state} target={target} />
     </form>
   );
 }
@@ -196,7 +223,7 @@ function GenerateButton({ ready, pending, checking }: { ready: boolean; pending:
 }
 
 /** El resultado de la lectura, anunciado y con el foco: el error, o qué revisar en el formulario. */
-function ReadStatus({ state }: { state: ReadPostingState }) {
+function ReadStatus({ state, target }: { state: ReadPostingState; target: Target }) {
   const t = useTranslations("JobImport");
   const tFields = useTranslations("JobImport.fields");
   const status = useRef<HTMLDivElement>(null);
@@ -204,6 +231,7 @@ function ReadStatus({ state }: { state: ReadPostingState }) {
     if (state.status !== "idle") status.current?.focus();
   }, [state]);
   const single = state.status === "ok" && state.positions.length === 1 ? state.positions[0] : null;
+  const many = target.announceMany && state.status === "ok" && state.positions.length > 1 ? state.positions.length : 0;
 
   return (
     <div ref={status} tabIndex={-1} role="status" className="flex flex-col gap-2 text-sm empty:hidden focus:outline-none">
@@ -214,8 +242,18 @@ function ReadStatus({ state }: { state: ReadPostingState }) {
             {t("filled")} <Emoji symbol="✨" />
           </p>
           {single.review.length > 0 && <ReviewList items={single.review} label={(field) => tFields(field)} />}
-          <a href="#job-form" className="self-start font-medium text-primary underline underline-offset-4">
+          <a href={target.anchor} className="self-start font-medium text-primary underline underline-offset-4">
             {t("goToForm")}
+          </a>
+        </>
+      )}
+      {many > 0 && (
+        <>
+          <p className="font-medium">
+            {t("foundMany", { count: many })} <Emoji symbol="✨" />
+          </p>
+          <a href={target.anchor} className="self-start font-medium text-primary underline underline-offset-4">
+            {t("goToPositions")}
           </a>
         </>
       )}

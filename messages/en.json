@@ -668,7 +668,9 @@
       },
       "global": "Global",
       "salaryNegotiable": "approximate, negotiable",
-      "ended": "The search has ended: this job no longer takes applications."
+      "ended": "The search has ended: this job no longer takes applications.",
+      "viewPost": "See the original post",
+      "newTabPost": "(opens in a new tab, it says how to apply)"
     },
     "viewApplicants": "View applicants",
     "templates": {
@@ -694,7 +696,8 @@
         "limit_reached": "You reached 500 saved jobs. Remove one to add another.",
         "unknown": "We couldn't save the job. Try again."
       },
-      "applyExternalTo": "Apply to {title} on the company site (opens in a new tab)"
+      "applyExternalTo": "Apply to {title} on the company site (opens in a new tab)",
+      "viewPostOf": "See the original post for {title}, which says how to apply (opens in a new tab)"
     },
     "verified": "Verified company",
     "applyHint": "On Pistaklero, applications reach your dashboard neatly. If you prefer your own portal, add the link.",
@@ -782,12 +785,14 @@
       "external": {
         "apply": "You apply on the company's site.",
         "confirm": "When you're back we ask whether you applied.",
-        "track": "You keep track in My applications (interview, offer…) and we remind you to update it."
+        "track": "You keep track in My applications (interview, offer…) and we remind you to update it.",
+        "applyPost": "The original post tells you how to apply."
       }
     },
     "area": "Area",
     "areaHint": "What the person will do (not what the company does).",
-    "areaPlaceholder": "Choose an area"
+    "areaPlaceholder": "Choose an area",
+    "confidentialCompany": "Confidential company"
   },
   "Search": {
     "submit": "Search",
@@ -883,7 +888,8 @@
       "skills": "Your skills: companies search by them",
       "photo": "A profile photo",
       "bio": "A few lines about you in “About me”"
-    }
+    },
+    "viewPost": "See the original post"
   },
   "Applications": {
     "cvSent": "CV you sent:",
@@ -1180,25 +1186,13 @@
     "title": "Import a job",
     "subtitle": "For jobs from other sites: published with our own summary and a link to the original.",
     "back": "Back to the admin panel",
-    "aiTitle": "Fill in with AI",
-    "posting": "Job posting text",
-    "postingHint": "Paste the full posting text. Claude suggests the fields; you review everything before publishing.",
-    "extract": "Fill in the fields",
-    "extracted": "Done: review the fields below.",
-    "aiDisabled": "AI import is off: ANTHROPIC_API_KEY is missing. Fill in the fields by hand.",
-    "errors": {
-      "disabled": "AI import is off.",
-      "refused": "The model declined to process this text. Fill in the fields by hand.",
-      "failed": "We couldn't read the posting. Try again or fill in the fields by hand.",
-      "empty": "Paste the posting text (at least 50 characters).",
-      "too_long": "The text is too long (20,000 characters maximum)."
-    },
+    "aiDisabled": "AI reading is off: fill in the fields by hand.",
     "reviewTitle": "Review and publish",
-    "reviewHint": "Nothing is published without your review. If the company doesn't exist, it's created as unclaimed.",
+    "reviewHint": "Nothing is published without your review. If the company doesn't exist, it's created unclaimed: anyone with an email at its domain can claim it.",
     "companyName": "Company",
     "companyWebsite": "Company website",
-    "externalUrl": "Link to the original job",
-    "externalUrlHint": "That's where people apply. It must be https.",
+    "externalUrl": "Link to the original job or post",
+    "externalUrlHint": "That's where people apply (https). If it's a LinkedIn or other social post, the button says “See the original post”.",
     "summary": "Summary",
     "summaryHint": "In your own words, 20 to 600 characters: the original description isn't copied.",
     "salary": "Salary (if the posting states it)",
@@ -1248,7 +1242,16 @@
         "failed": "We couldn't save the jobs.",
         "not_found_source": "The board no longer exists."
       }
-    }
+    },
+    "readTitle": "Read the job with AI",
+    "confidential": "Confidential company",
+    "confidentialHint": "For posts that don't say which company is hiring. The job shows “Confidential company”, with no logo or company page.",
+    "step": "Position {current} of {total}",
+    "skip": "Skip this position",
+    "publishedOne": "You published “{title}”.",
+    "skippedOne": "You skipped “{title}”.",
+    "batchDone": "{published, plural, =0 {You didn't publish any of the {total} positions} one {You published 1 of {total} positions} other {You published # of {total} positions}}.",
+    "another": "Import another job"
   },
   "Settings": {
     "metaTitle": "Settings",
@@ -2341,7 +2344,9 @@
         "stay": "Keep reviewing",
         "leave": "Leave and discard"
       }
-    }
+    },
+    "foundMany": "We found {count} positions: review them one by one.",
+    "goToPositions": "Go to the positions"
   },
   "Surveys": {
     "close": "Close",

@@ -37,3 +37,33 @@ export const extractedPostingSchema = z.object({
 });
 export type ExtractedPosting = z.infer<typeof extractedPostingSchema>;
 export type ExtractedPosition = ExtractedPosting["positions"][number];
+
+/**
+ * Lo que devuelve Claude para "Importar una oferta" del admin (ofertas de otros sitios): la empresa
+ * (null si el posteo no la dice) y, por posición, un resumen con sus palabras en lugar de la descripción.
+ */
+export const extractedImportSchema = z.object({
+  isJobPosting: z.boolean(),
+  companyName: z.string().nullable(),
+  companyWebsite: z.string().nullable(),
+  positions: z.array(
+    z.object({
+      title: z.string(),
+      summary: z.string(),
+      language: z.enum(["es", "en"]),
+      seniority: z.enum(SENIORITIES).nullable(),
+      employmentType: z.enum(EMPLOYMENT_TYPES).nullable(),
+      workMode: z.enum(WORK_MODES).nullable(),
+      country: z.string().nullable(),
+      city: z.string().nullable(),
+      salaryMin: z.number().nullable(),
+      salaryMax: z.number().nullable(),
+      salaryCurrency: z.enum(CURRENCIES).nullable(),
+      salaryPeriod: z.enum(SALARY_PERIODS).nullable(),
+      salaryBasis: z.enum(SALARY_BASES).nullable(),
+      applyUrl: z.string().nullable(),
+      inferred: z.array(z.enum(["seniority", "employmentType", "workMode", "language"])),
+    })
+  ),
+});
+export type ExtractedImport = z.infer<typeof extractedImportSchema>;

@@ -1,0 +1,67 @@
+import { clip } from "@/lib/cv-import/normalize";
+import { COUNTRY_CODES } from "@/lib/geo";
+import { optionalHttpsUrl } from "@/lib/validation/onboarding";
+import type { PostingPrefill, ReviewItem } from "./normalize";
+import type { ExtractedImport } from "./schema";
+
+const COUNTRY_SET = new Set<string>(COUNTRY_CODES);
+
+const httpsOrEmpty = (url: string | null) => {
+  const parsed = optionalHttpsUrl.safeParse(url ?? "");
+  return parsed.success ? (parsed.data ?? "") : "";
+};
+
+/**
+ * Limpia lo que leyó Claude para "Importar una oferta" del admin: los valores del formulario de revisión,
+ * uno por posición. Si el posteo no dice la empresa, queda marcada como confidencial. Lo que no estaba
+ * queda con el valor de siempre y se marca para revisar, igual que lo deducido por pistas.
+ */
+export function normalizeImport(posting: ExtractedImport): PostingPrefill[] {
+  const companyName = clip(posting.companyName, 80);
+  const confidential = companyName.length < 2;
+  const companyWebsite = confidential ? "" : httpsOrEmpty(posting.companyWebsite);
+
+  return posting.positions.map((position) => {
+    const review: ReviewItem[] = [];
+    const flag = (field: ReviewItem["field"], reason: ReviewItem["reason"]) => {
+      if (!review.some((item) => item.field === field)) review.push({ field, reason });
+    };
+    for (const field of position.inferred) flag(field, "inferred");
+    if (!position.seniority) flag("seniority", "missing");
+    if (!position.employmentType) flag("employmentType", "missing");
+    if (!position.workMode) flag("workMode", "missing");
+
+    const country = position.country?.trim().toUpperCase() ?? "";
+    // Salario: todo o nada (como lo pide el formulario) y con sentido; si no, vacío.
+    const min = position.salaryMin;
+    const max = position.salaryMax;
+    const salary =
+      min && max && min > 0 && max >= min && max <= min * 3 && position.salaryCurrency && position.salaryPeriod && position.salaryBasis
+        ? { min, max, currency: position.salaryCurrency, period: position.salaryPeriod, basis: position.salaryBasis }
+        : null;
+
+    return {
+      review,
+      values: {
+        confidential: confidential ? "on" : "",
+        companyName: confidential ? "" : companyName,
+        companyWebsite,
+        externalUrl: httpsOrEmpty(position.applyUrl),
+        title: clip(position.title, 100),
+        summary: clip(position.summary, 600),
+        language: position.language,
+        seniority: position.seniority ?? "junior",
+        employmentType: position.employmentType ?? "full_time",
+        workMode: position.workMode ?? "remote",
+        country: COUNTRY_SET.has(country) ? country : "",
+        city: clip(position.city, 80),
+        salaryMin: salary ? String(salary.min) : "",
+        salaryMax: salary ? String(salary.max) : "",
+        salaryCurrency: salary?.currency ?? "",
+        salaryPeriod: salary?.period ?? "",
+        salaryBasis: salary?.basis ?? "",
+        validDays: "30",
+      },
+    };
+  });
+}
