@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { purgeOrphanCvs } from "@/lib/cv/cleanup.server";
 import { flushOutbox } from "@/lib/email/outbox";
 import { isInternalRequest } from "@/lib/security/internal-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -9,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * 2. Avisa a cada candidata cuántos empleos nuevos coinciden con sus habilidades (la campana).
  * 3. Recordatorios de las postulaciones en otros sitios (14 días sin novedades; a los 30, "¿Sin respuesta?").
  * 4. Envía todo lo encolado (también reintenta lo que haya fallado antes).
+ * 5. Borra de Storage los CV de postulaciones que ya no existen.
  */
 export async function GET(request: Request) {
   if (!isInternalRequest(request.headers.get("authorization"))) {
@@ -40,5 +42,7 @@ export async function GET(request: Request) {
     if (result.sent + result.failed === 0) break;
   }
 
-  return NextResponse.json({ maintenance, jobMatches: matches ?? 0, externalFollowups: followups ?? null, emails: { sent, failed } });
+  const orphanCvs = await purgeOrphanCvs();
+
+  return NextResponse.json({ maintenance, jobMatches: matches ?? 0, externalFollowups: followups ?? null, emails: { sent, failed }, orphanCvs });
 }

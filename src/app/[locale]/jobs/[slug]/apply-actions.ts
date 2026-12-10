@@ -26,7 +26,8 @@ const CV_CHOICES = ["stored", "upload", "none"] as const;
 
 /**
  * Postularse: la base valida todo (perfil, oferta, límite diario y respuestas). El CV es opcional:
- * el de "Mi CV" o uno subido para esta oferta; se guarda una copia fija para la postulación.
+ * el de "Mi CV" o uno subido para esta oferta; se guarda una copia fija para la postulación. Con CV,
+ * primero se pregunta a la base si la postulación es posible (check_can_apply) y recién ahí se sube.
  */
 export async function applyToJob(_prev: ApplyState, formData: FormData): Promise<ApplyState> {
   const values = formValues(formData);
@@ -53,6 +54,12 @@ export async function applyToJob(_prev: ApplyState, formData: FormData): Promise
         ? "stored"
         : "none"
       : (CV_CHOICES.find((c) => c === values.cv) ?? "none");
+  // Antes de subir o copiar el PDF, lo que la base igual iba a rechazar (oferta cerrada, ya postulada,
+  // límite diario…): así no se sube nada de más.
+  if (choice !== "none") {
+    const { error: checkError } = await supabase.rpc("check_can_apply", { p_job_id: jobId.data });
+    if (checkError) return { status: "apply_error", code: KNOWN_ERRORS.find((known) => known === checkError.message) ?? "unknown" };
+  }
   const prepared = await prepareApplicationCv(supabase, profile.id, choice, formData.get("cvFile"));
   if (typeof prepared === "string") return { status: "apply_error", code: `cv_${prepared}`, attempt: Date.now() };
   const cv: ApplicationCv | null = prepared;
