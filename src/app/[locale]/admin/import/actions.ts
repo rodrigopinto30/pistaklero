@@ -10,7 +10,7 @@ import { extractImport, isJobImportEnabled } from "@/lib/ai/extract-posting";
 import { normalizeImport } from "@/lib/job-import/normalize-import";
 import { postingSourceFromForm } from "@/lib/job-import/source.server";
 import type { ReadPostingErrorCode, ReadPostingState } from "@/app/[locale]/dashboard/jobs/import-actions";
-import { dbErrorCode, errorState, type FormState, formValues, successState, zodFieldErrors } from "@/lib/forms";
+import { dbErrorCode, errorState, type FieldError, type FormErrorCode, type FormState, formValues, successState, zodFieldErrors } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { importedJobSchema } from "@/lib/validation/import";
 
@@ -37,29 +37,29 @@ export async function readImportPosting(_prev: ReadPostingState, formData: FormD
   return { status: "ok", attempt, positions: normalizeImport(result.posting) };
 }
 
-/** Paso 2: el admin revisa y publica cada posición. La empresa se crea sin reclamar si no existe. */
-export async function publishImportedJob(_prev: FormState, formData: FormData): Promise<FormState> {
-  const values = formValues(formData);
-  if (!(await isAdmin())) return errorState(values, {}, "unknown");
+type ImportedJob = z.infer<typeof importedJobSchema>;
+type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-  const parsed = importedJobSchema.safeParse(values);
-  if (!parsed.success) return errorState(values, zodFieldErrors(parsed.error));
-  const d = parsed.data;
-
-  const supabase = await createClient();
-  // Sin empresa en el posteo: la confidencial (no tiene página). Si no, la del nombre, sin reclamar.
-  const { data: companyId, error: companyError } = d.confidential
+/**
+ * La empresa de la oferta: la confidencial (sin página) si el posteo no dice cuál es; si no, la del nombre,
+ * creada sin reclamar si no existe. Si el dominio ya es de una empresa registrada, no se importan ofertas
+ * a su nombre (`company_exists`).
+ */
+async function companyFor(supabase: Supabase, d: ImportedJob): Promise<{ ok: true; id: string } | { ok: false; code: FormErrorCode }> {
+  const { data, error } = d.confidential
     ? await supabase.rpc("admin_confidential_company")
     : await supabase.rpc("admin_upsert_unclaimed_company", { p_name: d.companyName, p_website_url: d.companyWebsite ?? "" });
-  // El dominio ya es de una empresa registrada: no se importan ofertas a su nombre.
-  if (companyError?.message === "company_exists") return errorState(values, { companyWebsite: { code: "invalid" } }, "company_exists");
-  if (companyError || !companyId) return errorState(values, {}, dbErrorCode(companyError));
+  if (error?.message === "company_exists") return { ok: false, code: "company_exists" };
+  if (error || !data) return { ok: false, code: dbErrorCode(error) };
+  return { ok: true, id: data };
+}
 
-  const { error } = await supabase.from("jobs").insert({
+function jobRow(d: ImportedJob, companyId: string) {
+  return {
     company_id: companyId,
-    source: "imported",
-    status: "published",
-    external_provider: "manual",
+    source: "imported" as const,
+    status: "published" as const,
+    external_provider: "manual" as const,
     external_url: d.externalUrl,
     title: d.title,
     summary: d.summary,
@@ -75,9 +75,87 @@ export async function publishImportedJob(_prev: FormState, formData: FormData): 
     salary_period: d.salaryPeriod ?? null,
     salary_basis: d.salaryBasis ?? null,
     valid_through: new Date(Date.now() + Number(d.validDays) * DAY_MS).toISOString(),
-  });
+  };
+}
+
+/** Paso 2 (una posición): el admin la revisa y la publica. */
+export async function publishImportedJob(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData);
+  if (!(await isAdmin())) return errorState(values, {}, "unknown");
+
+  const parsed = importedJobSchema.safeParse(values);
+  if (!parsed.success) return errorState(values, zodFieldErrors(parsed.error));
+
+  const supabase = await createClient();
+  const company = await companyFor(supabase, parsed.data);
+  if (!company.ok) return errorState(values, company.code === "company_exists" ? { companyWebsite: { code: "invalid" } } : {}, company.code);
+
+  const { error } = await supabase.from("jobs").insert(jobRow(parsed.data, company.id));
   if (error) return errorState(values, {}, dbErrorCode(error));
   return successState();
+}
+
+const valuesSchema = z.record(z.string(), z.string().max(5000));
+/** Una oferta trae pocas posiciones: el tope evita pedidos enormes. */
+const MAX_POSITIONS = 20;
+
+/** Paso 2 (varias posiciones), al pasar de una a la siguiente en el asistente: solo valida. */
+export async function checkImportedJob(values: Record<string, string>): Promise<{ ok: true } | { ok: false; fieldErrors: Record<string, FieldError> }> {
+  const input = valuesSchema.safeParse(values);
+  if (!input.success || !(await isAdmin())) return { ok: false, fieldErrors: {} };
+  const parsed = importedJobSchema.safeParse(input.data);
+  return parsed.success ? { ok: true } : { ok: false, fieldErrors: zodFieldErrors(parsed.error) };
+}
+
+export type PublishImportedJobsState =
+  | { status: "idle" }
+  | { status: "done"; run: number; count: number }
+  | { status: "error"; run: number; code: string; index?: number; fieldErrors?: Record<string, FieldError> };
+
+/**
+ * Paso 3 (varias posiciones): publica las que el admin confirmó. Se valida todo y se resuelven las
+ * empresas antes de crear nada; las ofertas se insertan juntas, así no quedan publicadas a medias.
+ * `index` dice cuál posición del lote falló (para volver a ella con el campo marcado).
+ */
+export async function publishImportedJobs(_prev: PublishImportedJobsState, formData: FormData): Promise<PublishImportedJobsState> {
+  const run = Date.now();
+  const fail = (code: string, index?: number, fieldErrors?: Record<string, FieldError>): PublishImportedJobsState => ({ status: "error", run, code, index, fieldErrors });
+  if (!(await isAdmin())) return fail("unknown");
+
+  let payload: unknown;
+  try {
+    payload = JSON.parse(String(formData.get("payload") ?? ""));
+  } catch {
+    return fail("unknown");
+  }
+  const input = z.array(valuesSchema).min(1).max(MAX_POSITIONS).safeParse(payload);
+  if (!input.success) return fail("unknown");
+
+  const jobs: ImportedJob[] = [];
+  for (const [index, values] of input.data.entries()) {
+    const parsed = importedJobSchema.safeParse(values);
+    if (!parsed.success) return fail("invalid", index, zodFieldErrors(parsed.error));
+    jobs.push(parsed.data);
+  }
+
+  const supabase = await createClient();
+  const companies = new Map<string, string>();
+  const rows = [];
+  for (const [index, d] of jobs.entries()) {
+    const key = d.confidential ? "confidential" : JSON.stringify([d.companyName, d.companyWebsite ?? ""]);
+    let companyId = companies.get(key);
+    if (!companyId) {
+      const company = await companyFor(supabase, d);
+      if (!company.ok) return fail(company.code, index, company.code === "company_exists" ? { companyWebsite: { code: "invalid" } } : undefined);
+      companyId = company.id;
+      companies.set(key, companyId);
+    }
+    rows.push(jobRow(d, companyId));
+  }
+
+  const { error } = await supabase.from("jobs").insert(rows);
+  if (error) return fail(dbErrorCode(error));
+  return { status: "done", run, count: rows.length };
 }
 
 // ---------------------------------------------------------------------------

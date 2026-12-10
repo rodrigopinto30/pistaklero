@@ -1247,12 +1247,9 @@
     "readTitle": "Leer la oferta con IA",
     "confidential": "Empresa confidencial",
     "confidentialHint": "Para posteos que no dicen qué empresa busca. La oferta dice «Empresa confidencial», sin logo ni página de empresa.",
-    "step": "Posición {current} de {total}: {title}",
-    "skip": "Saltear esta posición",
-    "publishedOne": "Publicaste «{title}».",
-    "skippedOne": "Salteaste «{title}».",
     "batchDone": "{published, plural, =0 {No publicaste ninguna de las {total} posiciones} one {Publicaste 1 de {total} posiciones} other {Publicaste # de {total} posiciones}}.",
-    "another": "Importar otra oferta"
+    "another": "Importar otra oferta",
+    "wizardIntro": "Revisá cada posición, cambiá lo que haga falta y pasá a la siguiente. Lo que corregís de la empresa pasa a las que siguen. Al final las publicás todas juntas."
   },
   "Settings": {
     "metaTitle": "Ajustes",
