@@ -56,13 +56,17 @@ export function normalizeImport(posting: ExtractedImport): PostingPrefill[] {
     if (!position.workMode) flag("workMode", "missing");
 
     const country = position.country?.trim().toUpperCase() ?? "";
-    // Salario: todo o nada (como lo pide el formulario) y con sentido; si no, vacío.
-    const min = position.salaryMin;
-    const max = position.salaryMax;
+    // Salario: uno o los dos extremos ("Hasta USD 7K" trae solo el máximo), con moneda y con sentido; si
+    // no, vacío. Si el posteo no dice el período o si es bruto o neto, va lo de siempre (mensual, bruto)
+    // y se marca para revisar.
+    const min = position.salaryMin && position.salaryMin > 0 ? position.salaryMin : null;
+    const max = position.salaryMax && position.salaryMax > 0 ? position.salaryMax : null;
+    const coherent = min === null || max === null || (max >= min && max <= min * 3);
     const salary =
-      min && max && min > 0 && max >= min && max <= min * 3 && position.salaryCurrency && position.salaryPeriod && position.salaryBasis
-        ? { min, max, currency: position.salaryCurrency, period: position.salaryPeriod, basis: position.salaryBasis }
+      (min !== null || max !== null) && coherent && position.salaryCurrency
+        ? { min, max, currency: position.salaryCurrency, period: position.salaryPeriod ?? "month", basis: position.salaryBasis ?? "gross" }
         : null;
+    if (salary && (!position.salaryPeriod || !position.salaryBasis)) flag("salary", "missing");
 
     return {
       review,
@@ -79,8 +83,8 @@ export function normalizeImport(posting: ExtractedImport): PostingPrefill[] {
         workMode: position.workMode ?? "remote",
         country: COUNTRY_SET.has(country) ? country : "",
         city: clip(position.city, 80),
-        salaryMin: salary ? String(salary.min) : "",
-        salaryMax: salary ? String(salary.max) : "",
+        salaryMin: salary?.min ? String(salary.min) : "",
+        salaryMax: salary?.max ? String(salary.max) : "",
         salaryCurrency: salary?.currency ?? "",
         salaryPeriod: salary?.period ?? "",
         salaryBasis: salary?.basis ?? "",

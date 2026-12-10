@@ -19,10 +19,10 @@ test("el admin importa una oferta, se cuentan los clics y la empresa se transfie
   await review.getByLabel(/^Enlace a la oferta o al posteo original/).fill(`https://${domain}/empleos/42`);
   await review.getByLabel(/^Puesto/).fill(title);
   await review.getByLabel(/^Resumen/).fill("Analizar datos de ventas y armar tableros para el equipo comercial.");
-  // Salario incompleto: el formulario lo marca
+  // Salario incompleto (un monto sin moneda): el formulario lo marca
   await review.getByLabel(/^Mínimo/).fill("1000");
   await review.getByRole("button", { name: "Publicar oferta importada" }).click();
-  await expect(review.getByText("Este campo es obligatorio.")).toBeVisible();
+  await expect(review.getByLabel(/^Moneda/)).toHaveAccessibleDescription(/Este campo es obligatorio/);
   await review.getByLabel(/^Mínimo/).fill("");
   await review.getByRole("button", { name: "Publicar oferta importada" }).click();
   await expect(page.getByRole("status").filter({ hasText: "la oferta importada ya está publicada" })).toBeVisible();
@@ -84,6 +84,8 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(wizard.getByRole("heading", { name: /^Posición 1 de 2/ })).toBeFocused();
   await expect(wizard.getByRole("textbox", { name: /^Empresa/ })).toHaveValue("Nimbo Labs");
   await expectNoA11yViolations(page);
+  await expect(wizard.getByLabel(/^Mínimo/)).toHaveValue("");
+  await expect(wizard.getByLabel(/^Máximo/)).toHaveValue("7000");
 
   // Se valida antes de pasar a la siguiente.
   await wizard.getByLabel(/^Enlace a la oferta o al posteo original/).fill(post);
@@ -110,6 +112,8 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await visitor.goto(`/es?q=${encodeURIComponent(`Frontend ${run}`)}`);
   const card = visitor.getByRole("article").filter({ hasText: `Desarrolladora Frontend ${run}` });
   await expect(card.getByText("Nimbo Labs")).toBeVisible();
+  // El posteo decía "Hasta USD 7K": solo el máximo.
+  await expect(card.getByText(/^Hasta\s7\.?000\sUS\$/)).toBeVisible();
   await expect(card.getByRole("link", { name: /^Ver la publicación original de Desarrolladora Frontend/ })).toBeVisible();
 
   // Una captura de un posteo sin empresa: queda como "Empresa confidencial".

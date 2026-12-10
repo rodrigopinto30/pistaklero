@@ -66,12 +66,18 @@ export function jobPostingJsonLd(job: JobForLd, company: CompanyForLd, url: stri
             },
           })),
         }),
-    ...(job.salary_min != null && job.salary_max != null && job.salary_currency && job.salary_period
+    // Las importadas pueden traer un solo extremo ("Hasta X"): va el que haya.
+    ...((job.salary_min != null || job.salary_max != null) && job.salary_currency && job.salary_period
       ? {
           baseSalary: {
             "@type": "MonetaryAmount",
             currency: job.salary_currency,
-            value: { "@type": "QuantitativeValue", minValue: job.salary_min, maxValue: job.salary_max, unitText: PERIOD[job.salary_period] },
+            value: {
+              "@type": "QuantitativeValue",
+              ...(job.salary_min != null ? { minValue: job.salary_min } : {}),
+              ...(job.salary_max != null ? { maxValue: job.salary_max } : {}),
+              unitText: PERIOD[job.salary_period],
+            },
           },
         }
       : {}),

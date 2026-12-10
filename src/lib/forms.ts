@@ -17,6 +17,7 @@ const CUSTOM_CODES = [
   "invalid_date",
   "countries_required",
   "salary_both",
+  "salary_amount",
   "requirement_name",
   "amount_positive",
   "too_many_gifs",

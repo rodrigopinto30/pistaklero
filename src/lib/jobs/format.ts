@@ -8,14 +8,22 @@ type Salary = {
   salary_basis: string | null;
 };
 
-/** "US$ 1.000–1.500" en el formato del idioma. Null si la oferta no informa sueldo. */
-export function formatSalaryRange(job: Salary, locale: string) {
-  if (job.salary_min == null || job.salary_max == null || !job.salary_currency) return null;
+/** Cómo se dice un salario con un solo extremo ("Hasta US$ 7.000", "Desde US$ 4.000"), en el idioma de la página. */
+export type SalaryBounds = { upTo: (amount: string) => string; from: (amount: string) => string };
+
+/**
+ * "US$ 1.000–1.500" en el formato del idioma. Las importadas pueden traer un solo extremo: "Hasta US$ 7.000"
+ * o "Desde US$ 4.000" (con `bounds`). Null si la oferta no informa sueldo.
+ */
+export function formatSalaryRange(job: Salary, locale: string, bounds: SalaryBounds) {
+  if (!job.salary_currency || (job.salary_min == null && job.salary_max == null)) return null;
   const format = new Intl.NumberFormat(locale, {
     style: "currency",
     currency: job.salary_currency,
     maximumFractionDigits: 0,
   });
+  if (job.salary_min == null) return bounds.upTo(format.format(job.salary_max!));
+  if (job.salary_max == null) return bounds.from(format.format(job.salary_min));
   return job.salary_min === job.salary_max
     ? format.format(job.salary_min)
     : format.formatRange(job.salary_min, job.salary_max);

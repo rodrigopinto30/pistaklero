@@ -144,7 +144,8 @@
       "too_many_gifs": "Hasta 3 GIFs por texto: sacá alguno.",
       "countries_required": "Elegí al menos un país, o marcá «Sin especificar» o «Global».",
       "salary_both": "Completá el mínimo y el máximo, o dejá los dos vacíos.",
-      "requirement_name": "Cada requisito necesita un nombre: los años solos no alcanzan."
+      "requirement_name": "Cada requisito necesita un nombre: los años solos no alcanzan.",
+      "salary_amount": "Cargá el mínimo, el máximo o los dos."
     },
     "noChanges": "No hay cambios para guardar"
   },
@@ -792,7 +793,9 @@
     "area": "Área",
     "areaHint": "Qué va a hacer la persona (no a qué se dedica la empresa).",
     "areaPlaceholder": "Elegí un área",
-    "confidentialCompany": "Empresa confidencial"
+    "confidentialCompany": "Empresa confidencial",
+    "salaryUpTo": "Hasta {amount}",
+    "salaryFrom": "Desde {amount}"
   },
   "Search": {
     "submit": "Buscar",
@@ -1196,7 +1199,7 @@
     "summary": "Resumen",
     "summaryHint": "Con tus palabras, entre 20 y 600 caracteres: no se copia la descripción original.",
     "salary": "Salario (si la oferta lo informa)",
-    "salaryHint": "Todo o nada: si cargás el mínimo, completá también máximo, moneda, período y bruto/neto.",
+    "salaryHint": "Opcional. Si la oferta lo informa: el mínimo, el máximo o los dos («Hasta USD 7K» va solo en el máximo), con moneda, período y bruto/neto.",
     "publish": "Publicar oferta importada",
     "published": "Listo: la oferta importada ya está publicada.",
     "sources": {

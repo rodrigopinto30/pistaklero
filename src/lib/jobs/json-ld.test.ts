@@ -26,6 +26,11 @@ describe("jobPostingJsonLd", () => {
     expect(ld).toMatchObject({ jobLocationType: "TELECOMMUTE", baseSalary: { currency: "USD", value: { minValue: 1000, unitText: "MONTH" } } });
   });
 
+  it("con un solo extremo del salario («Hasta X»), va solo ese", () => {
+    const ld = jobPostingJsonLd({ ...job, salary_min: null, salary_max: 7000 }, company, "https://x");
+    expect(ld.baseSalary?.value).toEqual({ "@type": "QuantitativeValue", maxValue: 7000, unitText: "MONTH" });
+  });
+
   it("usa la dirección si la oferta es presencial", () => {
     const ld = jobPostingJsonLd({ ...job, work_mode: "onsite", countries: ["AR", "UY"], city: "Córdoba" }, company, "https://x");
     expect(ld).toMatchObject({

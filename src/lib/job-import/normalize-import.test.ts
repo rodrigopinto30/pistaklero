@@ -40,7 +40,7 @@ describe("normalizeImport", () => {
     expect(only.values).toMatchObject({ confidential: "on", companyName: "", companyWebsite: "" });
   });
 
-  it("lo que falta o se dedujo queda para revisar, y el salario es todo o nada", () => {
+  it("lo que falta o se dedujo queda para revisar", () => {
     const [only] = normalizeImport({
       isJobPosting: true,
       companyName: "Acme",
@@ -50,8 +50,29 @@ describe("normalizeImport", () => {
     expect(only.review).toEqual([
       { field: "workMode", reason: "inferred" },
       { field: "seniority", reason: "missing" },
+      // El posteo no dice el período ni si es bruto o neto: mensual y bruto, para revisar.
+      { field: "salary", reason: "missing" },
     ]);
-    expect(only.values).toMatchObject({ externalUrl: "", seniority: "junior", country: "", salaryMin: "", salaryCurrency: "" });
+    expect(only.values).toMatchObject({ externalUrl: "", seniority: "junior", country: "", salaryMin: "1000", salaryMax: "1500", salaryPeriod: "month", salaryBasis: "gross" });
+  });
+
+  it("salario con un solo extremo («Hasta USD 7K»), y sin salario si no tiene sentido", () => {
+    const [upTo, from, wide, noCurrency] = normalizeImport({
+      isJobPosting: true,
+      companyName: "Acme",
+      companyWebsite: null,
+      positions: [
+        position({ salaryMax: 7000, salaryCurrency: "USD", salaryPeriod: "month", salaryBasis: "gross" }),
+        position({ salaryMin: 4000, salaryCurrency: "USD", salaryPeriod: "month", salaryBasis: "net" }),
+        position({ salaryMin: 1000, salaryMax: 9000, salaryCurrency: "USD", salaryPeriod: "month", salaryBasis: "gross" }),
+        position({ salaryMax: 7000 }),
+      ],
+    });
+    expect(upTo.values).toMatchObject({ salaryMin: "", salaryMax: "7000", salaryCurrency: "USD" });
+    expect(upTo.review).toEqual([]);
+    expect(from.values).toMatchObject({ salaryMin: "4000", salaryMax: "", salaryBasis: "net" });
+    expect(wide.values).toMatchObject({ salaryMin: "", salaryMax: "", salaryCurrency: "" });
+    expect(noCurrency.values).toMatchObject({ salaryMax: "", salaryCurrency: "" });
   });
 });
 
@@ -60,6 +81,16 @@ describe("importedJobSchema", () => {
 
   it("confidencial: sin campos de empresa", () => {
     expect(importedJobSchema.safeParse({ ...base, confidential: "on" }).success).toBe(true);
+  });
+
+  it("salario: alcanza con un extremo, pero con moneda, período y bruto/neto", () => {
+    const company = { ...base, companyName: "Acme" };
+    const salary = { salaryCurrency: "USD", salaryPeriod: "month", salaryBasis: "gross" };
+    expect(importedJobSchema.safeParse({ ...company, ...salary, salaryMax: "7000" }).success).toBe(true);
+    expect(importedJobSchema.safeParse({ ...company, ...salary, salaryMin: "4000" }).success).toBe(true);
+    expect(importedJobSchema.safeParse({ ...company, salaryMax: "7000", salaryCurrency: "USD" }).error?.issues.map((i) => i.path[0])).toEqual(["salaryPeriod", "salaryBasis"]);
+    expect(importedJobSchema.safeParse({ ...company, ...salary }).error?.issues.map((i) => i.message)).toEqual(["salary_amount"]);
+    expect(importedJobSchema.safeParse({ ...company, ...salary, salaryMin: "1000", salaryMax: "9000" }).error?.issues.map((i) => i.message)).toEqual(["range_too_wide"]);
   });
 
   it("si no es confidencial, la empresa es obligatoria", () => {
