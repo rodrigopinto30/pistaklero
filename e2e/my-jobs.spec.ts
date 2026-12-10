@@ -60,7 +60,8 @@ test("Mis ofertas: el cargo, quién publicó, las vistas, los filtros, el resume
   await expectNoA11yViolations(page);
 
   // Duplicar deja una copia como borrador, lista para editar.
-  await page.getByRole("button", { name: "Duplicar" }).click();
+  await page.getByRole("button", { name: `Opciones de «${title}»` }).click();
+  await page.getByRole("menuitem", { name: "Duplicar" }).click();
   await page.waitForURL(/\/es\/panel\/ofertas\/[0-9a-f-]{36}\/editar$/);
   await expectToast(page, "Copiamos la oferta como borrador");
   await expect(page.getByText("Borrador", { exact: true }).filter({ visible: true })).toBeVisible();

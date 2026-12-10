@@ -6,6 +6,8 @@ import {
   expectNoA11yViolations,
   onboardAsCompany,
   publishJobFor,
+  seedCandidate,
+  seedOldApplication,
   signIn,
   signInAsReadyCandidate,
   test,
@@ -130,3 +132,34 @@ test("la empresa descarga solo el CV adjunto a la postulación", async ({ browse
 async function applicationId(jobId: string, candidateId: string) {
   return (await admin.from("applications").select("id").eq("job_id", jobId).eq("candidate_id", candidateId).single()).data!.id;
 }
+
+// Al borrarse una postulación (con la oferta, la empresa o la cuenta), su PDF no queda guardado para siempre:
+// la base lo encola y la tarea diaria lo borra de Storage.
+test("la tarea diaria borra el CV de una postulación que ya no existe", async ({ request }) => {
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const company = `Limpieza ${run}`;
+  const { data: user } = await admin.auth.admin.createUser({ email: uniqueEmail("rrhh", `limpieza-${run}.com`), email_confirm: true });
+  await admin.from("profiles").insert({ id: user.user!.id, role: "recruiter" });
+  const { data: created } = await admin
+    .from("companies")
+    .insert({ name: company, slug: `limpieza-${run}`, domain: `limpieza-${run}.com`, website_url: `https://limpieza-${run}.com` })
+    .select("id")
+    .single();
+  await admin.from("company_members").insert({ company_id: created!.id, user_id: user.user!.id, member_role: "owner" });
+  const job = await publishJobFor(company, `Limpieza ${run}`);
+  const candidate = await seedCandidate(uniqueEmail("limpieza"));
+  await seedOldApplication(job.id, candidate, 0);
+  const { data: application } = await admin.from("applications").select("id").eq("job_id", job.id).eq("candidate_id", candidate).single();
+  const name = `${crypto.randomUUID().replace(/-/g, "")}.pdf`;
+  const path = `${candidate}/${name}`;
+  await admin.storage.from("cvs").upload(path, (await pdf("Limpieza.pdf")).buffer, { contentType: "application/pdf" });
+  await admin.from("application_cvs").insert({ application_id: application!.id, path, file_name: "Limpieza.pdf" });
+  const files = async () => ((await admin.storage.from("cvs").list(candidate)).data ?? []).map((f) => f.name);
+  expect(await files()).toContain(name);
+
+  await admin.from("applications").delete().eq("id", application!.id);
+  const response = await request.get("/api/internal/cron", { headers: { Authorization: `Bearer ${process.env.OUTBOX_SECRET}` } });
+  expect(response.status()).toBe(200);
+  expect(await files()).not.toContain(name);
+  expect((await admin.from("storage_cleanup").select("id").eq("path", path)).data).toEqual([]);
+});

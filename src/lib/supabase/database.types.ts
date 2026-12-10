@@ -1143,6 +1143,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"storage_cleanup": {
+                  Row: {
+                    "bucket": string,"id": number,"path": string,"queued_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bucket": string,"id"?: never,"path": string,"queued_at"?: string
+                  }
+                  Update: {
+                    "bucket"?: string,"id"?: never,"path"?: string,"queued_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"survey_prompts": {
                   Row: {
                     "created_at": string,"dismissed_at": string | null,"show_after": string,"snoozes": number,"user_id": string
@@ -1337,6 +1351,9 @@ isOneToOne: false
 "change_application_status":
 { Args: { "p_application_id": string,"p_message"?: string,"p_reason"?: Database["public"]['Enums']["rejection_reason"],"p_to": Database["public"]['Enums']["application_status"] }; Returns: undefined
                            },
+"check_can_apply":
+{ Args: { "p_answers"?: Json,"p_job_id": string }; Returns: undefined
+                           },
 "check_messages":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1486,6 +1503,9 @@ isOneToOne: false
                            },
 "is_job_public":
 { Args: { "p_job": Omit<Database["public"]['Tables']["jobs"]['Row'], Database["public"]['Tables']["jobs"]['ComputedFields']> }; Returns: boolean
+                           },
+"is_safe_cv_file_name":
+{ Args: { "p_name": string }; Returns: boolean
                            },
 "is_suspended":
 { Args: { "p_user_id": string }; Returns: boolean

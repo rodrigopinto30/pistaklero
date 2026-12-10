@@ -596,9 +596,6 @@
     "saveDraft": "Save draft",
     "publish": "Publish",
     "saveChanges": "Save changes",
-    "close": "Pause job",
-    "reopen": "Publish again",
-    "deleteDraft": "Delete draft",
     "viewPublic": "View published job",
     "status": {
       "draft": "Draft",
@@ -740,29 +737,28 @@
       "label": "Options for “{title}”",
       "edit": "Edit",
       "applicantsItem": "View applicants",
-      "hideItem": "Hide",
-      "showItem": "Show again",
+      "hideItem": "Pause",
+      "showItem": "Publish again",
       "deleteItem": "Delete",
       "hide": {
-        "title": "Hide “{title}”?",
-        "description": "It stops showing on Pistaklero and won't get more applications. We'll let the applicants know. You can show it again anytime.",
-        "confirm": "Yes, hide"
+        "title": "Pause “{title}”?",
+        "description": "It stops showing on Pistaklero and won't get more applications. We'll let the applicants know. You can publish it again anytime.",
+        "confirm": "Yes, pause"
       },
       "show": {
-        "title": "Show “{title}” again?",
+        "title": "Publish “{title}” again?",
         "description": "It shows on Pistaklero again and gets applications until it expires.",
-        "confirm": "Yes, show"
+        "confirm": "Yes, publish"
       },
       "delete": {
         "title": "Delete “{title}”?",
         "description": "It disappears from the site for good and the search ends: applications still open are closed and we let each person know. This can't be undone.",
         "confirm": "Yes, delete"
       },
-      "endItem": "End search"
+      "endItem": "End search",
+      "duplicateItem": "Duplicate"
     },
     "endSearch": {
-      "button": "End search",
-      "item": "End search",
       "title": "End the search for “{title}”?",
       "description": "This is final: the job stops receiving applications and can't be published again (you can duplicate it). Applications still open move to “Search ended” and we let each person know. If you just want to stop it for a while, pause it.",
       "reasonLegend": "How did it end?",
@@ -771,7 +767,6 @@
         "cancelled": "We cancelled the search"
       },
       "confirm": "End search",
-      "loading": "Loading…",
       "open": "{count, plural, one {# person is still in the process: we'll send them this message.} other {# people are still in the process: we'll send them this message.}}"
     },
     "process": {
@@ -960,7 +955,6 @@
   },
   "Applicants": {
     "metaTitle": "Applicants",
-    "backToJob": "Back to the job",
     "tabsLabel": "Filter by status",
     "empty": "There are no applications with this status.",
     "unavailable": "Profile unavailable",
@@ -1549,7 +1543,6 @@
     "logoUpdated": "Logo updated.",
     "photoUpdated": "Profile photo updated.",
     "statusUpdated": "Status updated: we emailed them.",
-    "jobStatusUpdated": "Job status updated.",
     "jobSaved": "Job saved.",
     "published": "Job published.",
     "coverUpdated": "Cover updated.",
@@ -1575,9 +1568,9 @@
     "userSuspended": "Account suspended.",
     "userRestored": "Account reactivated.",
     "accountRemoved": "Account deleted, with all its data.",
-    "jobShown": "The job is visible again.",
+    "jobShown": "The job is published again.",
     "jobDeleted": "We deleted the job and let the applicants know.",
-    "jobPaused": "We hid the job and let the applicants know.",
+    "jobPaused": "We paused the job and let the applicants know.",
     "cvAdded": "We added your CV to your profile ✨",
     "cvAddedPartly": "We added your CV. Some items couldn't be loaded: review them by hand.",
     "jobEnded": "You ended the search. We let everyone still in the running know.",
@@ -1585,7 +1578,8 @@
     "jobDraftsCreated": "We created the drafts. Review each one and publish it when it's ready.",
     "jobDraftsCreatedPartly": "We created some drafts. Add the ones that were missing something by hand.",
     "jobsPublished": "Done! We published the jobs.",
-    "jobsPublishedPartly": "We published some jobs. The rest were saved as drafts (for example, if your company reached its active jobs limit)."
+    "jobsPublishedPartly": "We published some jobs. The rest were saved as drafts (for example, if your company reached its active jobs limit).",
+    "actionFailed": "That didn't work. Reload the page and try again."
   },
   "Saved": {
     "metaTitle": "Saved",
@@ -1999,13 +1993,6 @@
       "clicks": "{count, plural, one {# click to your site} other {# clicks to your site}}",
       "shortlisted": "{count, plural, one {# shortlisted} other {# shortlisted}}",
       "interview": "{count} in interview"
-    },
-    "actions": {
-      "applicants": "Applicants",
-      "edit": "Edit",
-      "duplicate": "Duplicate",
-      "viewPublic": "View posting",
-      "summary": "Summary of {title}"
     },
     "tabsLabel": "Job sections",
     "tabs": {

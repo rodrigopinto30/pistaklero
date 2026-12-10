@@ -43,9 +43,14 @@ test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona"
 
   // Finalizar pide cómo terminó (sin elegir no avanza) y es distinto de pausar.
   await recruiter.goto(`/es/panel/ofertas/${job.id}`);
-  await expect(recruiter.getByRole("button", { name: "Pausar oferta" })).toBeVisible();
-  await recruiter.getByRole("button", { name: "Finalizar búsqueda" }).click();
-  const dialog = recruiter.getByRole("dialog", { name: `¿Finalizar la búsqueda de «${title}»?` });
+  // Las acciones de la oferta van en el menú ⋮ del encabezado.
+  const options = recruiter.getByRole("button", { name: `Opciones de «${title}»` });
+  const menu = recruiter.getByRole("menu", { name: `Opciones de «${title}»` });
+  await options.click();
+  await expect(menu.getByRole("menuitem")).toHaveText(["Pausar", "Finalizar búsqueda", "Duplicar", "Eliminar"]);
+  await expectNoA11yViolations(recruiter);
+  await menu.getByRole("menuitem", { name: "Finalizar búsqueda" }).click();
+  const dialog = recruiter.getByRole("alertdialog", { name: `¿Finalizar la búsqueda de «${title}»?` });
   await expect(dialog).toBeVisible();
   await expectNoA11yViolations(recruiter);
   await dialog.getByRole("button", { name: "Finalizar búsqueda" }).click();
@@ -66,8 +71,10 @@ test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona"
   await dialog.getByRole("button", { name: "Finalizar búsqueda" }).click();
   await expectToast(recruiter, "Finalizaste la búsqueda");
   await expect(recruiter.getByText("Búsqueda finalizada", { exact: true }).filter({ visible: true }).first()).toBeVisible();
-  // Ya no se puede pausar, volver a publicar ni finalizar otra vez.
-  await expect(recruiter.getByRole("button", { name: /Pausar oferta|Volver a publicar|Finalizar búsqueda/ })).toHaveCount(0);
+  // Ya no se puede pausar, volver a publicar ni finalizar otra vez (sí duplicar o eliminar).
+  await options.click();
+  await expect(menu.getByRole("menuitem")).toHaveText(["Duplicar", "Eliminar"]);
+  await recruiter.keyboard.press("Escape");
 
   // La persona lo ve enseguida, con la oferta y cómo terminó (sin esperar 30 días).
   await candidate.goto("/es/mis-postulaciones");

@@ -1,9 +1,8 @@
 "use client";
 
-import type { VariantProps } from "class-variance-authority";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useId, useRef } from "react";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants, type ButtonVariantProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -12,8 +11,8 @@ type Props = {
   title: string;
   description?: string;
   confirmLabel: string;
-  variant?: VariantProps<typeof buttonVariants>["variant"];
-  size?: VariantProps<typeof buttonVariants>["size"];
+  variant?: ButtonVariantProps["variant"];
+  size?: ButtonVariantProps["size"];
   className?: string;
   /** Nombre accesible del botón cuando muestra solo un ícono. */
   ariaLabel?: string;

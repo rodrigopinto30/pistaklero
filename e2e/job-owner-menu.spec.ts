@@ -1,6 +1,6 @@
 import { admin, confirmDialog, expect, expectNoA11yViolations, expectToast, onboardAsCompany, publishJobFor, seedCandidate, seedOldApplication, signIn, test, uniqueEmail } from "./support/fixtures";
 
-// La empresa gestiona sus ofertas desde el menú ⋮ de las tarjetas: editar, ocultar y eliminar, con aviso a los postulantes.
+// La empresa gestiona sus ofertas desde el menú ⋮ de las tarjetas: editar, pausar y eliminar, con aviso a los postulantes.
 test("la empresa oculta, vuelve a mostrar y elimina su oferta desde el menú de la tarjeta", async ({ page }) => {
   const run = Date.now().toString(36);
   const domain = `menu-${run}.com`;
@@ -18,21 +18,21 @@ test("la empresa oculta, vuelve a mostrar y elimina su oferta desde el menú de 
   const menuButton = card.getByRole("button", { name: `Opciones de «${title}»` });
   await menuButton.click();
   const menu = page.getByRole("menu", { name: `Opciones de «${title}»` });
-  await expect(menu.getByRole("menuitem")).toHaveText(["Editar", "Ocultar", "Finalizar búsqueda", "Eliminar"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Editar", "Pausar", "Finalizar búsqueda", "Eliminar"]);
   await expect(menu.getByRole("menuitem", { name: "Editar" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(menu.getByRole("menuitem", { name: "Ocultar" })).toBeFocused();
+  await expect(menu.getByRole("menuitem", { name: "Pausar" })).toBeFocused();
   await expectNoA11yViolations(page);
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(menuButton).toBeFocused();
 
-  // Ocultar: pide confirmación, deja de verse y avisa a quien se postuló.
+  // Pausar: pide confirmación, deja de verse y avisa a quien se postuló.
   await menuButton.click();
-  await menu.getByRole("menuitem", { name: "Ocultar" }).click();
-  await expect(page.getByRole("alertdialog", { name: `¿Ocultar «${title}»?` })).toBeVisible();
-  await confirmDialog(page, "Sí, ocultar");
-  await expectToast(page, "Ocultamos la oferta y avisamos a quienes se postularon.");
+  await menu.getByRole("menuitem", { name: "Pausar" }).click();
+  await expect(page.getByRole("alertdialog", { name: `¿Pausar «${title}»?` })).toBeVisible();
+  await confirmDialog(page, "Sí, pausar");
+  await expectToast(page, "Pausamos la oferta y avisamos a quienes se postularon.");
   await expect(card).toHaveCount(0);
 
   // En Mis ofertas se puede volver a mostrar.
@@ -41,10 +41,10 @@ test("la empresa oculta, vuelve a mostrar y elimina su oferta desde el menú de 
   // Ahí la tarjeta no tiene botones sueltos: todo va en el ⋮, que además lleva a los postulantes.
   await expect(row.getByRole("link", { name: "Editar" })).toHaveCount(0);
   await row.getByRole("button", { name: `Opciones de «${title}»` }).click();
-  await expect(page.getByRole("menu", { name: `Opciones de «${title}»` }).getByRole("menuitem")).toHaveText(["Ver postulantes", "Editar", "Mostrar de nuevo", "Finalizar búsqueda", "Eliminar"]);
-  await page.getByRole("menuitem", { name: "Mostrar de nuevo" }).click();
-  await confirmDialog(page, "Sí, mostrar");
-  await expectToast(page, "La oferta se ve de nuevo.");
+  await expect(page.getByRole("menu", { name: `Opciones de «${title}»` }).getByRole("menuitem")).toHaveText(["Ver postulantes", "Editar", "Volver a publicar", "Finalizar búsqueda", "Eliminar"]);
+  await page.getByRole("menuitem", { name: "Volver a publicar" }).click();
+  await confirmDialog(page, "Sí, publicar");
+  await expectToast(page, "La oferta está publicada de nuevo.");
 
   // Eliminar: en rojo, con confirmación; desaparece también de Mis ofertas.
   await page.goto(`/es?q=${encodeURIComponent(title)}`);

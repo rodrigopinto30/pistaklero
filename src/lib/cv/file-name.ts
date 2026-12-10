@@ -3,7 +3,8 @@ export function cvFileName(name: string): string {
   const base = name
     .split(/[\\/]/)
     .pop()!
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    // Control (C0 y C1) y de dirección del texto (bidi): con ellos "CV_\u202Efdp.exe" se ve como otra cosa.
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, " ")
     .replace(/["<>|*?:]/g, "")
     .replace(/\s+/g, " ")
     .trim()
