@@ -9,6 +9,11 @@ describe("cvFileName", () => {
     expect(cvFileName("")).toBe("cv.pdf");
     expect(cvFileName("x".repeat(300) + ".pdf")).toHaveLength(104);
   });
+
+  it("saca los caracteres que cambian la dirección del texto (para disfrazar la extensión)", () => {
+    expect(cvFileName("CV_\u202Efdp.exe.pdf")).toBe("CV_ fdp.exe.pdf");
+    expect(cvFileName("a\u2066b\u0085c.pdf")).toBe("a b c.pdf");
+  });
 });
 
 describe("contentDisposition", () => {

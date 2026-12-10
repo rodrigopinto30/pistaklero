@@ -47,7 +47,8 @@ test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona"
   const options = recruiter.getByRole("button", { name: `Opciones de «${title}»` });
   const menu = recruiter.getByRole("menu", { name: `Opciones de «${title}»` });
   await options.click();
-  await expect(menu.getByRole("menuitem")).toHaveText(["Ocultar", "Finalizar búsqueda", "Duplicar", "Eliminar"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Pausar", "Finalizar búsqueda", "Duplicar", "Eliminar"]);
+  await expectNoA11yViolations(recruiter);
   await menu.getByRole("menuitem", { name: "Finalizar búsqueda" }).click();
   const dialog = recruiter.getByRole("alertdialog", { name: `¿Finalizar la búsqueda de «${title}»?` });
   await expect(dialog).toBeVisible();
@@ -70,7 +71,7 @@ test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona"
   await dialog.getByRole("button", { name: "Finalizar búsqueda" }).click();
   await expectToast(recruiter, "Finalizaste la búsqueda");
   await expect(recruiter.getByText("Búsqueda finalizada", { exact: true }).filter({ visible: true }).first()).toBeVisible();
-  // Ya no se puede ocultar, volver a mostrar ni finalizar otra vez (sí duplicar o eliminar).
+  // Ya no se puede pausar, volver a publicar ni finalizar otra vez (sí duplicar o eliminar).
   await options.click();
   await expect(menu.getByRole("menuitem")).toHaveText(["Duplicar", "Eliminar"]);
   await recruiter.keyboard.press("Escape");

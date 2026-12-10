@@ -737,18 +737,18 @@
       "label": "Opciones de «{title}»",
       "edit": "Editar",
       "applicantsItem": "Ver postulantes",
-      "hideItem": "Ocultar",
-      "showItem": "Mostrar de nuevo",
+      "hideItem": "Pausar",
+      "showItem": "Volver a publicar",
       "deleteItem": "Eliminar",
       "hide": {
-        "title": "¿Ocultar «{title}»?",
-        "description": "Deja de verse en Pistaklero y no recibe más postulaciones. Avisamos a quienes se postularon. Podés volver a mostrarla cuando quieras.",
-        "confirm": "Sí, ocultar"
+        "title": "¿Pausar «{title}»?",
+        "description": "Deja de verse en Pistaklero y no recibe más postulaciones. Avisamos a quienes se postularon. Podés volver a publicarla cuando quieras.",
+        "confirm": "Sí, pausar"
       },
       "show": {
-        "title": "¿Mostrar de nuevo «{title}»?",
+        "title": "¿Volver a publicar «{title}»?",
         "description": "Vuelve a verse en Pistaklero y a recibir postulaciones hasta su fecha de vencimiento.",
-        "confirm": "Sí, mostrar"
+        "confirm": "Sí, publicar"
       },
       "delete": {
         "title": "¿Eliminar «{title}»?",
@@ -759,7 +759,6 @@
       "duplicateItem": "Duplicar"
     },
     "endSearch": {
-      "item": "Finalizar búsqueda",
       "title": "¿Finalizar la búsqueda de «{title}»?",
       "description": "Es definitivo: la oferta deja de recibir postulaciones y no se puede volver a publicar (sí duplicar). Las postulaciones que siguen abiertas pasan a «Búsqueda finalizada» y le avisamos a cada persona. Si solo querés frenarla un tiempo, pausala.",
       "reasonLegend": "¿Cómo terminó?",
@@ -768,7 +767,6 @@
         "cancelled": "Cancelamos la búsqueda"
       },
       "confirm": "Finalizar búsqueda",
-      "loading": "Cargando…",
       "open": "{count, plural, one {Hay # persona en proceso: le mandamos este mensaje.} other {Hay # personas en proceso: les mandamos este mensaje.}}"
     },
     "process": {
@@ -1570,9 +1568,9 @@
     "userSuspended": "Cuenta suspendida.",
     "userRestored": "Cuenta reactivada.",
     "accountRemoved": "Cuenta borrada, con todos sus datos.",
-    "jobShown": "La oferta se ve de nuevo.",
+    "jobShown": "La oferta está publicada de nuevo.",
     "jobDeleted": "Eliminamos la oferta y avisamos a quienes se postularon.",
-    "jobPaused": "Ocultamos la oferta y avisamos a quienes se postularon.",
+    "jobPaused": "Pausamos la oferta y avisamos a quienes se postularon.",
     "cvAdded": "Agregamos lo de tu CV a tu perfil ✨",
     "cvAddedPartly": "Agregamos lo de tu CV. Algunos datos no se pudieron cargar: revisalos a mano.",
     "jobEnded": "Finalizaste la búsqueda. Le avisamos a cada persona que seguía en carrera.",
@@ -1580,7 +1578,8 @@
     "jobDraftsCreated": "Creamos los borradores. Revisá cada uno y publicalo cuando esté listo.",
     "jobDraftsCreatedPartly": "Creamos algunos borradores. A los que les faltaba algo, cargalos a mano.",
     "jobsPublished": "¡Listo! Publicamos las ofertas.",
-    "jobsPublishedPartly": "Publicamos algunas ofertas. Las demás quedaron como borradores (por ejemplo, si tu empresa llegó al tope de ofertas activas)."
+    "jobsPublishedPartly": "Publicamos algunas ofertas. Las demás quedaron como borradores (por ejemplo, si tu empresa llegó al tope de ofertas activas).",
+    "actionFailed": "No se pudo hacer. Recargá la página y probá de nuevo."
   },
   "Saved": {
     "metaTitle": "Guardados",

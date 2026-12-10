@@ -1,11 +1,13 @@
 import { ExternalLink } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { BackLink } from "@/components/back-link";
+import { ConfirmButton } from "@/components/confirm-button";
 import { JobOwnerMenu } from "@/components/jobs/job-owner-menu";
 import { JobStatusBadge, type JobStatus } from "@/components/jobs/job-status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { isExpired } from "@/lib/jobs/format";
 import { Link } from "@/i18n/navigation";
+import { setJobVisibilityFromCard } from "../actions";
 import { JobTabs } from "./job-tabs";
 
 type JobHead = { id: string; title: string; slug: string; status: JobStatus; valid_through: string; source: string; deleted_at: string | null };
@@ -18,6 +20,7 @@ type JobHead = { id: string; title: string; slug: string; status: JobStatus; val
  */
 export async function JobManageHeader({ job }: { job: JobHead }) {
   const tJobs = await getTranslations("Jobs");
+  const tMenu = await getTranslations("Jobs.ownerMenu");
   const live = job.status === "published" && !isExpired(job.valid_through);
 
   return (
@@ -30,8 +33,19 @@ export async function JobManageHeader({ job }: { job: JobHead }) {
           <JobOwnerMenu jobId={job.id} title={job.title} status={job.status} edit={false} duplicate={job.source === "native"} leaveOnDelete className="mt-1.5 shrink-0" />
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      {/* Alto fijo: al pausar o publicar, el botón de al lado aparece o se va sin mover lo de abajo. */}
+      <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2">
         <JobStatusBadge status={job.status} validThrough={job.valid_through} />
+        {/* Pausada, lo único que importa es volver a publicarla: a la vista, no escondido en el ⋮. */}
+        {job.status === "closed" && !job.deleted_at && (
+          <form action={setJobVisibilityFromCard}>
+            <input type="hidden" name="jobId" value={job.id} />
+            <input type="hidden" name="visibility" value="published" />
+            <ConfirmButton variant="outline" size="sm" title={tMenu("show.title", { title: job.title })} description={tMenu("show.description")} confirmLabel={tMenu("show.confirm")}>
+              {tMenu("showItem")}
+            </ConfirmButton>
+          </form>
+        )}
         {live && (
           <Link href={{ pathname: "/jobs/[slug]", params: { slug: job.slug } }} className={buttonVariants({ variant: "outline", size: "sm" })}>
             <ExternalLink aria-hidden="true" />

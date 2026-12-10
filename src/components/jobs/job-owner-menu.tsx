@@ -14,8 +14,8 @@ type Confirm = "hide" | "show" | "end" | "delete";
 
 /**
  * Menú ⋮ de una oferta propia (en las tarjetas de Empleos, de la página de la empresa y de Mis ofertas, y en
- * el encabezado de la oferta en el panel): Ver postulantes (en Mis ofertas), Editar, Ocultar (o Mostrar de
- * nuevo), Finalizar búsqueda, Duplicar (en el encabezado) y Eliminar.
+ * el encabezado de la oferta en el panel): Ver postulantes (en Mis ofertas), Editar, Pausar (o Volver a
+ * publicar), Finalizar búsqueda, Duplicar (en el encabezado) y Eliminar.
  * Las tarjetas no muestran botones sueltos: todas las acciones van acá (más prolijo). Todo lo que no es editar pide
  * confirmación; finalizar pide además cómo terminó, y cierra las postulaciones abiertas con aviso.
  * - Patrón "menu button" de WAI-ARIA: flechas para moverse, Esc para cerrar, el foco vuelve al botón.
@@ -97,7 +97,8 @@ export function JobOwnerMenu({
     setConfirm(kind);
   };
 
-  const item = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none";
+  // Foco con el contorno global (visible también en alto contraste), hacia adentro para que no se recorte.
+  const item = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm outline-offset-[-2px] hover:bg-muted focus-visible:bg-muted";
 
   return (
     <div className={cn("relative z-10", className)}>

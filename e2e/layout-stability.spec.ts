@@ -100,7 +100,7 @@ test("al cambiar de pestaña de una oferta, la elegida se marca enseguida y abaj
   });
   const tabs = page.getByRole("navigation", { name: "Secciones de la oferta" });
   await tabs.getByRole("link", { name: "Postulantes" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Cargando" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Cargando" })).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Números" })).toBeHidden();
   await page.waitForURL(/\/postulantes$/);

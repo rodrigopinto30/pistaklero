@@ -55,9 +55,9 @@ export async function applyToJob(_prev: ApplyState, formData: FormData): Promise
         : "none"
       : (CV_CHOICES.find((c) => c === values.cv) ?? "none");
   // Antes de subir o copiar el PDF, lo que la base igual iba a rechazar (oferta cerrada, ya postulada,
-  // límite diario…): así no se sube nada de más.
+  // límite diario, respuestas que faltan…): así no se sube nada de más.
   if (choice !== "none") {
-    const { error: checkError } = await supabase.rpc("check_can_apply", { p_job_id: jobId.data });
+    const { error: checkError } = await supabase.rpc("check_can_apply", { p_job_id: jobId.data, p_answers: answers });
     if (checkError) return { status: "apply_error", code: KNOWN_ERRORS.find((known) => known === checkError.message) ?? "unknown" };
   }
   const prepared = await prepareApplicationCv(supabase, profile.id, choice, formData.get("cvFile"));

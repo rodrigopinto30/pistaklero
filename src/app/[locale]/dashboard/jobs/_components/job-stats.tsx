@@ -53,9 +53,9 @@ export async function JobStatTiles({ stats, compact = false }: { stats: Stats; c
   }
 
   return (
-    <ul aria-label={t("label", { title: stats.title })} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <ul aria-label={t("label", { title: stats.title })} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {items.map(({ key, icon: Icon, text, extra }) => (
-        <li key={key} className="flex flex-col gap-1 rounded-2xl bg-card p-4 shadow-soft">
+        <li key={key} className="flex min-w-0 flex-col gap-1 rounded-2xl bg-card p-4 shadow-soft break-words">
           <Icon aria-hidden="true" className="size-5 text-muted-foreground" />
           <span className="font-semibold">{text}</span>
           {extra && <span className="text-xs text-muted-foreground">{extra}</span>}

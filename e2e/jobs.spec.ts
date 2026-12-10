@@ -99,9 +99,11 @@ test("una empresa publica una oferta y se ve en público, con Markdown seguro", 
   // Pausarla: deja de ser pública (se puede volver a publicar)
   await page.getByRole("link", { name: "Desarrolladora Frontend Junior" }).click();
   await page.getByRole("button", { name: "Opciones de «Desarrolladora Frontend Junior»" }).click();
-  await page.getByRole("menuitem", { name: "Ocultar" }).click();
-  await confirmDialog(page, "Sí, ocultar");
+  await page.getByRole("menuitem", { name: "Pausar" }).click();
+  await confirmDialog(page, "Sí, pausar");
   await expect(page.getByText("Pausada", { exact: true }).filter({ visible: true })).toBeVisible();
+  // Pausada, "Volver a publicar" queda a la vista en el encabezado.
+  await expect(page.getByRole("button", { name: "Volver a publicar" })).toBeVisible();
   expect((await visitor.goto(publicHref!))?.status()).toBe(404);
 });
 

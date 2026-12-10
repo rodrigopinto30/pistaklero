@@ -1352,7 +1352,7 @@ isOneToOne: false
 { Args: { "p_application_id": string,"p_message"?: string,"p_reason"?: Database["public"]['Enums']["rejection_reason"],"p_to": Database["public"]['Enums']["application_status"] }; Returns: undefined
                            },
 "check_can_apply":
-{ Args: { "p_job_id": string }; Returns: undefined
+{ Args: { "p_answers"?: Json,"p_job_id": string }; Returns: undefined
                            },
 "check_messages":
 { Args: Record<PropertyKey, never>; Returns: number

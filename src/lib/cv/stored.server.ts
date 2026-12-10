@@ -112,7 +112,8 @@ export async function prepareApplicationCv(
 
 /** Borra la copia preparada para una postulación que no se pudo enviar. */
 export async function discardApplicationCv(cv: ApplicationCv) {
-  await createAdminClient().storage.from(CV_BUCKET).remove([cv.path]);
+  const { error } = await createAdminClient().storage.from(CV_BUCKET).remove([cv.path]);
+  if (error) console.error("No se pudo borrar el CV de una postulación que no se envió", { message: error.message });
 }
 
 /**

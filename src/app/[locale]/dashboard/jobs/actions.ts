@@ -192,22 +192,24 @@ export async function endJobSearch(formData: FormData) {
   if (!error) {
     scheduleOutboxFlush();
     await flash("jobEnded");
-  }
+  } else await flash("actionFailed");
   refresh();
 }
 
-/** Ocultar (pausar) o volver a mostrar una oferta desde el menú ⋮ de su tarjeta. Ocultarla avisa a los postulantes. */
+/** Pausar o volver a publicar una oferta (menú ⋮ y encabezado de la oferta). Pausarla avisa a los postulantes. */
 export async function setJobVisibilityFromCard(formData: FormData) {
   const member = await requireMember();
   const jobId = z.uuid().safeParse(formData.get("jobId"));
   const visibility = z.enum(["published", "closed"]).safeParse(formData.get("visibility"));
   if (!member || !jobId.success || !visibility.success) return;
-  const { error } = await member.supabase
+  // Si no cambió nada (por ejemplo, ya se había pausado desde otra pestaña), se avisa que no se pudo.
+  const { data: changed, error } = await member.supabase
     .from("jobs")
     .update({ status: visibility.data })
     .eq("id", jobId.data)
-    .eq("status", visibility.data === "closed" ? "published" : "closed");
-  if (!error) await flash(visibility.data === "closed" ? "jobPaused" : "jobShown");
+    .eq("status", visibility.data === "closed" ? "published" : "closed")
+    .select("id");
+  await flash(!error && changed?.length ? (visibility.data === "closed" ? "jobPaused" : "jobShown") : "actionFailed");
   refresh();
 }
 
@@ -220,7 +222,7 @@ export async function deleteJobFromCard(formData: FormData) {
   if (!error) {
     scheduleOutboxFlush();
     await flash("jobDeleted");
-  }
+  } else await flash("actionFailed");
   refresh();
   // Desde la página de la oferta (que deja de existir), a Mis ofertas.
   if (!error && formData.has("leave")) redirect({ href: "/dashboard/jobs", locale: parseLocale(formData.get("leave")) });
