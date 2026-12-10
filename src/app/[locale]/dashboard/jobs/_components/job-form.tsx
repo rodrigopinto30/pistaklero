@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { CountryPicker } from "@/components/forms/country-picker";
 import { useActionState, useRef, useState } from "react";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
 import type { FieldError } from "@/lib/forms";
@@ -12,11 +11,12 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { idleState } from "@/lib/forms";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "@/lib/validation/profile";
-import { COUNTRY_SCOPES, EMPLOYMENT_TYPES, QUESTION_TYPES, APPLY_MODES, SENIORITIES, VALID_DAYS, WORK_MODES } from "@/lib/validation/job";
+import { EMPLOYMENT_TYPES, QUESTION_TYPES, APPLY_MODES, SENIORITIES, VALID_DAYS, WORK_MODES } from "@/lib/validation/job";
 import { saveJob } from "../actions";
 import { RichTextarea } from "@/components/editor/rich-textarea";
 import { Tip } from "@/components/tip";
 import { RequirementsEditor } from "./requirements-editor";
+import { CountryScopeFields } from "./country-scope-fields";
 import { AREAS } from "@/lib/areas";
 import { useKeepOnReset } from "@/components/forms/use-keep-on-reset";
 
@@ -126,7 +126,6 @@ export function JobFields({
   const tForm = useTranslations("Form");
   const tAreas = useTranslations("Areas");
   const [applyMode, setApplyMode] = useState<(typeof APPLY_MODES)[number]>(v("applyMode") === "external" ? "external" : "pistaklero");
-  const [countryScope, setCountryScope] = useState(v("countryScope") || "unspecified");
 
   const select = (name: string, options: readonly string[], label: (o: string) => string) =>
     function SelectControl(p: object) {
@@ -175,41 +174,7 @@ export function JobFields({
               {select("workMode", WORK_MODES, (o) => t(`workModeOptions.${o as (typeof WORK_MODES)[number]}`))}
             </Field>
           </FieldGrid>
-          {/* Dónde: sin especificar, global o uno o varios países. El selector no desaparece: se habilita con "Elegir países". */}
-          <div role="radiogroup" aria-labelledby={`${prefix}-countryScope-label`} className="flex flex-col gap-2">
-            <p id={`${prefix}-countryScope-label`} className="text-sm font-medium">
-              {t("countryScope")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {COUNTRY_SCOPES.map((scope) => (
-                <label
-                  key={scope}
-                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-3 text-sm has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-ring"
-                >
-                  <input
-                    type="radio"
-                    name="countryScope"
-                    value={scope}
-                    defaultChecked={v("countryScope") === scope}
-                    onChange={() => setCountryScope(scope)}
-                    className="size-4 shrink-0 accent-primary"
-                  />
-                  {t(`countryScopes.${scope}`)}
-                </label>
-              ))}
-            </div>
-          </div>
-          <Field id={`${prefix}-countries`} name="countries" label={t("countries")} required={countryScope === "countries"} hint={t("countriesHint")} error={errors.countries}>
-            {(p) => (
-              <CountryPicker
-                {...p}
-                multiple
-                options={countries}
-                defaultValue={v("countries").split(",").filter(Boolean)}
-                disabled={countryScope !== "countries"}
-              />
-            )}
-          </Field>
+          <CountryScopeFields prefix={prefix} v={v} errors={errors} countries={countries} />
           <FieldGrid className="sm:grid-cols-2">
             <Field id={`${prefix}-city`} name="city" label={t("city")} error={errors.city}>
               {(p) => <Input {...p} maxLength={80} defaultValue={v("city")} />}

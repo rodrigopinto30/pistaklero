@@ -10,7 +10,7 @@ const position = (overrides: Partial<ExtractedImport["positions"][number]> = {})
   seniority: "junior",
   employmentType: "full_time",
   workMode: "hybrid",
-  country: "ar",
+  countries: ["ar"],
   city: "Córdoba",
   salaryMin: null,
   salaryMax: null,
@@ -30,7 +30,7 @@ describe("normalizeImport", () => {
       companyWebsite: "https://acme.com",
       positions: [position({ applyUrl: "https://acme.com/empleos/1" }), position({ title: "Diseñadora UX", applyUrl: "http://acme.com/2" })],
     });
-    expect(first.values).toMatchObject({ confidential: "", companyName: "Acme", companyWebsite: "https://acme.com", externalUrl: "https://acme.com/empleos/1", country: "AR" });
+    expect(first.values).toMatchObject({ confidential: "", companyName: "Acme", companyWebsite: "https://acme.com", externalUrl: "https://acme.com/empleos/1", countryScope: "countries", countries: "AR" });
     // Un enlace http pasa a https; algo que no es un enlace, no se propone.
     expect(second.values).toMatchObject({ title: "Diseñadora UX", externalUrl: "https://acme.com/2" });
   });
@@ -45,7 +45,7 @@ describe("normalizeImport", () => {
       isJobPosting: true,
       companyName: "Acme",
       companyWebsite: null,
-      positions: [position({ applyUrl: "mandá tu CV por DM", seniority: null, workMode: "remote", inferred: ["workMode"], country: "XX", salaryMin: 1000, salaryMax: 1500, salaryCurrency: "USD" })],
+      positions: [position({ applyUrl: "mandá tu CV por DM", seniority: null, workMode: "remote", inferred: ["workMode"], countries: ["XX", "uy", "AR", "UY"], salaryMin: 1000, salaryMax: 1500, salaryCurrency: "USD" })],
     });
     expect(only.review).toEqual([
       { field: "workMode", reason: "inferred" },
@@ -53,7 +53,7 @@ describe("normalizeImport", () => {
       // El posteo no dice el período ni si es bruto o neto: mensual y bruto, para revisar.
       { field: "salary", reason: "missing" },
     ]);
-    expect(only.values).toMatchObject({ externalUrl: "", seniority: "junior", country: "", salaryMin: "1000", salaryMax: "1500", salaryPeriod: "month", salaryBasis: "gross" });
+    expect(only.values).toMatchObject({ externalUrl: "", seniority: "junior", countryScope: "countries", countries: "UY,AR", salaryMin: "1000", salaryMax: "1500", salaryPeriod: "month", salaryBasis: "gross" });
   });
 
   it("salario con un solo extremo («Hasta USD 7K»), y sin salario si no tiene sentido", () => {
@@ -77,7 +77,7 @@ describe("normalizeImport", () => {
 });
 
 describe("importedJobSchema", () => {
-  const base = { externalUrl: "https://www.linkedin.com/posts/x-activity-1", title: "Analista", summary: "Armar tableros de ventas para el equipo.", language: "es", seniority: "junior", employmentType: "full_time", workMode: "remote", city: "", validDays: "30" };
+  const base = { externalUrl: "https://www.linkedin.com/posts/x-activity-1", title: "Analista", summary: "Armar tableros de ventas para el equipo.", language: "es", seniority: "junior", employmentType: "full_time", workMode: "remote", countryScope: "unspecified", city: "", validDays: "30" };
 
   it("confidencial: sin campos de empresa", () => {
     expect(importedJobSchema.safeParse({ ...base, confidential: "on" }).success).toBe(true);
@@ -91,6 +91,15 @@ describe("importedJobSchema", () => {
     expect(importedJobSchema.safeParse({ ...company, salaryMax: "7000", salaryCurrency: "USD" }).error?.issues.map((i) => i.path[0])).toEqual(["salaryPeriod", "salaryBasis"]);
     expect(importedJobSchema.safeParse({ ...company, ...salary }).error?.issues.map((i) => i.message)).toEqual(["salary_amount"]);
     expect(importedJobSchema.safeParse({ ...company, ...salary, salaryMin: "1000", salaryMax: "9000" }).error?.issues.map((i) => i.message)).toEqual(["range_too_wide"]);
+  });
+
+  it("dónde: varios países (remota desde Argentina, Uruguay o México), y presencial con país", () => {
+    const company = { ...base, companyName: "Acme" };
+    const several = importedJobSchema.safeParse({ ...company, countryScope: "countries", countries: "AR,UY,MX" });
+    expect(several.data?.countries).toEqual(["AR", "UY", "MX"]);
+    expect(importedJobSchema.safeParse({ ...company, countryScope: "countries", countries: "" }).error?.issues[0].message).toBe("countries_required");
+    expect(importedJobSchema.safeParse({ ...company, workMode: "onsite", countryScope: "global" }).error?.issues[0].message).toBe("required_unless_remote");
+    expect(importedJobSchema.safeParse({ ...company, workMode: "onsite", countryScope: "countries", countries: ["MX"] }).success).toBe(true);
   });
 
   it("si no es confidencial, la empresa es obligatoria", () => {

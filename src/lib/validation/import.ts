@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { COUNTRY_CODES } from "@/lib/geo";
-import { EMPLOYMENT_TYPES, SENIORITIES, VALID_DAYS, WORK_MODES } from "./job";
+import { COUNTRY_SCOPES, EMPLOYMENT_TYPES, SENIORITIES, VALID_DAYS, WORK_MODES } from "./job";
 import { optionalHttpsUrl } from "./onboarding";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "./profile";
 
@@ -24,7 +24,13 @@ export const importedJobSchema = z
     seniority: z.enum(SENIORITIES),
     employmentType: z.enum(EMPLOYMENT_TYPES),
     workMode: z.enum(WORK_MODES),
-    country: z.preprocess(emptyToUndefined, z.enum(COUNTRY_CODES).optional()),
+    // Dónde: sin especificar, global o uno o varios países (como en las ofertas de las empresas). Los
+    // países llegan como un campo por país o separados por comas (el asistente de varias posiciones).
+    countryScope: z.enum(COUNTRY_SCOPES),
+    countries: z.preprocess(
+      (value) => (typeof value === "string" ? value.split(",").filter(Boolean) : (value ?? [])),
+      z.array(z.enum(COUNTRY_CODES)).max(30)
+    ),
     city: z.string().trim().max(80),
     salaryMin: optionalNumber,
     salaryMax: optionalNumber,
@@ -37,8 +43,11 @@ export const importedJobSchema = z
     if (!job.confidential && job.companyName.length < 2) {
       ctx.addIssue({ code: "custom", path: ["companyName"], message: "required" });
     }
-    if (job.workMode !== "remote" && !job.country) {
-      ctx.addIssue({ code: "custom", path: ["country"], message: "required_unless_remote" });
+    if (job.countryScope === "countries" && job.countries.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["countries"], message: "countries_required" });
+    } else if (job.workMode !== "remote" && job.countryScope !== "countries") {
+      // Presencial o híbrida: hay que decir en qué país (la base también lo pide en las importadas).
+      ctx.addIssue({ code: "custom", path: ["countries"], message: "required_unless_remote" });
     }
     // Salario opcional. Si está: el mínimo, el máximo o los dos ("Hasta USD 7K" va solo en el máximo),
     // con moneda, período y bruto/neto.

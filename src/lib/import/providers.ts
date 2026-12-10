@@ -7,12 +7,14 @@ import {
   htmlToText,
   inferSeniority,
   isoCountry,
+  locationsFromText,
   mapEmploymentType,
   safeHttpsUrl,
   salary,
   type SalaryPeriod,
   summarize,
   type SyncedJob,
+  uniqueCountries,
   type WorkMode,
   workModeFromText,
 } from "./normalize";
@@ -57,7 +59,7 @@ const leverJob = z.object({
   additionalPlain: text,
   country: text,
   workplaceType: text,
-  categories: z.object({ commitment: text, location: text }).nullish(),
+  categories: z.object({ commitment: text, location: text, allLocations: z.array(z.string()).nullish() }).nullish(),
   salaryRange: z.object({ min: z.number().nullish(), max: z.number().nullish(), currency: text, interval: text }).nullish(),
 });
 
@@ -79,6 +81,9 @@ const ashbyJob = z.object({
   employmentType: text,
   descriptionPlain: text,
   address: z.object({ postalAddress: z.object({ addressCountry: text, addressLocality: text }).nullish() }).nullish(),
+  secondaryLocations: z
+    .array(z.object({ location: text, address: z.object({ postalAddress: z.object({ addressCountry: text }).nullish() }).nullish() }))
+    .nullish(),
   compensation: z.object({ compensationTiers: z.array(z.object({ components: z.array(ashbySalary).nullish() })).nullish() }).nullish(),
 });
 
@@ -107,7 +112,7 @@ function base(title: string, body: string, language?: string | null) {
 function finish(job: Omit<SyncedJob, "url"> & { url: string | null }): SyncedJob | null {
   if (!job.url || job.title.length < 3) return null;
   // Presencial o híbrida necesita país (igual que en las ofertas nativas).
-  if (job.workMode !== "remote" && !job.country) return null;
+  if (job.workMode !== "remote" && job.countries.length === 0) return null;
   return { ...job, url: job.url, city: job.workMode === "remote" ? null : job.city };
 }
 
@@ -128,7 +133,6 @@ const normalizers: { [P in Provider]: { url: (token: string) => string; list: (b
       const parsed = greenhouseJob.safeParse(raw);
       if (!parsed.success) return null;
       const j = parsed.data;
-      const where = [j.location?.name, ...(j.offices ?? []).map((o) => o.location ?? o.name)].filter(Boolean).join(" · ");
       const workMode: WorkMode = workModeFromText(j.location?.name) ?? "onsite";
       const body = htmlToText(j.content ?? "");
       return finish({
@@ -138,7 +142,11 @@ const normalizers: { [P in Provider]: { url: (token: string) => string; list: (b
         seniority: inferSeniority(j.title),
         employmentType: mapEmploymentType(j.title),
         workMode,
-        country: countryFromText(j.offices?.[0]?.location) ?? countryFromText(j.location?.name) ?? countryFromText(where),
+        // Todas las oficinas y las ubicaciones del texto ("Buenos Aires, Argentina; Montevideo, Uruguay").
+        countries: uniqueCountries([
+          ...(j.offices ?? []).map((o) => countryFromText(o.location) ?? countryFromText(o.name)),
+          ...locationsFromText(j.location?.name).map(countryFromText),
+        ]),
         city: cityFromText(j.offices?.[0]?.location ?? j.location?.name),
       });
     },
@@ -158,7 +166,12 @@ const normalizers: { [P in Provider]: { url: (token: string) => string; list: (b
         seniority: inferSeniority(j.text),
         employmentType: mapEmploymentType(j.categories?.commitment, j.text),
         workMode: workModeFromText(j.workplaceType) ?? workModeFromText(j.categories?.location) ?? "onsite",
-        country: isoCountry(j.country) ?? countryFromText(j.categories?.location),
+        // El país explícito manda (el texto "Atlanta, Georgia" no es Georgia); las otras ubicaciones suman
+        // solo si la oferta tiene varias.
+        countries: uniqueCountries([
+          isoCountry(j.country) ?? countryFromText(j.categories?.location),
+          ...((j.categories?.allLocations?.length ?? 0) > 1 ? (j.categories?.allLocations ?? []).map(countryFromText) : []),
+        ]),
         city: cityFromText(j.categories?.location),
         ...salary(range?.min, range?.max, range?.currency, PERIODS[range?.interval ?? ""] ?? null),
       });
@@ -180,7 +193,10 @@ const normalizers: { [P in Provider]: { url: (token: string) => string; list: (b
         seniority: inferSeniority(j.title),
         employmentType: mapEmploymentType(j.employmentType, j.title),
         workMode: workModeFromText(j.workplaceType) ?? (j.isRemote ? "remote" : (workModeFromText(j.location) ?? "onsite")),
-        country: countryFromText(address?.addressCountry) ?? countryFromText(j.location),
+        countries: uniqueCountries([
+          countryFromText(address?.addressCountry) ?? countryFromText(j.location),
+          ...(j.secondaryLocations ?? []).map((s) => countryFromText(s.address?.postalAddress?.addressCountry) ?? countryFromText(s.location)),
+        ]),
         city: address?.addressLocality?.slice(0, 80) || cityFromText(j.location),
         ...salary(pay?.minValue, pay?.maxValue, pay?.currencyCode, PERIODS[pay?.interval ?? ""] ?? null),
       });
@@ -201,7 +217,7 @@ const normalizers: { [P in Provider]: { url: (token: string) => string; list: (b
         seniority: inferSeniority(j.title, j.experience),
         employmentType: mapEmploymentType(j.employment_type, j.title),
         workMode: j.telecommuting ? "remote" : "onsite",
-        country: isoCountry(location?.countryCode) ?? countryFromText(j.country),
+        countries: uniqueCountries([...(j.locations ?? []).map((l) => isoCountry(l.countryCode)), countryFromText(j.country)]),
         city: (location?.city ?? j.city)?.slice(0, 80) || null,
       });
     },

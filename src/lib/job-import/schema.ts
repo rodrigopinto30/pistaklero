@@ -54,7 +54,7 @@ export const extractedImportSchema = z.object({
       seniority: z.enum(SENIORITIES).nullable(),
       employmentType: z.enum(EMPLOYMENT_TYPES).nullable(),
       workMode: z.enum(WORK_MODES).nullable(),
-      country: z.string().nullable(),
+      countries: z.array(z.string()),
       city: z.string().nullable(),
       salaryMin: z.number().nullable(),
       salaryMax: z.number().nullable(),
@@ -62,7 +62,7 @@ export const extractedImportSchema = z.object({
       salaryPeriod: z.enum(SALARY_PERIODS).nullable(),
       salaryBasis: z.enum(SALARY_BASES).nullable(),
       applyUrl: z.string().nullable(),
-      inferred: z.array(z.enum(["seniority", "employmentType", "workMode", "language"])),
+      inferred: z.array(z.enum(["seniority", "employmentType", "workMode", "countries", "language"])),
     })
   ),
 });

@@ -36,11 +36,48 @@ describe("fetchBoard", () => {
           seniority: "semi_senior",
           employmentType: "full_time",
           workMode: "remote",
-          country: "DE",
+          countries: ["DE"],
           city: null,
         },
       ],
     });
+  });
+
+  it("una oferta en varias ubicaciones guarda todos los países", async () => {
+    const greenhouse = await fetchBoard(
+      "greenhouse",
+      "acme",
+      fakeFetch({
+        jobs: [
+          {
+            id: 1,
+            title: "Backend Engineer",
+            absolute_url: "https://job-boards.greenhouse.io/acme/jobs/1",
+            location: { name: "Remote - Argentina; Remote - Uruguay" },
+            offices: [{ name: "Mexico City", location: "Ciudad de México, Mexico" }],
+            content: "Remote team.",
+          },
+        ],
+      })
+    );
+    expect(greenhouse.ok && greenhouse.jobs[0].countries).toEqual(["MX", "AR", "UY"]);
+
+    const workable = await fetchBoard(
+      "workable",
+      "acme",
+      fakeFetch({
+        jobs: [
+          {
+            shortcode: "AB12",
+            title: "QA Analyst",
+            url: "https://apply.workable.com/j/AB12",
+            telecommuting: true,
+            locations: [{ countryCode: "AR" }, { countryCode: "UY" }, { countryCode: "AR" }],
+          },
+        ],
+      })
+    );
+    expect(workable.ok && workable.jobs[0].countries).toEqual(["AR", "UY"]);
   });
 
   it("Lever: híbrida con sueldo y país", async () => {
@@ -62,7 +99,7 @@ describe("fetchBoard", () => {
     );
     expect(result.ok && result.jobs[0]).toMatchObject({
       workMode: "hybrid",
-      country: "US",
+      countries: ["US"],
       city: "Atlanta",
       salaryMin: 85000,
       salaryMax: 175000,
@@ -103,7 +140,7 @@ describe("fetchBoard", () => {
       })
     );
     expect(result).toMatchObject({ ok: true, skipped: 1 });
-    expect(result.ok && result.jobs[0]).toMatchObject({ workMode: "remote", country: null, salaryMin: 150000, salaryCurrency: "EUR" });
+    expect(result.ok && result.jobs[0]).toMatchObject({ workMode: "remote", countries: [], salaryMin: 150000, salaryCurrency: "EUR" });
   });
 
   it("Workable: presencial con país por código", async () => {
@@ -128,7 +165,7 @@ describe("fetchBoard", () => {
         ],
       })
     );
-    expect(result.ok && result.jobs[0]).toMatchObject({ workMode: "onsite", country: "GB", city: "London", seniority: "semi_senior" });
+    expect(result.ok && result.jobs[0]).toMatchObject({ workMode: "onsite", countries: ["GB"], city: "London", seniority: "semi_senior" });
   });
 
   it("informa los errores sin tirar excepciones", async () => {

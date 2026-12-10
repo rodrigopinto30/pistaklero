@@ -84,6 +84,9 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(wizard.getByRole("heading", { name: /^Posición 1 de 2/ })).toBeFocused();
   await expect(wizard.getByRole("textbox", { name: /^Empresa/ })).toHaveValue("Nimbo Labs");
   await expectNoA11yViolations(page);
+  // Remota desde Argentina, Uruguay o México: los tres países.
+  await expect(wizard.getByRole("radio", { name: "Elegir países" })).toBeChecked();
+  await expect(wizard.getByRole("list", { name: "Países elegidos" }).getByRole("listitem")).toHaveCount(3);
   await expect(wizard.getByLabel(/^Mínimo/)).toHaveValue("");
   await expect(wizard.getByLabel(/^Máximo/)).toHaveValue("7000");
 
@@ -112,6 +115,7 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await visitor.goto(`/es?q=${encodeURIComponent(`Frontend ${run}`)}`);
   const card = visitor.getByRole("article").filter({ hasText: `Desarrolladora Frontend ${run}` });
   await expect(card.getByText("Nimbo Labs")).toBeVisible();
+  await expect(card.getByText(/Argentina, Uruguay \+1/)).toBeVisible();
   // El posteo decía "Hasta USD 7K": solo el máximo.
   await expect(card.getByText(/^Hasta\s7\.?000\sUS\$/)).toBeVisible();
   await expect(card.getByRole("link", { name: /^Ver la publicación original de Desarrolladora Frontend/ })).toBeVisible();

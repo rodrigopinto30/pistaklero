@@ -18,7 +18,8 @@ export type SyncedJob = {
   seniority: Seniority;
   employmentType: EmploymentType;
   workMode: WorkMode;
-  country: string | null;
+  /** Todos los países de la oferta (una oferta puede estar en varias ubicaciones), sin repetir. */
+  countries: string[];
   city: string | null;
   salaryMin?: number;
   salaryMax?: number;
@@ -168,6 +169,16 @@ export function countryFromText(value: string | null | undefined) {
     if (CA_PROVINCES.has(part)) return "CA";
   }
   return null;
+}
+
+/** Los países distintos de una lista (los que no se reconocieron, afuera), como mucho 30. */
+export function uniqueCountries(codes: (string | null | undefined)[]) {
+  return [...new Set(codes.filter((code): code is string => Boolean(code)))].slice(0, 30);
+}
+
+/** Varias ubicaciones en un solo texto: "Buenos Aires, Argentina; Montevideo, Uruguay". */
+export function locationsFromText(value: string | null | undefined) {
+  return (value ?? "").split(/[;\n]|\s\|\s/).map((part) => part.trim()).filter(Boolean);
 }
 
 /** Primera parte de una ubicación, si no es un país ni "Remote". */
