@@ -1232,7 +1232,8 @@
         "invalid_companyName": "Enter the company name.",
         "invalid_websiteUrl": "The website must start with https://.",
         "invalid_provider": "Choose a system.",
-        "invalid_boardToken": "The identifier can only contain letters, numbers, dots, hyphens and underscores."
+        "invalid_boardToken": "The identifier can only contain letters, numbers, dots, hyphens and underscores.",
+        "company_exists": "That domain already belongs to a company on Pistaklero: jobs aren't imported under its name."
       },
       "syncErrors": {
         "not_found": "We couldn't find that board: check the identifier.",
@@ -1246,7 +1247,7 @@
     "readTitle": "Read the job with AI",
     "confidential": "Confidential company",
     "confidentialHint": "For posts that don't say which company is hiring. The job shows “Confidential company”, with no logo or company page.",
-    "step": "Position {current} of {total}",
+    "step": "Position {current} of {total}: {title}",
     "skip": "Skip this position",
     "publishedOne": "You published “{title}”.",
     "skippedOne": "You skipped “{title}”.",

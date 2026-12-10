@@ -11,6 +11,30 @@ const httpsOrEmpty = (url: string | null) => {
   return parsed.success ? (parsed.data ?? "") : "";
 };
 
+/** Hosts que no son el sitio de una empresa (redes, acortadores, formularios): no sirven para identificarla. */
+const NOT_A_COMPANY_SITE = /(^|\.)(linkedin\.com|lnkd\.in|x\.com|twitter\.com|t\.co|facebook\.com|fb\.com|instagram\.com|threads\.(net|com)|tiktok\.com|youtube\.com|google\.com|forms\.gle|bit\.ly|tinyurl\.com|linktr\.ee|wa\.me|whatsapp\.com|typeform\.com|forms\.office\.com)$/i;
+
+function companySite(url: string | null) {
+  const site = httpsOrEmpty(url);
+  if (!site) return "";
+  return NOT_A_COMPANY_SITE.test(new URL(site).hostname) ? "" : site;
+}
+
+/** Los posteos traen el contacto de quien publica: el resumen es público, así que se saca. */
+export function withoutContacts(text: string) {
+  return text
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "")
+    // Un teléfono: 8 o más dígitos. Un monto con separador de miles ("1.500.000") o un rango de años, no.
+    .replace(/\+?\d[\d\s().-]{7,}\d/g, (match) => {
+      const digits = match.replace(/\D/g, "").length;
+      const amount = /^\d{1,3}([.,]\d{3})+(\s*-\s*\d{1,3}([.,]\d{3})+)?$/.test(match.trim());
+      const years = /^(19|20)\d{2}\s*-\s*(19|20)\d{2}$/.test(match.trim());
+      return digits >= 8 && !amount && !years ? "" : match;
+    })
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
 /**
  * Limpia lo que leyó Claude para "Importar una oferta" del admin: los valores del formulario de revisión,
  * uno por posición. Si el posteo no dice la empresa, queda marcada como confidencial. Lo que no estaba
@@ -19,7 +43,7 @@ const httpsOrEmpty = (url: string | null) => {
 export function normalizeImport(posting: ExtractedImport): PostingPrefill[] {
   const companyName = clip(posting.companyName, 80);
   const confidential = companyName.length < 2;
-  const companyWebsite = confidential ? "" : httpsOrEmpty(posting.companyWebsite);
+  const companyWebsite = confidential ? "" : companySite(posting.companyWebsite);
 
   return posting.positions.map((position) => {
     const review: ReviewItem[] = [];
@@ -47,8 +71,8 @@ export function normalizeImport(posting: ExtractedImport): PostingPrefill[] {
         companyName: confidential ? "" : companyName,
         companyWebsite,
         externalUrl: httpsOrEmpty(position.applyUrl),
-        title: clip(position.title, 100),
-        summary: clip(position.summary, 600),
+        title: clip(withoutContacts(position.title), 100),
+        summary: clip(withoutContacts(position.summary), 600),
         language: position.language,
         seniority: position.seniority ?? "junior",
         employmentType: position.employmentType ?? "full_time",

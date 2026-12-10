@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeImport } from "./normalize-import";
+import { normalizeImport, withoutContacts } from "./normalize-import";
 import type { ExtractedImport } from "./schema";
 import { importedJobSchema } from "@/lib/validation/import";
 
@@ -66,5 +66,25 @@ describe("importedJobSchema", () => {
     const result = importedJobSchema.safeParse({ ...base, companyName: "" });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].path).toEqual(["companyName"]);
+  });
+});
+
+describe("datos que no van", () => {
+  it("sin sitio si es una red social, y sin emails ni teléfonos en el resumen", () => {
+    const [only] = normalizeImport({
+      isJobPosting: true,
+      companyName: "Acme",
+      companyWebsite: "https://www.linkedin.com/company/acme",
+      positions: [position({ summary: "Buscamos analista. Mandá tu CV a maria.perez@gmail.com o al +54 11 5555-1234 y te contactamos." })],
+    });
+    expect(only.values.companyWebsite).toBe("");
+    expect(only.values.summary).toBe("Buscamos analista. Mandá tu CV a o al y te contactamos.");
+  });
+});
+
+describe("withoutContacts", () => {
+  it("deja montos y años, saca teléfonos", () => {
+    expect(withoutContacts("Salario 1.500.000 - 2.000.000 ARS, contrato 2026 - 2027.")).toBe("Salario 1.500.000 - 2.000.000 ARS, contrato 2026 - 2027.");
+    expect(withoutContacts("Llamá al 11-5555-1234 o al 1155551234.")).toBe("Llamá al o al .");
   });
 });

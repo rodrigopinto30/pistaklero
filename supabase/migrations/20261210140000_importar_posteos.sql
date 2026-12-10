@@ -38,6 +38,7 @@ revoke execute on function public.admin_confidential_company() from public, anon
 grant execute on function public.admin_confidential_company() to authenticated;
 
 -- Al importar con un nombre, nunca reusar la confidencial (aunque alguien escriba "Empresa confidencial").
+-- Con un dominio, solo una empresa sin reclamar de ese dominio.
 create or replace function public.admin_upsert_unclaimed_company(p_name text, p_website_url text)
 returns uuid
 language plpgsql
@@ -57,7 +58,13 @@ begin
   end if;
 
   if v_domain is not null then
-    select id into v_id from public.companies where domain = v_domain;
+    -- Solo se reusa una empresa sin reclamar. Si el dominio ya es de una empresa real (activa, oficial
+    -- o suspendida), no se le cuelgan ofertas de terceros: un posteo falso no puede usar su nombre.
+    select id into v_id from public.companies
+    where domain = v_domain and status = 'unclaimed' and not is_official and not is_confidential;
+    if v_id is null and exists (select 1 from public.companies where domain = v_domain) then
+      raise exception 'company_exists' using errcode = 'P0001';
+    end if;
   else
     select id into v_id from public.companies
     where lower(name) = lower(trim(p_name)) and status = 'unclaimed' and not is_confidential limit 1;
@@ -217,6 +224,9 @@ as $$
     || '|instagram\.com/(p|reel)/'
     || '|threads\.(net|com)/@[^/?#]+/post/)'), false)
 $$;
+
+revoke execute on function public.is_social_post_url(text) from public, anon;
+grant execute on function public.is_social_post_url(text) to authenticated, service_role;
 
 alter table public.jobs add column external_is_post boolean generated always as (public.is_social_post_url(external_url)) stored;
 

@@ -282,8 +282,9 @@ export async function searchCompaniesToBlock(_prev: CompanySearchState, formData
   const pattern = `%${query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   // Dos consultas parametrizadas (por nombre y por dominio) en lugar de armar un filtro `or` con texto.
   const [{ data: byName }, { data: byDomain }, { data: blocked }] = await Promise.all([
-    auth.supabase.from("companies").select("id, name, domain").ilike("name", pattern).limit(6),
-    auth.supabase.from("companies").select("id, name, domain").ilike("domain", pattern).limit(6),
+    // La empresa confidencial no es una empresa: bloquearla escondería ofertas de empleadores distintos.
+    auth.supabase.from("companies").select("id, name, domain").eq("is_confidential", false).ilike("name", pattern).limit(6),
+    auth.supabase.from("companies").select("id, name, domain").eq("is_confidential", false).ilike("domain", pattern).limit(6),
     auth.supabase.from("candidate_blocked_companies").select("company_id"),
   ]);
   const blockedIds = new Set((blocked ?? []).map((b) => b.company_id));

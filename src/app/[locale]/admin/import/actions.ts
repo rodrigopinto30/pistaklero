@@ -51,6 +51,8 @@ export async function publishImportedJob(_prev: FormState, formData: FormData): 
   const { data: companyId, error: companyError } = d.confidential
     ? await supabase.rpc("admin_confidential_company")
     : await supabase.rpc("admin_upsert_unclaimed_company", { p_name: d.companyName, p_website_url: d.companyWebsite ?? "" });
+  // El dominio ya es de una empresa registrada: no se importan ofertas a su nombre.
+  if (companyError?.message === "company_exists") return errorState(values, { companyWebsite: { code: "invalid" } }, "company_exists");
   if (companyError || !companyId) return errorState(values, {}, dbErrorCode(companyError));
 
   const { error } = await supabase.from("jobs").insert({
@@ -114,7 +116,8 @@ export async function addImportSource(_prev: SourceState, formData: FormData): P
     p_board_token: parsed.data.boardToken,
   });
   if (error || !sourceId) {
-    return { status: "error", code: error?.message === "source_exists" ? "source_exists" : "unknown", run };
+    const code = error?.message === "source_exists" || error?.message === "company_exists" ? error.message : "unknown";
+    return { status: "error", code, run };
   }
   await syncImportSource(sourceId);
   refresh();

@@ -1232,7 +1232,8 @@
         "invalid_companyName": "Escribí el nombre de la empresa.",
         "invalid_websiteUrl": "El sitio tiene que empezar con https://.",
         "invalid_provider": "Elegí un sistema.",
-        "invalid_boardToken": "El identificador solo puede tener letras, números, puntos, guiones y guiones bajos."
+        "invalid_boardToken": "El identificador solo puede tener letras, números, puntos, guiones y guiones bajos.",
+        "company_exists": "Ese dominio ya es de una empresa registrada en Pistaklero: no se importan ofertas a su nombre."
       },
       "syncErrors": {
         "not_found": "No encontramos ese tablero: revisá el identificador.",
@@ -1246,7 +1247,7 @@
     "readTitle": "Leer la oferta con IA",
     "confidential": "Empresa confidencial",
     "confidentialHint": "Para posteos que no dicen qué empresa busca. La oferta dice «Empresa confidencial», sin logo ni página de empresa.",
-    "step": "Posición {current} de {total}",
+    "step": "Posición {current} de {total}: {title}",
     "skip": "Saltear esta posición",
     "publishedOne": "Publicaste «{title}».",
     "skippedOne": "Salteaste «{title}».",

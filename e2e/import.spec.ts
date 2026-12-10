@@ -73,16 +73,17 @@ test("el admin importa posteos: varias posiciones de a una y una empresa confide
   await read.getByLabel("Texto de la oferta").fill(`Nimbo Labs busca varias personas para su equipo de producto ${run}.`);
   await read.getByRole("button", { name: "Generar oferta" }).last().click();
   await expect(read.getByText("Encontramos 2 posiciones: revisalas de a una.")).toBeVisible();
-  await expect(review.getByRole("heading", { name: "Posición 1 de 2" })).toBeVisible();
+  await expect(review.getByRole("heading", { name: "Posición 1 de 2: Desarrolladora Frontend" })).toBeVisible();
   await expect(review.getByRole("textbox", { name: /^Empresa/ })).toHaveValue("Nimbo Labs");
   await expectNoA11yViolations(page);
 
   await review.getByLabel(/^Enlace a la oferta o al posteo original/).fill(post);
   await review.getByLabel(/^Puesto/).fill(`Desarrolladora Frontend ${run}`);
   await review.getByRole("button", { name: "Publicar oferta importada" }).click();
-  await expect(review.getByRole("status").filter({ hasText: `Publicaste «Desarrolladora Frontend ${run}».` })).toBeVisible();
-  // La segunda trae el enlace de la primera; la salteamos.
-  await expect(review.getByRole("heading", { name: "Posición 2 de 2" })).toBeFocused();
+  // La segunda: el foco va a su título, que cuenta qué pasó con la anterior y trae el enlace (no tenía uno propio).
+  const second = review.getByRole("heading", { name: "Posición 2 de 2: QA Analyst" });
+  await expect(second).toBeFocused();
+  await expect(second).toHaveAccessibleDescription(`Publicaste «Desarrolladora Frontend ${run}».`);
   await expect(review.getByLabel(/^Enlace a la oferta o al posteo original/)).toHaveValue(post);
   await review.getByRole("button", { name: "Saltear esta posición" }).click();
   await expect(review.getByRole("heading", { name: "Publicaste 1 de 2 posiciones." })).toBeFocused();
@@ -99,12 +100,25 @@ test("el admin importa posteos: varias posiciones de a una y una empresa confide
   await read.getByLabel("Imagen o PDF de la oferta").setInputFiles({ name: "posteo.png", mimeType: "image/png", buffer: PNG });
   await read.getByRole("button", { name: "Generar oferta" }).first().click();
   await expect(read.getByText("¡Listo! Completamos el formulario.")).toBeVisible();
-  await expect(review.getByRole("checkbox", { name: "Empresa confidencial" })).toBeChecked();
-  await expect(review.getByRole("textbox", { name: /^Empresa/ })).toHaveCount(0);
+  const confidentialBox = review.getByRole("checkbox", { name: "Empresa confidencial" });
+  await expect(confidentialBox).toBeChecked();
+  await expect(review.getByRole("textbox", { name: /^Empresa/ })).toBeHidden();
+  // Al desmarcar y volver a marcar, lo escrito en Empresa no se pierde.
+  await confidentialBox.uncheck();
+  await review.getByRole("textbox", { name: /^Empresa/ }).fill("Borrador");
+  await confidentialBox.check();
+  await confidentialBox.uncheck();
+  await expect(review.getByRole("textbox", { name: /^Empresa/ })).toHaveValue("Borrador");
+  await confidentialBox.check();
   await review.getByLabel(/^Enlace a la oferta o al posteo original/).fill(`https://www.linkedin.com/posts/reclutadora_analista-activity-${run}`);
   await review.getByLabel(/^Puesto/).fill(`Analista de Datos ${run}`);
   await review.getByRole("button", { name: "Publicar oferta importada" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "la oferta importada ya está publicada" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "la oferta importada ya está publicada" })).toBeFocused();
+
+  // "Importar otra" limpia también lo de arriba.
+  await review.getByRole("button", { name: "Importar otra oferta" }).click();
+  await expect(read.getByRole("heading", { name: "Leer la oferta con IA" })).toBeFocused();
+  await expect(read.getByLabel("Imagen o PDF de la oferta")).toHaveValue("");
 
   await page.goto(`/es?q=${encodeURIComponent(`Analista de Datos ${run}`)}`);
   const confidential = page.getByRole("article").filter({ hasText: `Analista de Datos ${run}` });

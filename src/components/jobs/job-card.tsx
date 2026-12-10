@@ -100,13 +100,14 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
             <Building2 className="size-5 text-muted-foreground" />
           </span>
         )}
-        <span className="flex items-center gap-1 text-sm text-muted-foreground">
+        <span className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
           {companyName}
           {job.company_verified && !confidential && <VerifiedBadge label={t("verified")} />}
         </span>
         <span className="ml-auto flex items-center gap-2">
-          {job.source === "imported" && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
+          {/* Con "Ver la publicación original" en el botón, la insignia sobra. */}
+          {job.source === "imported" && !job.external_post && (
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
               <ExternalLink aria-hidden="true" className="size-3" />
               {t("detail.external")}
             </span>

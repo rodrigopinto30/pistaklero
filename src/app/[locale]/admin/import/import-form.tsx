@@ -29,11 +29,14 @@ function ReviewForm({
   countries,
   onPublished,
   onAnother,
+  onSkip,
 }: {
   proposed: Record<string, string>;
   countries: Option[];
   onPublished?: (values: Record<string, string>) => void;
   onAnother?: () => void;
+  /** En el asistente de varias posiciones: "Saltear esta posición", al lado de publicar. */
+  onSkip?: () => void;
 }) {
   const t = useTranslations("Import");
   const tj = useTranslations("Jobs");
@@ -46,11 +49,17 @@ function ReviewForm({
   const formRef = useFocusFirstError(state);
   const errors = state.status === "error" ? state.fieldErrors : {};
   const v = (name: string, fallback = "") => valueOf(state, name, proposed[name] ?? fallback);
+  const published = useRef<HTMLParagraphElement>(null);
+  const done = state.status === "success" && !onPublished;
+  // El formulario largo se reemplaza por el aviso: el foco va ahí (si no, queda en la nada).
+  useEffect(() => {
+    if (done) published.current?.focus();
+  }, [done]);
 
-  if (state.status === "success" && !onPublished) {
+  if (done) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <p role="status" className="w-full rounded-xl bg-primary/10 p-4 text-primary">
+        <p ref={published} tabIndex={-1} role="status" className="w-full rounded-xl bg-primary/10 p-4 text-primary focus:outline-none">
           {t("published")}
         </p>
         {onAnother && (
@@ -99,16 +108,17 @@ function ReviewForm({
           </p>
         </div>
       </div>
-      {!confidential && (
+      {/* Escondidos (no desmontados) al marcar confidencial: si se desmarca, lo escrito sigue ahí. */}
+      <div hidden={confidential}>
         <FieldGrid className="sm:grid-cols-2">
           <Field id="imp-companyName" name="companyName" label={t("companyName")} required error={errors.companyName}>
-            {(p) => <Input {...p} maxLength={80} defaultValue={v("companyName")} />}
+            {(p) => <Input {...p} maxLength={80} defaultValue={v("companyName")} disabled={confidential} />}
           </Field>
           <Field id="imp-companyWebsite" name="companyWebsite" label={t("companyWebsite")} error={errors.companyWebsite}>
-            {(p) => <Input {...p} type="url" inputMode="url" defaultValue={v("companyWebsite")} />}
+            {(p) => <Input {...p} type="url" inputMode="url" defaultValue={v("companyWebsite")} disabled={confidential} />}
           </Field>
         </FieldGrid>
-      )}
+      </div>
       <Field id="imp-externalUrl" name="externalUrl" label={t("externalUrl")} required hint={t("externalUrlHint")} error={errors.externalUrl}>
         {(p) => <Input {...p} type="url" inputMode="url" defaultValue={v("externalUrl")} />}
       </Field>
@@ -166,7 +176,15 @@ function ReviewForm({
           </Field>
         </FieldGrid>
       </fieldset>
-      <SubmitButton label={t("publish")} requireChanges={false} />
+      <div className="flex flex-wrap items-center gap-3">
+        <SubmitButton label={t("publish")} requireChanges={false} />
+        {onSkip && (
+          <Button type="button" variant="outline" onClick={onSkip}>
+            <SkipForward aria-hidden="true" />
+            {t("skip")}
+          </Button>
+        )}
+      </div>
       <FormMessage state={state} success="published" />
     </form>
   );
@@ -184,6 +202,15 @@ export function ImportForm({ aiEnabled, countries, locale }: { aiEnabled: boolea
   const t = useTranslations("Import");
   const [batch, setBatch] = useState<Batch | null>(null);
   const [manual, setManual] = useState(0);
+  // "Importar otra": se limpian también el archivo y el texto de arriba, y el foco vuelve ahí.
+  const [inputs, setInputs] = useState(0);
+  const readTitle = useRef<HTMLHeadingElement>(null);
+  const another = () => {
+    setBatch(null);
+    setManual((n) => n + 1);
+    setInputs((n) => n + 1);
+    requestAnimationFrame(() => readTitle.current?.focus());
+  };
   const handle = (state: ReadPostingState) => {
     if (state.status === "ok") setBatch({ attempt: state.attempt, positions: state.positions });
   };
@@ -192,12 +219,12 @@ export function ImportForm({ aiEnabled, countries, locale }: { aiEnabled: boolea
   return (
     <div className="flex flex-col gap-6">
       <section aria-labelledby="import-ai" className="flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-soft">
-        <h2 id="import-ai" className="flex items-center gap-2 text-lg font-semibold">
+        <h2 ref={readTitle} tabIndex={-1} id="import-ai" className="flex items-center gap-2 text-lg font-semibold focus:outline-none">
           <Sparkles aria-hidden="true" className="size-5 text-primary" />
           {t("readTitle")}
         </h2>
         {aiEnabled ? (
-          <PostingInputs locale={locale} read={readImportPosting} onResult={handle} target={{ anchor: "#import-review", announceMany: true }} />
+          <PostingInputs key={inputs} locale={locale} read={readImportPosting} onResult={handle} target={{ anchor: "#import-review", announceMany: true, listReview: false }} />
         ) : (
           <p className="text-sm text-muted-foreground">{t("aiDisabled")}</p>
         )}
@@ -209,17 +236,14 @@ export function ImportForm({ aiEnabled, countries, locale }: { aiEnabled: boolea
         </h2>
         <p className="text-sm text-muted-foreground">{t("reviewHint")}</p>
         {batch && batch.positions.length > 1 ? (
-          <PositionSteps key={batch.attempt} positions={batch.positions} countries={countries} onAnother={() => setBatch(null)} />
+          <PositionSteps key={batch.attempt} positions={batch.positions} countries={countries} onAnother={another} />
         ) : (
           // Cada lectura nueva vuelve a montar el formulario con los valores propuestos.
           <SinglePosition
             key={batch ? batch.attempt : `manual-${manual}`}
             prefill={batch?.positions[0] ?? { values: defaults, review: [] }}
             countries={countries}
-            onAnother={() => {
-              setBatch(null);
-              setManual((n) => n + 1);
-            }}
+            onAnother={another}
           />
         )}
       </section>
@@ -239,6 +263,21 @@ function SinglePosition({ prefill, countries, onAnother }: { prefill: PostingPre
 
 /** Los campos de la empresa y del enlace que pasan de una posición publicada a la siguiente. */
 const SHARED = ["confidential", "companyName", "companyWebsite", "externalUrl"] as const;
+
+/**
+ * La empresa que se publicó (por si se corrigió) pasa a la siguiente posición. El enlace, solo si la
+ * posición no trae uno propio: si cada puesto tiene su formulario, no se pisa.
+ */
+function withShared(values: Record<string, string>, shared: Record<string, string>) {
+  if (Object.keys(shared).length === 0) return values;
+  return {
+    ...values,
+    confidential: shared.confidential,
+    companyName: shared.companyName,
+    companyWebsite: shared.companyWebsite,
+    externalUrl: values.externalUrl || shared.externalUrl,
+  };
+}
 
 function PositionSteps({ positions, countries, onAnother }: { positions: PostingPrefill[]; countries: Option[]; onAnother: () => void }) {
   const t = useTranslations("Import");
@@ -261,37 +300,44 @@ function PositionSteps({ positions, countries, onAnother }: { positions: Posting
     setStep((n) => n + 1);
   };
 
+  // Lo que pasó con la anterior va junto al título que recibe el foco (así se lee, en vez de un aviso aparte).
+  const previous = last ? (last.published ? t("publishedOne", { title: last.title }) : t("skippedOne", { title: last.title })) : null;
+
   return (
     <div className="flex flex-col gap-4">
-      <p role="status" className="text-sm empty:hidden">
-        {last && (last.published ? t("publishedOne", { title: last.title }) : t("skippedOne", { title: last.title }))}
-      </p>
       {done ? (
         <div className="flex flex-col items-start gap-3">
-          <h3 ref={heading} tabIndex={-1} className="font-semibold focus:outline-none">
+          <h3 ref={heading} tabIndex={-1} aria-describedby={previous ? "import-previous" : undefined} className="font-semibold focus:outline-none">
             {t("batchDone", { published: results.filter((r) => r.published).length, total: positions.length })}
           </h3>
+          {previous && (
+            <p id="import-previous" className="text-sm text-muted-foreground">
+              {previous}
+            </p>
+          )}
           <Button type="button" variant="outline" onClick={onAnother}>
             {t("another")}
           </Button>
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 ref={heading} tabIndex={-1} className="font-semibold focus:outline-none">
-              {t("step", { current: step + 1, total: positions.length })}
+          <div className="flex flex-col gap-1">
+            <h3 ref={heading} tabIndex={-1} aria-describedby={previous ? "import-previous" : undefined} className="font-semibold focus:outline-none">
+              {t("step", { current: step + 1, total: positions.length, title: positions[step].values.title })}
             </h3>
-            <Button type="button" variant="ghost" size="sm" onClick={() => next(false)}>
-              <SkipForward aria-hidden="true" />
-              {t("skip")}
-            </Button>
+            {previous && (
+              <p id="import-previous" className="text-sm text-muted-foreground">
+                {previous}
+              </p>
+            )}
           </div>
           {positions[step].review.length > 0 && <ReviewList items={positions[step].review} label={(field) => tFields(field)} />}
           <ReviewForm
             key={step}
-            proposed={{ ...positions[step].values, ...shared }}
+            proposed={withShared(positions[step].values, shared)}
             countries={countries}
             onPublished={(values) => next(true, values)}
+            onSkip={() => next(false)}
           />
         </>
       )}

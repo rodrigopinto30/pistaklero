@@ -55,8 +55,11 @@ export function JobImport({
 }
 
 type ReadAction = (prev: ReadPostingState, formData: FormData) => Promise<ReadPostingState>;
-/** Adónde lleva "Ir al formulario" y si se avisa cuántas posiciones se encontraron (cuando no hay asistente en un modal). */
-type Target = { anchor: string; announceMany: boolean };
+/**
+ * Adónde lleva "Ir al formulario", si se avisa cuántas posiciones se encontraron (cuando no hay asistente
+ * en un modal) y si el aviso repite qué revisar (no hace falta si el formulario ya lo muestra).
+ */
+type Target = { anchor: string; announceMany: boolean; listReview?: boolean };
 
 /**
  * Las dos opciones (imagen o PDF, y texto pegado) con su aviso de privacidad. `read` es la acción que lee
@@ -124,10 +127,10 @@ function ImageOption({ locale, read, onResult, target }: { locale: string; read:
   const problem = file === "bad_type" || file === "too_large" || file === "too_many_pages" ? file : null;
 
   return (
-    <form onSubmit={submit} className="flex min-w-0 flex-col gap-3 rounded-xl bg-muted/50 p-4">
+    <form onSubmit={submit} aria-labelledby={`${id}-title`} className="flex min-w-0 flex-col gap-3 rounded-xl bg-muted/50 p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="source" value="file" />
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
+      <h3 id={`${id}-title`} className="flex items-center gap-2 text-sm font-semibold">
         <ImageUp aria-hidden="true" className="size-4 text-primary" />
         {t("image.title")}
       </h3>
@@ -169,10 +172,10 @@ function TextOption({ locale, read, onResult, target }: { locale: string; read: 
   const short = length > 0 && length < POSTING_MIN_CHARS;
 
   return (
-    <form onSubmit={submit} className="flex min-w-0 flex-col gap-3 rounded-xl bg-muted/50 p-4">
+    <form onSubmit={submit} aria-labelledby={`${id}-title`} className="flex min-w-0 flex-col gap-3 rounded-xl bg-muted/50 p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="source" value="text" />
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
+      <h3 id={`${id}-title`} className="flex items-center gap-2 text-sm font-semibold">
         <Type aria-hidden="true" className="size-4 text-primary" />
         {t("text.title")}
       </h3>
@@ -241,7 +244,7 @@ function ReadStatus({ state, target }: { state: ReadPostingState; target: Target
           <p className="font-medium">
             {t("filled")} <Emoji symbol="✨" />
           </p>
-          {single.review.length > 0 && <ReviewList items={single.review} label={(field) => tFields(field)} />}
+          {target.listReview !== false && single.review.length > 0 && <ReviewList items={single.review} label={(field) => tFields(field)} />}
           <a href={target.anchor} className="self-start font-medium text-primary underline underline-offset-4">
             {t("goToForm")}
           </a>
