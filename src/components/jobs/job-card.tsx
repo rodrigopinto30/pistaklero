@@ -140,10 +140,20 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
           <Signal aria-hidden="true" className="size-4" />
           {t(`seniorityOptions.${job.seniority}`)}
         </li>
-        {location && (
+        {location.short && (
           <li className="inline-flex items-center gap-1">
             <MapPin aria-hidden="true" className="size-4" />
-            {location}
+            {/* "+1" a la vista; la lista entera al pasar el mouse y para lectores de pantalla. */}
+            {location.short === location.full ? (
+              location.short
+            ) : (
+              <>
+                <span aria-hidden="true" title={location.full ?? undefined}>
+                  {location.short}
+                </span>
+                <span className="sr-only">{location.full}</span>
+              </>
+            )}
           </li>
         )}
       </ul>

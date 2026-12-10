@@ -25,7 +25,7 @@ test("el admin importa una oferta, se cuentan los clics y la empresa se transfie
   await expect(review.getByLabel(/^Moneda/)).toHaveAccessibleDescription(/Este campo es obligatorio/);
   await review.getByLabel(/^Mínimo/).fill("");
   await review.getByRole("button", { name: "Publicar oferta importada" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "la oferta importada ya está publicada" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "¡Listo! Publicaste la oferta" })).toBeFocused();
 
   // Aparece en la búsqueda como externa y su botón pasa por la ruta que cuenta clics
   await page.goto(`/es?q=${encodeURIComponent(run)}`);
@@ -103,12 +103,20 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(wizard.getByRole("heading", { name: /^Posición 2 de 2/ })).toBeFocused();
   await expect(wizard.getByLabel(/^Enlace a la oferta o al posteo original/)).toHaveValue(post);
   await wizard.getByRole("button", { name: "Descartar esta posición" }).click();
-  await expect(wizard.getByRole("heading", { name: "Confirmá y subí" })).toBeFocused();
+  // El último paso pregunta, bien a la vista; el botón está abajo, donde estaba "Siguiente".
+  await expect(wizard.getByRole("heading", { name: "¿Publicar la oferta?" })).toBeFocused();
   await expect(wizard.getByText(`Desarrolladora Frontend ${run}`, { exact: true })).toBeVisible();
   await expectNoA11yViolations(page);
   await wizard.getByRole("button", { name: "Publicar la oferta" }).click();
   await expect(wizard).toHaveCount(0);
-  await expect(review.getByRole("status").filter({ hasText: "Publicaste 1 de 2 posiciones." })).toBeFocused();
+  // Al terminar, lo publicado reemplaza la importación, con su enlace.
+  await expect(page.getByRole("heading", { name: "¡Listo! Publicaste la oferta" })).toBeFocused();
+  await expect(page.getByText("Ya se ven en Empleos. Descartaste 1 posición.")).toBeVisible();
+  await expectNoA11yViolations(page);
+  await page.getByRole("link", { name: `Ver oferta: Desarrolladora Frontend ${run}` }).click();
+  // En el detalle, los tres países (en la tarjeta, "+1").
+  await expect(page.getByRole("heading", { level: 1, name: `Desarrolladora Frontend ${run}` })).toBeVisible();
+  await expect(page.getByText("Argentina, Uruguay y México")).toBeVisible();
 
   // En Empleos (para quien visita): el botón lleva al posteo y lo dice.
   const visitor = await (await browser.newContext()).newPage();
@@ -138,10 +146,11 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await review.getByLabel(/^Enlace a la oferta o al posteo original/).fill(`https://www.linkedin.com/posts/reclutadora_analista-activity-${run}`);
   await review.getByLabel(/^Puesto/).fill(`Analista de Datos ${run}`);
   await review.getByRole("button", { name: "Publicar oferta importada" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "la oferta importada ya está publicada" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "¡Listo! Publicaste la oferta" })).toBeFocused();
+  await expect(page.getByRole("link", { name: `Ver oferta: Analista de Datos ${run}` })).toBeVisible();
 
   // "Importar otra" limpia también lo de arriba.
-  await review.getByRole("button", { name: "Importar otra oferta" }).click();
+  await page.getByRole("button", { name: "Importar otra oferta" }).click();
   await expect(read.getByRole("heading", { name: "Leer la oferta con IA" })).toBeFocused();
   await expect(read.getByLabel("Imagen o PDF de la oferta")).toHaveValue("");
 

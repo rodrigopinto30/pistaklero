@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Loader2, Pencil, Trash2, Undo2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleHelp, Loader2, Pencil, Trash2, Undo2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Emoji } from "@/components/emoji";
@@ -28,7 +28,8 @@ export type ConfirmContext = {
  * Cerrarlo (X, Escape o un clic afuera) pide confirmación, porque se pierde lo generado.
  *
  * Lo usan las empresas (borradores o publicadas) y el admin al importar posteos: cada uno pone sus
- * campos (`fields`), cómo se leen (`readValues`), cómo se validan (`check`) y la confirmación (`confirm`).
+ * campos (`fields`), cómo se leen (`readValues`), cómo se validan (`check`), la pregunta del último paso
+ * (`question`, destacada arriba) y sus botones (`confirm`, abajo a la derecha, donde estaba "Siguiente").
  * `carry`, si está, pasa lo corregido en una posición a las siguientes (por ejemplo, la empresa).
  * Cuando se crea todo, quien lo abrió lo desmonta (y con eso se cierra, sin preguntar).
  */
@@ -40,6 +41,7 @@ export function PositionsDialog({
   check,
   carry,
   summary,
+  question,
   confirm,
   onClose,
 }: {
@@ -50,6 +52,7 @@ export function PositionsDialog({
   check: (values: Values) => Promise<{ ok: true } | { ok: false; fieldErrors: StepErrors }>;
   carry?: (target: Values, before: Values, after: Values) => Values;
   summary: (values: Values) => string;
+  question: { title: (count: number) => string; hint: string };
   confirm: (context: ConfirmContext) => ReactNode;
   onClose: () => void;
 }) {
@@ -251,17 +254,30 @@ export function PositionsDialog({
             </form>
           ) : (
             <div className="flex flex-col gap-5">
-              <div className="flex flex-col gap-1">
+              {/* La pregunta, bien a la vista: la respuesta está en el botón de abajo a la derecha. */}
+              {included.length > 0 ? (
+                <div className="flex items-start gap-3 rounded-xl bg-primary/10 p-4">
+                  <CircleHelp aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary" />
+                  <div className="flex flex-col gap-1">
+                    <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold focus:outline-none">
+                      {question.title(included.length)}
+                    </h3>
+                    <p className="text-sm">{question.hint}</p>
+                  </div>
+                </div>
+              ) : (
                 <h3 ref={heading} tabIndex={-1} className="text-base font-semibold focus:outline-none">
                   {t("confirmTitle")}
                 </h3>
-                <p className="text-sm text-muted-foreground">{t("confirmHint")}</p>
-              </div>
+              )}
               {included.length > 0 ? (
                 <section aria-labelledby={`${id}-included`} className="flex flex-col gap-2">
-                  <h4 id={`${id}-included`} className="text-sm font-medium">
-                    {t("included", { count: included.length })}
-                  </h4>
+                  <div className="flex flex-col gap-0.5">
+                    <h4 id={`${id}-included`} className="text-sm font-medium">
+                      {t("included", { count: included.length })}
+                    </h4>
+                    <p className="text-sm text-muted-foreground">{t("confirmHint")}</p>
+                  </div>
                   <ul className="flex flex-col gap-2">
                     {items.map((item, index) =>
                       item.discarded ? null : (
@@ -304,7 +320,6 @@ export function PositionsDialog({
                   </ul>
                 </section>
               )}
-              {confirm(context)}
             </div>
           )}
         </div>
@@ -318,6 +333,7 @@ export function PositionsDialog({
               </Button>
             )}
           </div>
+          {!current && confirm(context)}
           {current && (
             <div className="flex flex-wrap gap-2">
               {current.discarded ? (

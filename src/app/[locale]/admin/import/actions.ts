@@ -80,8 +80,12 @@ function jobRow(d: ImportedJob, companyId: string) {
   };
 }
 
+/** Lo publicado, para mostrarlo con su enlace al terminar. */
+export type PublishedJob = { title: string; slug: string };
+export type PublishImportedJobState = FormState | { status: "success"; savedAt: number; jobs: PublishedJob[] };
+
 /** Paso 2 (una posición): el admin la revisa y la publica. */
-export async function publishImportedJob(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function publishImportedJob(_prev: PublishImportedJobState, formData: FormData): Promise<PublishImportedJobState> {
   // Un campo por país: van juntos, separados por comas (así también se vuelven a mostrar si hay errores).
   const values = {
     ...formValues(formData),
@@ -97,9 +101,9 @@ export async function publishImportedJob(_prev: FormState, formData: FormData): 
   const company = await companyFor(supabase, parsed.data);
   if (!company.ok) return errorState(values, company.code === "company_exists" ? { companyWebsite: { code: "invalid" } } : {}, company.code);
 
-  const { error } = await supabase.from("jobs").insert(jobRow(parsed.data, company.id));
-  if (error) return errorState(values, {}, dbErrorCode(error));
-  return successState();
+  const { data, error } = await supabase.from("jobs").insert(jobRow(parsed.data, company.id)).select("title, slug").single();
+  if (error || !data) return errorState(values, {}, dbErrorCode(error));
+  return { ...successState(), jobs: [data] } as PublishImportedJobState;
 }
 
 const valuesSchema = z.record(z.string(), z.string().max(5000));
@@ -116,7 +120,7 @@ export async function checkImportedJob(values: Record<string, string>): Promise<
 
 export type PublishImportedJobsState =
   | { status: "idle" }
-  | { status: "done"; run: number; count: number }
+  | { status: "done"; run: number; jobs: PublishedJob[] }
   | { status: "error"; run: number; code: string; index?: number; fieldErrors?: Record<string, FieldError> };
 
 /**
@@ -162,9 +166,9 @@ export async function publishImportedJobs(_prev: PublishImportedJobsState, formD
     rows.push(jobRow(d, companyId));
   }
 
-  const { error } = await supabase.from("jobs").insert(rows);
-  if (error) return fail(dbErrorCode(error));
-  return { status: "done", run, count: rows.length };
+  const { data, error } = await supabase.from("jobs").insert(rows).select("title, slug");
+  if (error || !data) return fail(dbErrorCode(error));
+  return { status: "done", run, jobs: data };
 }
 
 // ---------------------------------------------------------------------------

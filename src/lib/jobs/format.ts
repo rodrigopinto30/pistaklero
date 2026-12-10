@@ -37,15 +37,21 @@ export function formatMoney(value: number, currency: string, locale: string) {
 /** Los textos de "Global" y de cada región en el idioma de la página. */
 export type LocationLabels = { global: string; region: (code: string) => string };
 
+type LocatedJob = { countries: string[]; regions: string[]; is_global: boolean; city: string | null };
+
 /**
- * Dónde es la oferta: "Córdoba, Argentina", "Argentina, Uruguay +2", "LATAM, España", "Global". Null si
- * no lo dice. Las regiones van primero.
+ * Dónde es la oferta. `short` (tarjetas): "Córdoba, Argentina", "Argentina, Uruguay +1", "Global".
+ * `full` (detalle y lectores de pantalla): todas, "Argentina, Uruguay y México". Las regiones van
+ * primero. Null si no lo dice.
  */
-export function jobLocation(job: { countries: string[]; regions: string[]; is_global: boolean; city: string | null }, locale: string, labels: LocationLabels) {
-  const globalLabel = labels.global;
+export function jobLocation(job: LocatedJob, locale: string, labels: LocationLabels) {
   const names = [...job.regions.map(labels.region), ...job.countries.map((code) => countryName(code, locale) ?? code)];
-  const where = job.is_global ? globalLabel : names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ");
-  return [job.city, where].filter(Boolean).join(", ") || null;
+  const join = (where: string) => [job.city, where].filter(Boolean).join(", ") || null;
+  if (job.is_global) return { short: join(labels.global), full: join(labels.global) };
+  return {
+    short: join(names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ")),
+    full: join(new Intl.ListFormat(locale, { type: "conjunction" }).format(names)),
+  };
 }
 
 /** ¿La oferta está vencida? */

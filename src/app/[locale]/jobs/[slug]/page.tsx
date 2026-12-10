@@ -93,7 +93,8 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   const companyName = confidential ? t("confidentialCompany") : (company?.name ?? "");
   const logo = confidential ? null : companyLogoUrl(company?.logo_path ?? null);
   const salary = formatSalaryRange(job, locale, { upTo: (amount) => t("salaryUpTo", { amount }), from: (amount) => t("salaryFrom", { amount }) });
-  const location = jobLocation(job, locale, { global: t("detail.global"), region: (code) => t(`regions.${code as Region}`) });
+  // En el detalle, todos los países y regiones ("Argentina, Uruguay y México"), no "+1".
+  const location = jobLocation(job, locale, { global: t("detail.global"), region: (code) => t(`regions.${code as Region}`) }).full;
   const isOpen = job.status === "published" && !isExpired(job.valid_through);
   const viewer = await getJobViewer([job.id]);
   const url = `${getPublicEnv().NEXT_PUBLIC_SITE_URL}${getPathname({ locale: locale as AppLocale, href: { pathname: "/jobs/[slug]", params: { slug: job.slug } } })}`;
@@ -186,9 +187,9 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
               {t(`employmentOptions.${job.employment_type}`)}
             </li>
             {location && (
-              <li className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1">
-                <MapPin aria-hidden="true" className="size-4 text-violet" />
-                {location}
+              <li className="inline-flex items-start gap-1 rounded-2xl bg-secondary px-3 py-1">
+                <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-violet" />
+                <span>{location}</span>
               </li>
             )}
           </ul>

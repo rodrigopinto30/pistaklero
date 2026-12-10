@@ -1212,7 +1212,6 @@
     "salary": "Salary (if the posting states it)",
     "salaryHint": "Optional. If the posting states it: the minimum, the maximum or both (\"Up to USD 7K\" goes in the maximum only), with currency, period and gross/net.",
     "publish": "Publish imported job",
-    "published": "Done: the imported job is published.",
     "sources": {
       "title": "Synced job boards",
       "hint": "Jobs from Greenhouse, Lever, Ashby or Workable. They update every day: new ones are created and the ones that disappear are closed.",
@@ -1261,9 +1260,16 @@
     "readTitle": "Read the job with AI",
     "confidential": "Confidential company",
     "confidentialHint": "For posts that don't say which company is hiring. The job shows “Confidential company”, with no logo or company page.",
-    "batchDone": "{published, plural, =0 {You didn't publish any of the {total} positions} one {You published 1 of {total} positions} other {You published # of {total} positions}}.",
-    "another": "Import another job",
-    "wizardIntro": "Review each position, change what you need and move on to the next. Company changes carry over to the following ones. At the end you publish them all together."
+    "wizardIntro": "Review each position, change what you need and move on to the next. Company changes carry over to the following ones. At the end you publish them all together.",
+    "question": "Publish {count, plural, one {the job} other {the # jobs}}?",
+    "questionHint": "They will be visible to everyone in Jobs. Nothing is published until you press the button below.",
+    "done": {
+      "title": "{count, plural, =0 {You did not publish any job} one {Done! You published the job} other {Done! You published # jobs}}",
+      "hint": "They are already showing in Jobs.",
+      "discarded": "{count, plural, one {You discarded # position.} other {You discarded # positions.}}",
+      "view": "View job",
+      "another": "Import another job"
+    }
   },
   "Settings": {
     "metaTitle": "Settings",
@@ -2342,7 +2348,7 @@
       "discard": "Discard this position",
       "restore": "Include again",
       "confirmTitle": "Confirm and upload",
-      "confirmHint": "These are the positions that will be created. You can go back and edit any of them.",
+      "confirmHint": "You can go back and edit any of them before confirming.",
       "included": "To create ({count})",
       "discarded": "Discarded ({count})",
       "edit": "Edit",
@@ -2355,7 +2361,9 @@
         "description": "You'll lose {count, plural, one {the generated position} other {the # generated positions}} and the changes you made.",
         "stay": "Keep reviewing",
         "leave": "Leave and discard"
-      }
+      },
+      "question": "What should we do with {count, plural, one {the job} other {the # jobs}}?",
+      "questionHint": "Published, they show up in Jobs. As drafts, you finish reviewing them and publish them from My jobs."
     },
     "foundMany": "We found {count} positions: review them one by one.",
     "goToPositions": "Go to the positions"

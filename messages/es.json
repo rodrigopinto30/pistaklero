@@ -1212,7 +1212,6 @@
     "salary": "Salario (si la oferta lo informa)",
     "salaryHint": "Opcional. Si la oferta lo informa: el mínimo, el máximo o los dos («Hasta USD 7K» va solo en el máximo), con moneda, período y bruto/neto.",
     "publish": "Publicar oferta importada",
-    "published": "Listo: la oferta importada ya está publicada.",
     "sources": {
       "title": "Tableros sincronizados",
       "hint": "Ofertas de Greenhouse, Lever, Ashby o Workable. Se actualizan todos los días: se crean las nuevas y se cierran las que desaparecen.",
@@ -1261,9 +1260,16 @@
     "readTitle": "Leer la oferta con IA",
     "confidential": "Empresa confidencial",
     "confidentialHint": "Para posteos que no dicen qué empresa busca. La oferta dice «Empresa confidencial», sin logo ni página de empresa.",
-    "batchDone": "{published, plural, =0 {No publicaste ninguna de las {total} posiciones} one {Publicaste 1 de {total} posiciones} other {Publicaste # de {total} posiciones}}.",
-    "another": "Importar otra oferta",
-    "wizardIntro": "Revisá cada posición, cambiá lo que haga falta y pasá a la siguiente. Lo que corregís de la empresa pasa a las que siguen. Al final las publicás todas juntas."
+    "wizardIntro": "Revisá cada posición, cambiá lo que haga falta y pasá a la siguiente. Lo que corregís de la empresa pasa a las que siguen. Al final las publicás todas juntas.",
+    "question": "¿Publicar {count, plural, one {la oferta} other {las # ofertas}}?",
+    "questionHint": "Van a quedar visibles en Empleos para todos. Nada se publica hasta que toques el botón de abajo.",
+    "done": {
+      "title": "{count, plural, =0 {No publicaste ninguna oferta} one {¡Listo! Publicaste la oferta} other {¡Listo! Publicaste # ofertas}}",
+      "hint": "Ya se ven en Empleos.",
+      "discarded": "{count, plural, one {Descartaste # posición.} other {Descartaste # posiciones.}}",
+      "view": "Ver oferta",
+      "another": "Importar otra oferta"
+    }
   },
   "Settings": {
     "metaTitle": "Ajustes",
@@ -2342,7 +2348,7 @@
       "discard": "Descartar esta posición",
       "restore": "Volver a incluir",
       "confirmTitle": "Confirmá y subí",
-      "confirmHint": "Estas son las posiciones que se van a crear. Podés volver a editar cualquiera.",
+      "confirmHint": "Podés volver a editar cualquiera antes de confirmar.",
       "included": "Se crean ({count})",
       "discarded": "Descartadas ({count})",
       "edit": "Editar",
@@ -2355,7 +2361,9 @@
         "description": "Vas a perder {count, plural, one {la posición generada} other {las # posiciones generadas}} y los cambios que hiciste.",
         "stay": "Seguir revisando",
         "leave": "Salir y descartar"
-      }
+      },
+      "question": "¿Qué hacemos con {count, plural, one {la oferta} other {las # ofertas}}?",
+      "questionHint": "Publicadas, se ven en Empleos. Como borradores, las terminás de revisar y las publicás desde Mis ofertas."
     },
     "foundMany": "Encontramos {count} posiciones: revisalas de a una.",
     "goToPositions": "Ir a las posiciones"
