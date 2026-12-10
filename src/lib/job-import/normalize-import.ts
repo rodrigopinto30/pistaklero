@@ -55,7 +55,7 @@ export function normalizeImport(posting: ExtractedImport): PostingPrefill[] {
     if (!position.employmentType) flag("employmentType", "missing");
     if (!position.workMode) flag("workMode", "missing");
 
-    const country = position.country?.trim().toUpperCase() ?? "";
+    const countries = [...new Set(position.countries.map((code) => code.trim().toUpperCase()).filter((code) => COUNTRY_SET.has(code)))].slice(0, 30);
     // Salario: uno o los dos extremos ("Hasta USD 7K" trae solo el máximo), con moneda y con sentido; si
     // no, vacío. Si el posteo no dice el período o si es bruto o neto, va lo de siempre (mensual, bruto)
     // y se marca para revisar.
@@ -81,7 +81,8 @@ export function normalizeImport(posting: ExtractedImport): PostingPrefill[] {
         seniority: position.seniority ?? "junior",
         employmentType: position.employmentType ?? "full_time",
         workMode: position.workMode ?? "remote",
-        country: COUNTRY_SET.has(country) ? country : "",
+        countryScope: countries.length > 0 ? "countries" : "unspecified",
+        countries: countries.join(","),
         city: clip(position.city, 80),
         salaryMin: salary?.min ? String(salary.min) : "",
         salaryMax: salary?.max ? String(salary.max) : "",

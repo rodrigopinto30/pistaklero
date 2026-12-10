@@ -10,7 +10,6 @@
       "seniority": "semi_senior",
       "employmentType": "full_time",
       "workMode": "remote",
-      "country": null,
       "city": null,
       "salaryMin": null,
       "salaryMax": 7000,
@@ -18,7 +17,12 @@
       "salaryPeriod": "month",
       "salaryBasis": "gross",
       "applyUrl": null,
-      "inferred": []
+      "inferred": [],
+      "countries": [
+        "AR",
+        "UY",
+        "MX"
+      ]
     },
     {
       "title": "QA Analyst",
@@ -27,7 +31,6 @@
       "seniority": "junior",
       "employmentType": null,
       "workMode": "remote",
-      "country": null,
       "city": null,
       "salaryMin": null,
       "salaryMax": null,
@@ -35,7 +38,8 @@
       "salaryPeriod": null,
       "salaryBasis": null,
       "applyUrl": null,
-      "inferred": []
+      "inferred": [],
+      "countries": []
     }
   ]
 }

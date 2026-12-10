@@ -1,13 +1,13 @@
 "use client";
 
 import { Loader2, Sparkles } from "lucide-react";
-import { CountryPicker } from "@/components/forms/country-picker";
 import { useTranslations } from "next-intl";
 import { type RefObject, useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ReadPostingState } from "@/app/[locale]/dashboard/jobs/import-actions";
 import { PostingInputs, ReviewList } from "@/app/[locale]/dashboard/jobs/_components/job-import";
 import { type ConfirmContext, PositionsDialog } from "@/app/[locale]/dashboard/jobs/_components/positions-dialog";
+import { CountryScopeFields } from "@/app/[locale]/dashboard/jobs/_components/country-scope-fields";
 import type { PostingPrefill } from "@/lib/job-import/normalize";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -103,12 +103,8 @@ function ImportFields({ prefix, v, errors, countries }: { prefix: string; v: (na
           {select("workMode", WORK_MODES, (o) => tj(`workModeOptions.${o as (typeof WORK_MODES)[number]}`))}
         </Field>
       </FieldGrid>
-      <FieldGrid className="sm:grid-cols-3">
-        <Field id={id("country")} name="country" label={tj("country")} error={errors.country}>
-          {(p) => (
-            <CountryPicker {...p} options={countries} defaultValue={v("country")} emptyLabel={tj("noCountry")} />
-          )}
-        </Field>
+      <CountryScopeFields prefix={prefix} v={v} errors={errors} countries={countries} />
+      <FieldGrid className="sm:grid-cols-2">
         <Field id={id("city")} name="city" label={tj("city")} error={errors.city}>
           {(p) => <Input {...p} maxLength={80} defaultValue={v("city")} />}
         </Field>
@@ -210,7 +206,7 @@ export function ImportForm({ aiEnabled, countries, locale }: { aiEnabled: boolea
     setBatch({ attempt: state.attempt, positions: state.positions });
   };
   const many = batch && batch.positions.length > 1 ? batch : null;
-  const defaults = { language: locale, seniority: "junior", employmentType: "full_time", workMode: "remote", validDays: "30" };
+  const defaults = { language: locale, seniority: "junior", employmentType: "full_time", workMode: "remote", countryScope: "unspecified", validDays: "30" };
 
   // Al cerrar el modal después de publicar, el foco va al aviso (el modal se lleva el foco con él).
   useEffect(() => {
@@ -279,8 +275,13 @@ function SinglePosition({ prefill, countries, onAnother }: { prefill: PostingPre
 function importValuesFrom(form: HTMLFormElement, previous: Values): Values {
   const data = new FormData(form);
   const values: Values = {};
-  for (const [key, value] of data.entries()) if (typeof value === "string") values[key] = value;
-  return { ...previous, ...values, confidential: data.get("confidential") === "on" ? "on" : "" };
+  for (const [key, value] of data.entries()) if (typeof value === "string" && key !== "countries") values[key] = value;
+  return {
+    ...previous,
+    ...values,
+    confidential: data.get("confidential") === "on" ? "on" : "",
+    countries: data.getAll("countries").map(String).join(","),
+  };
 }
 
 /** Lo que se corrige de la empresa y del enlace en una posición pasa a las siguientes que lo compartían. */

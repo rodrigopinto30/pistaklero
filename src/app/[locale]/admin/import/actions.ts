@@ -67,7 +67,8 @@ function jobRow(d: ImportedJob, companyId: string) {
     seniority: d.seniority,
     employment_type: d.employmentType,
     work_mode: d.workMode,
-    countries: d.country ? [d.country] : [],
+    countries: d.countryScope === "countries" ? d.countries : [],
+    is_global: d.countryScope === "global",
     city: d.city || null,
     salary_min: d.salaryMin ?? null,
     salary_max: d.salaryMax ?? null,
@@ -80,7 +81,8 @@ function jobRow(d: ImportedJob, companyId: string) {
 
 /** Paso 2 (una posición): el admin la revisa y la publica. */
 export async function publishImportedJob(_prev: FormState, formData: FormData): Promise<FormState> {
-  const values = formValues(formData);
+  // Un campo por país: van juntos, separados por comas (así también se vuelven a mostrar si hay errores).
+  const values = { ...formValues(formData), countries: formData.getAll("countries").map(String).join(",") };
   if (!(await isAdmin())) return errorState(values, {}, "unknown");
 
   const parsed = importedJobSchema.safeParse(values);

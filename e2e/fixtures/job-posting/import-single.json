@@ -10,7 +10,6 @@
       "seniority": "junior",
       "employmentType": "full_time",
       "workMode": "hybrid",
-      "country": "AR",
       "city": "Buenos Aires",
       "salaryMin": null,
       "salaryMax": null,
@@ -18,7 +17,12 @@
       "salaryPeriod": null,
       "salaryBasis": null,
       "applyUrl": null,
-      "inferred": ["workMode"]
+      "inferred": [
+        "workMode"
+      ],
+      "countries": [
+        "AR"
+      ]
     }
   ]
 }

@@ -18,7 +18,8 @@ export type SyncedJob = {
   seniority: Seniority;
   employmentType: EmploymentType;
   workMode: WorkMode;
-  country: string | null;
+  /** Todos los países de la oferta (una oferta puede estar en varias ubicaciones), sin repetir. */
+  countries: string[];
   city: string | null;
   salaryMin?: number;
   salaryMax?: number;
@@ -161,13 +162,26 @@ export function isoCountry(code: string | null | undefined) {
 export function countryFromText(value: string | null | undefined) {
   if (!value) return null;
   const parts = value.split(/[,·|/()]|\s[-–]\s/).map((part) => part.trim()).filter(Boolean);
-  for (const part of parts.reverse()) {
+  for (const [index, part] of [...parts].reverse().entries()) {
+    // "Georgia" es un país y un estado de EE.UU.: con una ciudad adelante ("Atlanta, Georgia") es el estado,
+    // salvo que la ciudad sea georgiana ("Tbilisi, Georgia"). Sola, es el país.
+    if (fold(part) === "georgia" && index === 0 && parts.length > 1 && !/tbilisi|batumi|kutaisi|rustavi/i.test(value)) return "US";
     const byName = countryNames().get(fold(part));
     if (byName) return byName;
     if (US_STATES.has(part)) return "US";
     if (CA_PROVINCES.has(part)) return "CA";
   }
   return null;
+}
+
+/** Los países distintos de una lista (los que no se reconocieron, afuera), como mucho 30. */
+export function uniqueCountries(codes: (string | null | undefined)[]) {
+  return [...new Set(codes.filter((code): code is string => Boolean(code)))].slice(0, 30);
+}
+
+/** Varias ubicaciones en un solo texto: "Buenos Aires, Argentina; Montevideo, Uruguay". */
+export function locationsFromText(value: string | null | undefined) {
+  return (value ?? "").split(/[;\n]|\s\|\s/).map((part) => part.trim()).filter(Boolean);
 }
 
 /** Primera parte de una ubicación, si no es un país ni "Remote". */
