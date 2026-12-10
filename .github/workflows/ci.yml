@@ -17,7 +17,9 @@ concurrency:
 jobs:
   check:
     name: Verificaciones
-    runs-on: ubuntu-latest
+    # Fijo (no ubuntu-latest): en 26.04 Playwright no encuentra sus dependencias. Igual que la imagen
+    # local de los e2e (noble). Subirlo cuando Playwright soporte la versión nueva.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
