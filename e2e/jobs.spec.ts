@@ -172,7 +172,8 @@ test("una oferta puede no tener salario, ser para varios países o global, y mar
   await created.getByRole("link", { name: title }).click();
   await page.getByRole("link", { name: "Ver oferta publicada" }).click();
   await expect(page.getByText("Salario a convenir").first()).toBeVisible();
-  await expect(page.getByText("LATAM, Argentina +1").first()).toBeVisible();
+  // En el detalle, todo (en la tarjeta sería "LATAM, Argentina +1").
+  await expect(page.getByText("LATAM, Argentina y Uruguay")).toBeVisible();
 
   // Quien filtra por Perú la encuentra (está en LATAM); por España, no.
   await page.goto(`/es?q=${encodeURIComponent(title)}&country=PE`);

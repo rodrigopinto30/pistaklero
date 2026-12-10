@@ -1,9 +1,10 @@
 "use client";
 
-import { Loader2, Sparkles } from "lucide-react";
+import { ArrowRight, CircleCheck, Loader2, Send, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type RefObject, useActionState, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import type { ReadPostingState } from "@/app/[locale]/dashboard/jobs/import-actions";
 import { PostingInputs, ReviewList } from "@/app/[locale]/dashboard/jobs/_components/job-import";
 import { type ConfirmContext, PositionsDialog } from "@/app/[locale]/dashboard/jobs/_components/positions-dialog";
@@ -17,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { type FieldError, idleState } from "@/lib/forms";
 import { EMPLOYMENT_TYPES, SENIORITIES, VALID_DAYS, WORK_MODES } from "@/lib/validation/job";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "@/lib/validation/profile";
-import { checkImportedJob, publishImportedJob, publishImportedJobs, readImportPosting } from "./actions";
+import { checkImportedJob, type PublishedJob, publishImportedJob, publishImportedJobs, readImportPosting } from "./actions";
 
 type Option = { code: string; name: string };
 type Values = Record<string, string>;
@@ -137,41 +138,71 @@ function ImportFields({ prefix, v, errors, countries }: { prefix: string; v: (na
   );
 }
 
-/** Revisar y publicar una sola posición (o una cargada a mano). Al publicar: el aviso y "Importar otra". */
-function ReviewForm({ proposed, countries, onAnother }: { proposed: Values; countries: Option[]; onAnother: () => void }) {
+/** Revisar y publicar una sola posición (o una cargada a mano). Al publicar, `onPublished` muestra el resultado. */
+function ReviewForm({ proposed, countries, onPublished }: { proposed: Values; countries: Option[]; onPublished: (jobs: PublishedJob[]) => void }) {
   const t = useTranslations("Import");
   const [state, action] = useActionState(publishImportedJob, idleState);
   const formRef = useFocusFirstError(state);
   const errors = state.status === "error" ? state.fieldErrors : {};
-  const published = useRef<HTMLParagraphElement>(null);
-  const done = state.status === "success";
-  // El formulario largo se reemplaza por el aviso: el foco va ahí (si no, queda en la nada).
+  const jobs = state.status === "success" ? ((state as { jobs?: PublishedJob[] }).jobs ?? null) : null;
   useEffect(() => {
-    if (done) published.current?.focus();
-  }, [done]);
-
-  if (done) return <Published ref={published} message={t("published")} onAnother={onAnother} />;
+    if (jobs) onPublished(jobs);
+  }, [jobs, onPublished]);
 
   return (
     <form ref={formRef} action={action} noValidate className="flex flex-col gap-4">
       <ImportFields prefix="imp" v={(name) => valueOf(state, name, proposed[name] ?? "")} errors={errors} countries={countries} />
       <SubmitButton label={t("publish")} requireChanges={false} className="self-start" />
-      <FormMessage state={state} success="published" />
+      {/* Lo publicado lo muestra la pantalla de "¡Listo!" (sin toast): acá solo los errores. */}
+      {state.status === "error" && <FormMessage state={state} />}
     </form>
   );
 }
 
-function Published({ ref, message, onAnother }: { ref: RefObject<HTMLParagraphElement | null>; message: string; onAnother: () => void }) {
-  const t = useTranslations("Import");
+/**
+ * Terminó: reemplaza toda la importación (arriba de todo, con el foco en el título) para que no quede
+ * dudas de qué pasó. Lista lo publicado con su enlace, y "Importar otra oferta".
+ */
+function Published({ jobs, total, onAnother }: { jobs: PublishedJob[]; total: number; onAnother: () => void }) {
+  const t = useTranslations("Import.done");
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    title.current?.focus();
+    title.current?.scrollIntoView({ block: "center" });
+  }, []);
   return (
-    <div className="flex flex-col items-start gap-3">
-      <p ref={ref} tabIndex={-1} role="status" className="w-full rounded-xl bg-primary/10 p-4 text-primary focus:outline-none">
-        {message}
-      </p>
-      <Button type="button" variant="outline" onClick={onAnother}>
+    <section aria-labelledby="import-done" className="flex flex-col gap-5 rounded-2xl bg-card p-6 shadow-soft">
+      <div className="flex items-start gap-3">
+        <CircleCheck aria-hidden="true" className="size-8 shrink-0 text-primary" />
+        <div className="flex flex-col gap-1">
+          <h2 ref={title} tabIndex={-1} id="import-done" className="scroll-mt-44 text-xl font-semibold focus:outline-none">
+            {t("title", { count: jobs.length })}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t("hint", { count: jobs.length })}
+            {total > jobs.length && <> {t("discarded", { count: total - jobs.length })}</>}
+          </p>
+        </div>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {jobs.map((job) => (
+          <li key={job.slug} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-secondary p-3">
+            <span className="min-w-0 text-sm font-medium">{job.title}</span>
+            <Link
+              href={{ pathname: "/jobs/[slug]", params: { slug: job.slug } }}
+              aria-label={`${t("view")}: ${job.title}`}
+              className={buttonVariants({ variant: "ghost", size: "sm", className: "ml-auto" })}
+            >
+              {t("view")}
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Button type="button" onClick={onAnother} className="self-start">
         {t("another")}
       </Button>
-    </div>
+    </section>
   );
 }
 
@@ -187,31 +218,28 @@ type Batch = { attempt: number; positions: PostingPrefill[] };
 export function ImportForm({ aiEnabled, countries, locale }: { aiEnabled: boolean; countries: Option[]; locale: string }) {
   const t = useTranslations("Import");
   const [batch, setBatch] = useState<Batch | null>(null);
-  const [batchDone, setBatchDone] = useState<{ published: number; total: number } | null>(null);
+  const [done, setDone] = useState<{ jobs: PublishedJob[]; total: number } | null>(null);
   const [manual, setManual] = useState(0);
   // "Importar otra": se limpian también el archivo y el texto de arriba, y el foco vuelve ahí.
   const [inputs, setInputs] = useState(0);
   const readTitle = useRef<HTMLHeadingElement>(null);
-  const doneMessage = useRef<HTMLParagraphElement>(null);
   const another = () => {
     setBatch(null);
-    setBatchDone(null);
+    setDone(null);
     setManual((n) => n + 1);
     setInputs((n) => n + 1);
     requestAnimationFrame(() => readTitle.current?.focus());
   };
   const handle = (state: ReadPostingState) => {
     if (state.status !== "ok") return;
-    setBatchDone(null);
     setBatch({ attempt: state.attempt, positions: state.positions });
   };
   const many = batch && batch.positions.length > 1 ? batch : null;
   const defaults = { language: locale, seniority: "junior", employmentType: "full_time", workMode: "remote", countryScope: "unspecified", validDays: "30" };
 
-  // Al cerrar el modal después de publicar, el foco va al aviso (el modal se lleva el foco con él).
-  useEffect(() => {
-    if (batchDone) doneMessage.current?.focus();
-  }, [batchDone]);
+  const publishedOne = useCallback((jobs: PublishedJob[]) => setDone({ jobs, total: jobs.length }), []);
+
+  if (done) return <Published jobs={done.jobs} total={done.total} onAnother={another} />;
 
   return (
     <div className="flex flex-col gap-6">
@@ -232,17 +260,13 @@ export function ImportForm({ aiEnabled, countries, locale }: { aiEnabled: boolea
           {t("reviewTitle")}
         </h2>
         <p className="text-sm text-muted-foreground">{t("reviewHint")}</p>
-        {batchDone ? (
-          <Published ref={doneMessage} message={t("batchDone", batchDone)} onAnother={another} />
-        ) : (
-          // Cada lectura nueva vuelve a montar el formulario con los valores propuestos.
-          <SinglePosition
-            key={batch && !many ? batch.attempt : `manual-${manual}`}
-            prefill={batch && !many ? batch.positions[0] : { values: defaults, review: [] }}
-            countries={countries}
-            onAnother={another}
-          />
-        )}
+        {/* Cada lectura nueva vuelve a montar el formulario con los valores propuestos. */}
+        <SinglePosition
+          key={batch && !many ? batch.attempt : `manual-${manual}`}
+          prefill={batch && !many ? batch.positions[0] : { values: defaults, review: [] }}
+          countries={countries}
+          onPublished={publishedOne}
+        />
       </section>
 
       {many && (
@@ -251,9 +275,9 @@ export function ImportForm({ aiEnabled, countries, locale }: { aiEnabled: boolea
           positions={many.positions}
           countries={countries}
           onClose={() => setBatch(null)}
-          onPublished={(published) => {
+          onPublished={(jobs) => {
             setBatch(null);
-            setBatchDone({ published, total: many.positions.length });
+            setDone({ jobs, total: many.positions.length });
           }}
         />
       )}
@@ -261,12 +285,12 @@ export function ImportForm({ aiEnabled, countries, locale }: { aiEnabled: boolea
   );
 }
 
-function SinglePosition({ prefill, countries, onAnother }: { prefill: PostingPrefill; countries: Option[]; onAnother: () => void }) {
+function SinglePosition({ prefill, countries, onPublished }: { prefill: PostingPrefill; countries: Option[]; onPublished: (jobs: PublishedJob[]) => void }) {
   const tFields = useTranslations("JobImport.fields");
   return (
     <div className="flex flex-col gap-4">
       {prefill.review.length > 0 && <ReviewList items={prefill.review} label={(field) => tFields(field)} />}
-      <ReviewForm proposed={prefill.values} countries={countries} onAnother={onAnother} />
+      <ReviewForm proposed={prefill.values} countries={countries} onPublished={onPublished} />
     </div>
   );
 }
@@ -304,7 +328,7 @@ function ImportWizard({
   positions: PostingPrefill[];
   countries: Option[];
   onClose: () => void;
-  onPublished: (count: number) => void;
+  onPublished: (jobs: PublishedJob[]) => void;
 }) {
   const t = useTranslations("Import");
   const tj = useTranslations("Jobs");
@@ -319,13 +343,14 @@ function ImportWizard({
       summary={(values) =>
         `${values.confidential === "on" ? tj("confidentialCompany") : values.companyName} · ${tj(`workModeOptions.${values.workMode as "remote"}`)}`
       }
+      question={{ title: (count) => t("question", { count }), hint: (count) => t("questionHint", { count }) }}
       confirm={(context) => <PublishAll context={context} onPublished={onPublished} />}
       onClose={onClose}
     />
   );
 }
 
-function PublishAll({ context, onPublished }: { context: ConfirmContext; onPublished: (count: number) => void }) {
+function PublishAll({ context, onPublished }: { context: ConfirmContext; onPublished: (jobs: PublishedJob[]) => void }) {
   const t = useTranslations("Import");
   const tw = useTranslations("JobImport.wizard");
   const [state, action, pending] = useActionState(publishImportedJobs, { status: "idle" });
@@ -337,7 +362,7 @@ function PublishAll({ context, onPublished }: { context: ConfirmContext; onPubli
     handled.current = state.run;
     if (state.status === "done") {
       // Desmonta el modal (se cierra sin preguntar).
-      onPublished(state.count);
+      onPublished(state.jobs);
     } else if (state.index !== undefined) {
       // Vuelve a la posición rechazada, con el campo marcado.
       const step = context.included[state.index]?.index;
@@ -346,19 +371,17 @@ function PublishAll({ context, onPublished }: { context: ConfirmContext; onPubli
   }, [state, context, onPublished, t]);
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} className="flex flex-col items-end gap-2">
       <input type="hidden" name="payload" value={JSON.stringify(context.included.map((item) => item.values))} />
       {state.status === "error" && state.index === undefined && (
         <p role="alert" className="text-sm text-destructive">
           {tw("failed")}
         </p>
       )}
-      <div className="flex justify-end">
-        <Button type="submit" disabled={pending || count === 0} aria-busy={pending || undefined}>
-          {pending && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" />}
-          {tw("publish", { count })}
-        </Button>
-      </div>
+      <Button type="submit" disabled={pending || count === 0} aria-busy={pending || undefined}>
+        {pending ? <Loader2 aria-hidden="true" className="motion-safe:animate-spin" /> : <Send aria-hidden="true" />}
+        {tw("publish", { count })}
+      </Button>
     </form>
   );
 }

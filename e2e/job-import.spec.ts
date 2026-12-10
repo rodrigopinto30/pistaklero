@@ -103,7 +103,7 @@ test("la empresa crea una oferta desde una imagen y varias desde un texto, revis
   // Posición 3: se descarta y pasa a confirmar.
   await expect(wizard.getByRole("heading", { name: /^Posición 3 de 3/ })).toBeFocused();
   await wizard.getByRole("button", { name: "Descartar esta posición" }).click();
-  await expect(wizard.getByRole("heading", { name: "Confirmá y subí" })).toBeFocused();
+  await expect(wizard.getByRole("heading", { name: "¿Qué hacemos con las 2 ofertas?" })).toBeFocused();
   await expect(wizard.getByRole("region", { name: "Se crean (2)" })).toContainText("Backend Developer Semi Senior");
   await expect(wizard.getByRole("region", { name: "Descartadas (1)" })).toContainText("QA Analyst Trainee");
   await expectNoA11yViolations(page);
