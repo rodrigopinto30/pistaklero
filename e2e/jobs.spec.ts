@@ -141,12 +141,14 @@ test("una oferta puede no tener salario, ser para varios países o global, y mar
   await reqs.getByRole("textbox", { name: "Requisito 1", exact: true }).fill("SQL");
   await reqs.getByRole("spinbutton", { name: /requisito 1 / }).fill("3");
 
-  // Países: el selector está a la vista pero deshabilitado hasta marcar «Elegir países».
+  // Regiones y países: a la vista pero deshabilitados hasta marcar «Elegir regiones o países».
   const countries = page.getByRole("combobox", { name: /^Países/ });
+  const latam = page.getByRole("checkbox", { name: "LATAM" });
   await expect(countries).toBeDisabled();
-  await page.getByRole("radio", { name: "Elegir países" }).check();
+  await expect(latam).toBeDisabled();
+  await page.getByRole("radio", { name: "Elegir regiones o países" }).check();
   await page.getByRole("button", { name: "Publicar" }).click();
-  await expect(page.getByText("Elegí al menos un país, o marcá «Sin especificar» o «Global».")).toBeVisible();
+  await expect(page.getByText("Elegí al menos una región o un país, o marcá «Sin especificar» o «Global».")).toBeVisible();
   // Después de un error no se pierde nada de lo escrito.
   await expect(reqs.getByRole("textbox", { name: "Requisito 1", exact: true })).toHaveValue("SQL");
   await expect(reqs.getByRole("spinbutton", { name: /requisito 1 / })).toHaveValue("3");
@@ -156,6 +158,7 @@ test("una oferta puede no tener salario, ser para varios países o global, y mar
   await countries.fill("uru");
   await countries.press("Enter");
   await expect(page.getByRole("list", { name: "Países elegidos" }).getByRole("listitem")).toHaveCount(2);
+  await latam.check();
   await expectNoA11yViolations(page);
 
   // Salario: un solo monto no alcanza; sin ninguno, «a convenir».
@@ -169,13 +172,22 @@ test("una oferta puede no tener salario, ser para varios países o global, y mar
   await created.getByRole("link", { name: title }).click();
   await page.getByRole("link", { name: "Ver oferta publicada" }).click();
   await expect(page.getByText("Salario a convenir").first()).toBeVisible();
-  await expect(page.getByText("Argentina, Uruguay").first()).toBeVisible();
+  await expect(page.getByText("LATAM, Argentina +1").first()).toBeVisible();
+
+  // Quien filtra por Perú la encuentra (está en LATAM); por España, no.
+  await page.goto(`/es?q=${encodeURIComponent(title)}&country=PE`);
+  await expect(page.getByRole("article").filter({ hasText: title })).toBeVisible();
+  await page.goto(`/es?q=${encodeURIComponent(title)}&country=ES`);
+  await expect(page.getByRole("status").filter({ hasText: "No hay empleos con estos filtros" })).toBeVisible();
+  await page.goBack();
+  await page.goBack();
   await expect(page.getByRole("region", { name: "Requisitos" }).getByText("SQL · 3+ años")).toBeVisible();
 
   // Se edita: global y con un salario aproximado.
   await page.goBack();
   await page.getByRole("link", { name: "Editar" }).first().click();
-  await expect(page.getByRole("radio", { name: "Elegir países" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Elegir regiones o países" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "LATAM" })).toBeChecked();
   await page.getByRole("radio", { name: "Global (cualquier país)" }).check();
   await page.getByLabel(/^Mínimo/).fill("1000");
   await page.getByLabel(/^Máximo/).fill("1500");

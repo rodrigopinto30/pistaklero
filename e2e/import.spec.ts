@@ -85,7 +85,7 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(wizard.getByRole("textbox", { name: /^Empresa/ })).toHaveValue("Nimbo Labs");
   await expectNoA11yViolations(page);
   // Remota desde Argentina, Uruguay o México: los tres países.
-  await expect(wizard.getByRole("radio", { name: "Elegir países" })).toBeChecked();
+  await expect(wizard.getByRole("radio", { name: "Elegir regiones o países" })).toBeChecked();
   await expect(wizard.getByRole("list", { name: "Países elegidos" }).getByRole("listitem")).toHaveCount(3);
   await expect(wizard.getByLabel(/^Mínimo/)).toHaveValue("");
   await expect(wizard.getByLabel(/^Máximo/)).toHaveValue("7000");

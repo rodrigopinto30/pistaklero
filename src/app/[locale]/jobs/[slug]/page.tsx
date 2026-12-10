@@ -11,6 +11,7 @@ import { Markdown } from "@/components/markdown";
 import { buttonVariants } from "@/components/ui/button";
 import { Emoji } from "@/components/emoji";
 import { formatMoney, formatSalaryRange, isExpired, jobLocation } from "@/lib/jobs/format";
+import type { Region } from "@/lib/regions";
 import { jobPostingJsonLd, serializeJsonLd } from "@/lib/jobs/json-ld";
 import { getPublicEnv } from "@/lib/env";
 import { getPathname } from "@/i18n/navigation";
@@ -92,7 +93,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   const companyName = confidential ? t("confidentialCompany") : (company?.name ?? "");
   const logo = confidential ? null : companyLogoUrl(company?.logo_path ?? null);
   const salary = formatSalaryRange(job, locale, { upTo: (amount) => t("salaryUpTo", { amount }), from: (amount) => t("salaryFrom", { amount }) });
-  const location = jobLocation(job, locale, t("detail.global"));
+  const location = jobLocation(job, locale, { global: t("detail.global"), region: (code) => t(`regions.${code as Region}`) });
   const isOpen = job.status === "published" && !isExpired(job.valid_through);
   const viewer = await getJobViewer([job.id]);
   const url = `${getPublicEnv().NEXT_PUBLIC_SITE_URL}${getPathname({ locale: locale as AppLocale, href: { pathname: "/jobs/[slug]", params: { slug: job.slug } } })}`;

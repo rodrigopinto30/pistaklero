@@ -2,6 +2,8 @@
  * Datos estructurados JobPosting (schema.org, JSON-LD del W3C) para que Google Jobs indexe las ofertas nativas.
  * https://developers.google.com/search/docs/appearance/structured-data/job-posting
  */
+import { countriesOfRegions } from "@/lib/regions";
+
 type JobForLd = {
   title: string;
   external_url?: string | null;
@@ -11,6 +13,7 @@ type JobForLd = {
   employment_type: "full_time" | "part_time" | "contract" | "internship" | "freelance";
   work_mode: "remote" | "hybrid" | "onsite";
   countries: string[];
+  regions: string[];
   city: string | null;
   salary_min: number | null;
   salary_max: number | null;
@@ -51,9 +54,14 @@ export function jobPostingJsonLd(job: JobForLd, company: CompanyForLd, url: stri
     ...(job.work_mode === "remote"
       ? {
           jobLocationType: "TELECOMMUTE",
-          // Global o sin especificar: sin requisito de país.
-          ...(job.countries.length > 0
-            ? { applicantLocationRequirements: job.countries.map((name) => ({ "@type": "Country", name })) }
+          // Global o sin especificar: sin requisito de país. Una región va como sus países.
+          ...(job.countries.length > 0 || job.regions.length > 0
+            ? {
+                applicantLocationRequirements: [...new Set([...job.countries, ...countriesOfRegions(job.regions)])].map((name) => ({
+                  "@type": "Country",
+                  name,
+                })),
+              }
             : {}),
         }
       : {

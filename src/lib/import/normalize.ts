@@ -2,6 +2,8 @@
  * Normalización de ofertas de tableros externos (Greenhouse, Lever, Ashby, Workable) al formato de Pistaklero.
  * Todo lo que llega de afuera se trata como texto no confiable: se le sacan las etiquetas HTML y se recorta.
  */
+import type { Region } from "@/lib/regions";
+
 export type Seniority = "trainee" | "junior" | "semi_senior" | "senior" | "lead";
 export type EmploymentType = "full_time" | "part_time" | "contract" | "internship" | "freelance";
 export type WorkMode = "remote" | "hybrid" | "onsite";
@@ -20,6 +22,8 @@ export type SyncedJob = {
   workMode: WorkMode;
   /** Todos los países de la oferta (una oferta puede estar en varias ubicaciones), sin repetir. */
   countries: string[];
+  /** Regiones escritas en la ubicación ("Remote - LATAM"). */
+  regions: Region[];
   city: string | null;
   salaryMin?: number;
   salaryMax?: number;

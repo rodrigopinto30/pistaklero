@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REGION_CODES } from "@/lib/regions";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "@/lib/validation/profile";
 import { EMPLOYMENT_TYPES, SENIORITIES, WORK_MODES } from "@/lib/validation/job";
 import { AREAS } from "@/lib/areas";
@@ -23,6 +24,7 @@ export const extractedPostingSchema = z.object({
       employmentType: z.enum(EMPLOYMENT_TYPES).nullable(),
       workMode: z.enum(WORK_MODES).nullable(),
       countries: z.array(z.string()),
+      regions: z.array(z.enum(REGION_CODES)),
       city: z.string().nullable(),
       salaryMin: z.number().nullable(),
       salaryMax: z.number().nullable(),
@@ -55,6 +57,7 @@ export const extractedImportSchema = z.object({
       employmentType: z.enum(EMPLOYMENT_TYPES).nullable(),
       workMode: z.enum(WORK_MODES).nullable(),
       countries: z.array(z.string()),
+      regions: z.array(z.enum(REGION_CODES)),
       city: z.string().nullable(),
       salaryMin: z.number().nullable(),
       salaryMax: z.number().nullable(),

@@ -142,7 +142,7 @@
       "invalid_date": "Enter a valid date, for example 09/30/2025.",
       "amount_positive": "Enter an amount greater than 0, numbers only.",
       "too_many_gifs": "Up to 3 GIFs per text: remove one.",
-      "countries_required": "Choose at least one country, or select “Not specified” or “Global”.",
+      "countries_required": "Choose at least one region or country, or select “Not specified” or “Global”.",
       "salary_both": "Fill in both the minimum and the maximum, or leave both empty.",
       "requirement_name": "Each requirement needs a name: years alone aren't enough.",
       "salary_amount": "Enter the minimum, the maximum or both."
@@ -716,10 +716,10 @@
     "countryScopes": {
       "unspecified": "Not specified",
       "global": "Global (any country)",
-      "countries": "Choose countries"
+      "countries": "Choose regions or countries"
     },
     "countries": "Countries",
-    "countriesHint": "One or more. To enable it, select “Choose countries”.",
+    "countriesHint": "One or more, besides the regions (or instead of them). To enable it, check “Choose regions or countries”.",
     "salaryNegotiable": "This salary is approximate",
     "salaryNegotiableHint": "The range is a reference and can be negotiated.",
     "salaryApprox": "approx.",
@@ -795,7 +795,18 @@
     "areaPlaceholder": "Choose an area",
     "confidentialCompany": "Confidential company",
     "salaryUpTo": "Up to {amount}",
-    "salaryFrom": "From {amount}"
+    "salaryFrom": "From {amount}",
+    "regionsLabel": "Regions",
+    "regionsHint": "For example, “LATAM” instead of each country. People filtering by Peru will find it too.",
+    "regions": {
+      "latam": "LATAM",
+      "north_america": "North America",
+      "europe": "Europe",
+      "middle_east": "Middle East",
+      "asia": "Asia",
+      "africa": "Africa",
+      "oceania": "Oceania"
+    }
   },
   "Search": {
     "submit": "Search",

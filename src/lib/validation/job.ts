@@ -1,6 +1,7 @@
 import { richText } from "@/lib/editor/text";
 import { AREAS } from "@/lib/areas";
 import { z } from "zod";
+import { REGION_CODES } from "@/lib/regions";
 import { COUNTRY_CODES } from "@/lib/geo";
 import { optionalHttpsUrl } from "./onboarding";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "./profile";
@@ -56,6 +57,8 @@ export const jobSchema = z
     workMode: z.enum(WORK_MODES),
     countryScope: z.enum(COUNTRY_SCOPES),
     countries: z.array(z.enum(COUNTRY_CODES)).max(30),
+    // Regiones (LATAM, Europa…): se eligen con los países, en "Elegir regiones o países".
+    regions: z.array(z.enum(REGION_CODES)).max(REGION_CODES.length).default([]),
     city: z.string().trim().max(80),
     salaryMin: optionalAmount,
     salaryMax: optionalAmount,
@@ -71,7 +74,7 @@ export const jobSchema = z
     externalUrl: optionalHttpsUrl,
   })
   .superRefine((job, ctx) => {
-    if (job.countryScope === "countries" && job.countries.length === 0) {
+    if (job.countryScope === "countries" && job.countries.length === 0 && job.regions.length === 0) {
       ctx.addIssue({ code: "custom", path: ["countries"], message: "countries_required" });
     }
     // Salario: los dos montos o ninguno.
@@ -125,6 +128,7 @@ export function jobInputFromForm(formData: FormData) {
     workMode: text("workMode"),
     countryScope: text("countryScope") || "unspecified",
     countries: formData.getAll("countries").map(String),
+    regions: [...new Set(formData.getAll("regions").map(String))],
     city: text("city"),
     salaryMin: text("salaryMin"),
     salaryMax: text("salaryMax"),

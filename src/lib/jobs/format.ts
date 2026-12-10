@@ -34,12 +34,16 @@ export function formatMoney(value: number, currency: string, locale: string) {
   return new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
 }
 
+/** Los textos de "Global" y de cada región en el idioma de la página. */
+export type LocationLabels = { global: string; region: (code: string) => string };
+
 /**
- * Dónde es la oferta: "Córdoba, Argentina", "Argentina, Uruguay +2", "Global". Null si no lo dice.
- * `globalLabel` es el texto de "Global" en el idioma de la página.
+ * Dónde es la oferta: "Córdoba, Argentina", "Argentina, Uruguay +2", "LATAM, España", "Global". Null si
+ * no lo dice. Las regiones van primero.
  */
-export function jobLocation(job: { countries: string[]; is_global: boolean; city: string | null }, locale: string, globalLabel: string) {
-  const names = job.countries.map((code) => countryName(code, locale) ?? code);
+export function jobLocation(job: { countries: string[]; regions: string[]; is_global: boolean; city: string | null }, locale: string, labels: LocationLabels) {
+  const globalLabel = labels.global;
+  const names = [...job.regions.map(labels.region), ...job.countries.map((code) => countryName(code, locale) ?? code)];
   const where = job.is_global ? globalLabel : names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ");
   return [job.city, where].filter(Boolean).join(", ") || null;
 }

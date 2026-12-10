@@ -35,7 +35,7 @@ describe("jobSchema", () => {
     expect(job.countries).toEqual([]);
   });
 
-  it("el país es opcional, pero «Elegir países» pide al menos uno", () => {
+  it("el país es opcional, pero «Elegir regiones o países» pide al menos uno", () => {
     expect(errorPaths({ ...valid, workMode: "onsite" })).toEqual([]);
     expect(errorPaths({ ...valid, countryScope: "countries" })).toContain("countries");
     expect(jobSchema.parse({ ...valid, countryScope: "countries", countries: ["AR", "UY"] }).countries).toEqual(["AR", "UY"]);

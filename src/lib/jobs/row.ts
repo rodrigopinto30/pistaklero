@@ -12,6 +12,7 @@ export function jobRow(d: JobInput, validThrough: Date) {
     employment_type: d.employmentType,
     work_mode: d.workMode,
     countries: d.countryScope === "countries" ? d.countries : [],
+    regions: d.countryScope === "countries" ? d.regions : [],
     is_global: d.countryScope === "global",
     city: d.city || null,
     // Sin salario, la oferta dice "a convenir" (y no se guardan moneda, período ni bruto/neto).

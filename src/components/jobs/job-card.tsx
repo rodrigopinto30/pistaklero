@@ -4,6 +4,7 @@ import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { getTranslations } from "next-intl/server";
 import { formatSalaryRange, jobLocation } from "@/lib/jobs/format";
+import type { Region } from "@/lib/regions";
 import { timeAgo } from "@/lib/jobs/time";
 import { isConfidentialCompany } from "@/lib/jobs/confidential";
 import { companyLogoUrl } from "@/lib/storage";
@@ -85,7 +86,7 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
   const companyName = confidential ? t("confidentialCompany") : job.company_name;
   const logo = confidential ? null : companyLogoUrl(job.company_logo_path);
   const requirements = (job.requirements ?? []) as { name: string; years: number | null }[];
-  const location = jobLocation(job, locale, t("detail.global"));
+  const location = jobLocation(job, locale, { global: t("detail.global"), region: (code) => t(`regions.${code as Region}`) });
 
   return (
     <article id={index ? `resultado-${index}` : undefined} aria-labelledby={`job-${job.id}`} className="relative flex h-full flex-col gap-3 rounded-2xl bg-card shadow-soft p-5 transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-soft-lg">

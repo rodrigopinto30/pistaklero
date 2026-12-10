@@ -9,6 +9,7 @@ const job = {
   employment_type: "full_time" as const,
   work_mode: "remote" as const,
   countries: [],
+  regions: [],
   city: null,
   salary_min: 1000,
   salary_max: 1500,
@@ -29,6 +30,11 @@ describe("jobPostingJsonLd", () => {
   it("con un solo extremo del salario («Hasta X»), va solo ese", () => {
     const ld = jobPostingJsonLd({ ...job, salary_min: null, salary_max: 7000 }, company, "https://x");
     expect(ld.baseSalary?.value).toEqual({ "@type": "QuantitativeValue", maxValue: 7000, unitText: "MONTH" });
+  });
+
+  it("una región va como sus países", () => {
+    const ld = jobPostingJsonLd({ ...job, regions: ["north_america"], countries: ["ES"] }, company, "https://x");
+    expect(ld).toMatchObject({ applicantLocationRequirements: ["ES", "CA", "MX", "US"].map((name) => ({ "@type": "Country", name })) });
   });
 
   it("usa la dirección si la oferta es presencial", () => {

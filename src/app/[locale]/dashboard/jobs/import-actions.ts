@@ -72,9 +72,10 @@ const payloadSchema = z.array(valuesSchema).min(1).max(MAX_POSITIONS);
 function asFormData(values: Record<string, string>) {
   const form = new FormData();
   for (const [key, value] of Object.entries(values)) {
-    if (key !== "requirements" && key !== "countries") form.set(key, value);
+    if (key !== "requirements" && key !== "countries" && key !== "regions") form.set(key, value);
   }
   for (const code of (values.countries ?? "").split(",").filter(Boolean)) form.append("countries", code);
+  for (const region of (values.regions ?? "").split(",").filter(Boolean)) form.append("regions", region);
   try {
     const rows = JSON.parse(values.requirements || "[]");
     for (const row of Array.isArray(rows) ? rows : []) {

@@ -133,6 +133,7 @@ export async function duplicateJob(formData: FormData) {
       work_mode: job.work_mode,
       countries: job.countries,
       is_global: job.is_global,
+      regions: job.regions,
       city: job.city,
       salary_min: job.salary_min,
       salary_max: job.salary_max,

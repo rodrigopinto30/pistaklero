@@ -11,6 +11,7 @@ const base: ExtractedPosition = {
   employmentType: null,
   workMode: "remote",
   countries: [],
+  regions: [],
   city: null,
   salaryMin: null,
   salaryMax: null,
