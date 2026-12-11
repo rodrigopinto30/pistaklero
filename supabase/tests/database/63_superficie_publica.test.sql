@@ -2,9 +2,10 @@ begin;
 \ir ../support/helpers.inc
 
 -- Lo que alguien puede hacer con la clave pública de Supabase, sin cuenta, pegándole directo a la API
--- (mapeo de la base, descarga masiva, inyección). Las listas están escritas a mano a propósito: si una
--- migración expone algo nuevo a los visitantes, este test falla hasta que se agregue acá, revisado.
-select plan(7);
+-- (mapeo de la base, descarga masiva, inyección, llenar la base). Las listas están escritas a mano a
+-- propósito: si una migración expone algo nuevo a los visitantes, este test falla hasta que se agregue
+-- acá, revisado.
+select plan(18);
 
 -- 1) Un visitante no escribe en ninguna tabla (ni completa, ni por columnas).
 select is(
@@ -25,36 +26,90 @@ select is(
         'jobs', 'people', 'posts', 'region_countries', 'skills'],
   'un visitante solo lee las tablas públicas');
 
--- 3) Solo llama estas funciones (las de trigger no se pueden llamar sueltas).
+-- 3) Solo llama estas funciones (las de trigger no se pueden llamar sueltas). Ninguna escribe salvo
+--    register_profile_view, que con un visitante no hace nada (solo cuenta reclutadores).
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'EXECUTE')),
-  array['applied_to_job', 'auth_role', 'can_edit_job', 'can_view_application', 'can_view_candidate', 'clean_post_tags', 'company_cards',
-        'company_job_cards', 'distinct_options', 'domain_from_url', 'email_matches_domain', 'feedback_error', 'is_admin', 'is_company_owner',
-        'is_free_email_domain', 'is_job_public', 'is_safe_cv_file_name', 'is_suspended', 'job_poster', 'job_salary_estimate', 'languages_valid',
-        'like_needle', 'my_company_id', 'my_survey_status', 'normalize_post_tag', 'plain_inline', 'post_cards', 'prefix_tsquery', 'random_slug',
-        'record_external_click', 'register_profile_view', 'round_salary', 'saved_job_cards', 'search_jobs', 'short_labels', 'slugify',
-        'unread_notifications_count', 'valid_post_tags', 'visible_candidate_id'],
+  array['applied_to_job', 'auth_role', 'can_view_candidate', 'clean_post_tags', 'company_cards', 'company_job_cards', 'distinct_options',
+        'domain_from_url', 'email_matches_domain', 'feedback_error', 'is_admin', 'is_free_email_domain', 'is_job_public', 'is_safe_cv_file_name',
+        'is_suspended', 'job_poster', 'job_salary_estimate', 'languages_valid', 'like_needle', 'my_company_id', 'normalize_post_tag',
+        'plain_inline', 'post_cards', 'prefix_tsquery', 'random_slug',
+        -- Transición: la versión vieja ya no escribe; se borra en la próxima migración.
+        'record_external_click',
+        'register_profile_view', 'round_salary', 'search_jobs', 'short_labels', 'slugify', 'valid_post_tags', 'visible_candidate_id'],
   'un visitante solo llama las funciones públicas');
 
--- 4) Toda función security definer fija su search_path (si no, se la puede engañar con objetos propios).
+-- 4) Las funciones nuevas no nacen ejecutables por visitantes.
+create function public.pgtap_funcion_nueva() returns int language sql as 'select 1';
+select ok(not has_function_privilege('anon', 'public.pgtap_funcion_nueva()', 'EXECUTE'), 'una función nueva no la llama un visitante');
+select ok(has_function_privilege('authenticated', 'public.pgtap_funcion_nueva()', 'EXECUTE'), 'pero sí una cuenta (como antes)');
+
+-- 5) Toda función security definer fija search_path vacío (si no, se la puede engañar con objetos propios).
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prosecdef
-     and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')),
-  null, 'las funciones security definer fijan search_path');
+     and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c = 'search_path=""')),
+  null, 'las funciones security definer fijan search_path vacío');
 
--- 5) Nadie sube archivos directo a Storage: pasan por el servidor, que verifica y recodifica.
+-- 6) Storage: nadie sube directo (pasa por el servidor, que verifica y recodifica); solo estos buckets
+--    son públicos (imágenes recodificadas) y los CV se leen solo con permiso.
 select is(
   (select count(*)::int from pg_policies where schemaname = 'storage' and tablename = 'objects' and cmd in ('INSERT', 'UPDATE', 'DELETE', 'ALL')),
   0, 'no hay subidas ni cambios directos a Storage');
-
--- 6) Texto de inyección donde va una búsqueda o un identificador: se toma como texto, no como SQL.
-select tests.authenticate_as_anon();
 select is(
-  (select count(*)::int from public.search_jobs(p_query => $$' or '1'='1$$)) + (select count(*)::int from public.search_jobs(p_query => '{"$ne":null}')),
-  0, 'la inyección en la búsqueda no trae nada');
+  (select array_agg(id order by id) from storage.buckets where public),
+  array['avatars', 'candidate-covers', 'company-covers', 'company-logos', 'project-previews'],
+  'solo las imágenes son públicas (los CV no)');
+select is(
+  (select array_agg(policyname::text || ' ' || roles::text order by policyname) from pg_policies where schemaname = 'storage' and tablename = 'objects'),
+  array['cvs: la persona o las empresas donde se postuló {authenticated}'],
+  'la única lectura con política es la de los CV, solo para cuentas');
+
+-- 7) Texto de inyección en la búsqueda: se toma como texto. Hay una oferta que la palabra real encuentra.
+select tests.create_profile('admin@superficie.pgtap.test', 'admin') as admin \gset
+select tests.authenticate_as(:'admin');
+select public.admin_upsert_unclaimed_company('Superficie SA', 'https://superficie.pgtap.test') as company \gset
 reset role;
+insert into public.jobs (company_id, source, status, title, summary, language, seniority, employment_type, work_mode, valid_through,
+                         external_url, external_provider)
+values (:'company', 'imported', 'published', 'Inyectazeta analista', 'Resumen breve.', 'es', 'senior', 'full_time', 'remote',
+        now() + interval '30 days', 'https://superficie.pgtap.test/1', 'manual')
+returning id as job \gset
+
+select tests.authenticate_as_anon();
+select is((select count(*)::int from public.search_jobs(p_query => 'Inyectazeta')), 1, 'la palabra real encuentra la oferta');
+select is(
+  (select count(*)::int from public.search_jobs(p_query => $$' or '1'='1$$))
+  + (select count(*)::int from public.search_jobs(p_query => '{"$ne":null}'))
+  + (select count(*)::int from public.search_jobs(p_query => $$x%' or title like '%$$)),
+  0, 'la inyección sola no trae nada');
+select is((select count(*)::int from public.search_jobs(p_query => $$Inyectazeta' or '1'='1$$)), 1,
+  'con la palabra real trae solo esa oferta, no todas');
+
+-- 8) Clics en "Ver la publicación original": un visitante no puede registrar en bucle.
+select throws_ok(format($$select public.register_external_click(%L, %L)$$, :'job', repeat('a', 64)), '42501', null,
+  'un visitante no llama la función que registra clics');
+select is(public.record_external_click(:'job'), 'https://superficie.pgtap.test/1', 'la vieja devuelve el destino');
+select public.record_external_click(:'job') from generate_series(1, 20);
+reset role;
+select is((select count(*)::int from public.external_apply_clicks where job_id = :'job'), 0, 'pero ya no escribe nada');
+
+set local role service_role;
+select public.register_external_click(:'job', repeat('a', 64)) from generate_series(1, 5);
+select public.register_external_click(:'job', repeat('b', 64));
+select public.register_external_click(:'job', 'bot');
+reset role;
+select is((select count(*)::int from public.external_apply_clicks where job_id = :'job'), 2, 'una vez por visitante y día; los robots no cuentan');
+
+-- Tope por oferta y día.
+insert into public.external_apply_clicks (job_id, visitor)
+select :'job', encode(sha256(i::text::bytea), 'hex') from generate_series(1, 1998) i;
+set local role service_role;
+select public.register_external_click(:'job', repeat('c', 64));
+select public.register_external_click(:'job', repeat('d', 64));
+reset role;
+select is((select count(*)::int from public.external_apply_clicks where job_id = :'job'), 2000, 'hasta 2000 por oferta y día');
 
 select * from finish();
 rollback;

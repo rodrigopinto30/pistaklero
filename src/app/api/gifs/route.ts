@@ -10,9 +10,10 @@ type GiphyImage = { url: string; width: string; height: string; webp?: string };
 type GiphyGif = { id: string; title: string; images: { fixed_height: GiphyImage; fixed_height_small?: GiphyImage; original: GiphyImage } };
 
 export async function GET(request: NextRequest) {
+  // Primero la sesión: sin cuenta es 401 siempre, esté o no configurada la clave.
+  if (!(await getCurrentUser())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const key = process.env.GIPHY_API_KEY;
   if (!key) return NextResponse.json({ error: "disabled" }, { status: 404 });
-  if (!(await getCurrentUser())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const params = request.nextUrl.searchParams;
   const q = (params.get("q") ?? "").trim().slice(0, 50);

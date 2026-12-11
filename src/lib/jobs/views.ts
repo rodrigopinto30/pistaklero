@@ -14,8 +14,21 @@ export function isBot(userAgent: string | null) {
  * cuenta o, sin sesión, de la IP. No se puede revertir ni cruzar entre días, y la base la borra a
  * los dos días: sirve para no contar dos veces, no para saber quién vio.
  */
-export function viewKey({ jobId, userId, ip, day = new Date().toISOString().slice(0, 10) }: { jobId: string; userId: string | null; ip: string | null; day?: string }) {
+export function viewKey({
+  jobId,
+  userId,
+  ip,
+  day = new Date().toISOString().slice(0, 10),
+  purpose = "job-views",
+}: {
+  jobId: string;
+  userId: string | null;
+  ip: string | null;
+  day?: string;
+  /** Para qué se cuenta ("job-views", "job-clicks"): la misma persona da claves distintas en cada uno. */
+  purpose?: "job-views" | "job-clicks";
+}) {
   const who = userId ? `u:${userId}` : ip ? `ip:${ip}` : null;
   if (!who) return null;
-  return createHmac("sha256", `${getServerEnv().SUPABASE_SECRET_KEY}:job-views:${day}`).update(`${jobId}|${who}`).digest("hex");
+  return createHmac("sha256", `${getServerEnv().SUPABASE_SECRET_KEY}:${purpose}:${day}`).update(`${jobId}|${who}`).digest("hex");
 }

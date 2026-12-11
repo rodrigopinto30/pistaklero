@@ -15,11 +15,18 @@ async function buildPreview(projectUrl: string) {
   if (!imageUrl) return null;
 
   const image = await safeGet(imageUrl, { maxBytes: 2_000_000, timeoutMs: 5_000, accept: "image/webp,image/png,image/jpeg,image/gif" });
-  // Se confía en el contenido, no en la cabecera: solo JPG, PNG, WebP o GIF por sus primeros bytes. Así un
-  // SVG (scripts, referencias externas) o un HEIF/AVIF armado no llega a los lectores de sharp.
-  const sniffed = sniffImageFormat(image.body);
+  return previewFromImage(image.body);
+}
+
+/**
+ * La imagen descargada, recodificada. Se confía en el contenido, no en la cabecera: solo JPG, PNG, WebP o
+ * GIF por sus primeros bytes. Así un SVG (scripts, referencias externas) o un HEIF/AVIF armado no llega a
+ * los lectores de sharp. Si no es una imagen aceptada, null; si está rota o es gigante, lanza.
+ */
+export async function previewFromImage(body: Buffer) {
+  const sniffed = sniffImageFormat(body);
   if (!sniffed) return null;
-  const input = sharp(image.body, { limitInputPixels: 40_000_000, animated: false, failOn: "error" });
+  const input = sharp(body, { limitInputPixels: 40_000_000, animated: false, failOn: "error" });
   const { format } = await input.metadata();
   if (format !== sniffed) return null;
   return input.rotate().resize(1200, 630, { fit: "cover" }).webp({ quality: 80 }).toBuffer();

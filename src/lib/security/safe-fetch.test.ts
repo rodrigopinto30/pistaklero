@@ -38,15 +38,19 @@ describe("checkUrl", () => {
   });
 
   it.each([
-    ["fragmento", "https://127.0.0.1#@pistaklero.com", "127.0.0.1"],
+    ["fragmento", "https://evil.example.com#@pistaklero.com", "evil.example.com"],
     ["barra invertida", "https://evil.example.com\\@pistaklero.com/", "evil.example.com"],
+    ["punto y coma", "https://evil.example.com;@pistaklero.com/", null],
   ])("lo de después de %s no cambia adónde va", (_name, url, host) => {
-    // Se valida el host real (el que usa la conexión), no el que "parece" por el texto.
+    // Se valida (y se conecta a) el host real, no el que "parece" por el texto: nunca pistaklero.com.
+    let parsed: URL | null = null;
     try {
-      expect(checkUrl(url).hostname).toBe(host);
+      parsed = checkUrl(url);
     } catch (error) {
-      expect(String(error)).toMatch(/blocked_address|invalid_url/);
+      expect(String(error)).toMatch(/invalid_url/);
     }
+    if (host) expect(parsed?.hostname).toBe(host);
+    expect(parsed?.hostname).not.toBe("pistaklero.com");
   });
 });
 
