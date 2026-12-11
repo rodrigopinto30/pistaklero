@@ -203,19 +203,26 @@ async function cookieHeader(page: { context(): { cookies(): Promise<{ name: stri
   return (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
 }
 
-test("2) ninguna variante de la dirección abre el admin sin sesión", async ({ request }) => {
-  for (const variant of adminVariants()) {
-    expect(await reachesAdmin(variant, request), variant).toBe(false);
+/** Las 84 variantes de a lotes (de a una, en CI pasan el minuto). */
+async function expectNoVariantReachesAdmin(request: APIRequestContext, cookie?: string) {
+  const variants = adminVariants();
+  for (let start = 0; start < variants.length; start += 6) {
+    const batch = variants.slice(start, start + 6);
+    const results = await Promise.all(batch.map((variant) => reachesAdmin(variant, request, cookie)));
+    batch.forEach((variant, i) => expect(results[i], variant).toBe(false));
   }
+}
+
+test("2) ninguna variante de la dirección abre el admin sin sesión", async ({ request }) => {
+  test.slow();
+  await expectNoVariantReachesAdmin(request);
 });
 
 test("2) ni con una cuenta que no es admin", async ({ page }) => {
   test.skip(Boolean(process.env.E2E_BASE_URL), LOCAL_ONLY);
+  test.slow();
   await signInAsReadyCandidate(page, "Ceci Curiosa");
-  const cookie = await cookieHeader(page);
-  for (const variant of adminVariants()) {
-    expect(await reachesAdmin(variant, page.request, cookie), variant).toBe(false);
-  }
+  await expectNoVariantReachesAdmin(page.request, await cookieHeader(page));
 });
 
 test("2) control: con la cuenta de admin, el detector sí reconoce el admin (si no, los de arriba no prueban nada)", async ({ page }) => {
