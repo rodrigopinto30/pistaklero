@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
+import { clientNetwork } from "@/lib/security/ip";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /*
@@ -26,7 +27,7 @@ async function keysFor(email: string) {
   return {
     email: `email:${hash(email.trim().toLowerCase())}`,
     // Sin IP conocida no se cuenta por IP: si no, todas las personas compartirían el mismo contador.
-    ip: ip ? `ip:${hash(ip)}` : null,
+    ip: ip ? `ip:${hash(clientNetwork(ip))}` : null,
   };
 }
 

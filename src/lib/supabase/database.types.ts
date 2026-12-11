@@ -663,14 +663,14 @@ isOneToOne: false
                   ]
                 },"external_apply_clicks": {
                   Row: {
-                    "created_at": string,"id": number,"job_id": string,"user_id": string | null
+                    "clicked_on": string,"created_at": string,"id": number,"job_id": string,"user_id": string | null,"visitor": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: never,"job_id": string,"user_id"?: string | null
+                    "clicked_on"?: string,"created_at"?: string,"id"?: never,"job_id": string,"user_id"?: string | null,"visitor"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"id"?: never,"job_id"?: string,"user_id"?: string | null
+                    "clicked_on"?: string,"created_at"?: string,"id"?: never,"job_id"?: string,"user_id"?: string | null,"visitor"?: string | null
                   }
                   Relationships: [
                     {
@@ -1641,6 +1641,9 @@ isOneToOne: false
                            },
 "refresh_job_search_vector":
 { Args: { "p_job_id": string }; Returns: undefined
+                           },
+"register_external_click":
+{ Args: { "p_job_id": string,"p_user_id"?: string,"p_visitor"?: string }; Returns: string
                            },
 "register_profile_view":
 { Args: { "p_slug": string }; Returns: string

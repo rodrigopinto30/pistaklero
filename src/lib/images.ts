@@ -1,5 +1,6 @@
 import "server-only";
 import sharp, { type Sharp } from "sharp";
+import { sniffImageFormat } from "@/lib/security/image-type";
 import { LOGO_FORMATS, LOGO_MAX_BYTES } from "@/lib/validation/company";
 
 export type ImageResult = { ok: true; webp: Buffer } | { ok: false; code: "required_file" | "file_too_large" | "file_type" };
@@ -12,7 +13,8 @@ export const AVATAR_MAX_BYTES = 4_000_000;
 
 /**
  * Recodifica una imagen subida a WebP (OWASP: subida de archivos).
- * - El tipo se verifica por el contenido real (sharp lee el archivo), no por la extensión ni el MIME.
+ * - El tipo se verifica por los primeros bytes antes de que sharp lo lea (así un SVG, HEIF o TIFF armado
+ *   no llega a esos lectores), y otra vez con lo que lee sharp. Nunca por la extensión ni el MIME.
  * - La recodificación descarta metadatos (EXIF, ubicación) y neutraliza archivos "políglotas".
  * - limitInputPixels evita "bombas de descompresión" (imágenes chicas en bytes y gigantes en píxeles).
  */
@@ -27,10 +29,12 @@ async function toWebp(
 }
 
 async function bufferToWebp(input: Buffer, resize: (image: Sharp) => Sharp): Promise<ImageResult> {
+  const sniffed = sniffImageFormat(input);
+  if (!sniffed || !(IMAGE_FORMATS as readonly string[]).includes(sniffed)) return { ok: false, code: "file_type" };
   try {
     const image = sharp(input, { limitInputPixels: 25_000_000, failOn: "error" });
     const { format } = await image.metadata();
-    if (!format || !(IMAGE_FORMATS as readonly string[]).includes(format)) return { ok: false, code: "file_type" };
+    if (format !== sniffed) return { ok: false, code: "file_type" };
     const webp = await resize(image.rotate()).webp({ quality: 85 }).toBuffer();
     return { ok: true, webp };
   } catch {
