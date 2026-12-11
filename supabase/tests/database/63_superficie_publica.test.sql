@@ -5,7 +5,7 @@ begin;
 -- (mapeo de la base, descarga masiva, inyección, llenar la base). Las listas están escritas a mano a
 -- propósito: si una migración expone algo nuevo a los visitantes, este test falla hasta que se agregue
 -- acá, revisado.
-select plan(23);
+select plan(22);
 
 -- 1) Un visitante no escribe en ninguna tabla (ni completa, ni por columnas).
 select is(
@@ -34,16 +34,16 @@ select is(
   array['applied_to_job', 'auth_role', 'can_view_candidate', 'clean_post_tags', 'company_cards', 'company_job_cards', 'distinct_options',
         'domain_from_url', 'email_matches_domain', 'feedback_error', 'is_admin', 'is_free_email_domain', 'is_job_public', 'is_safe_cv_file_name',
         'is_suspended', 'job_poster', 'job_salary_estimate', 'languages_valid', 'like_needle', 'my_company_id', 'normalize_post_tag',
-        'plain_inline', 'post_cards', 'prefix_tsquery', 'random_slug',
-        -- Transición: la versión vieja ya no escribe; se borra en la próxima migración.
-        'record_external_click',
-        'register_profile_view', 'round_salary', 'search_jobs', 'short_labels', 'slugify', 'valid_post_tags', 'visible_candidate_id'],
+        'plain_inline', 'post_cards', 'prefix_tsquery', 'random_slug', 'register_profile_view', 'round_salary', 'search_jobs', 'short_labels', 'slugify', 'valid_post_tags', 'visible_candidate_id'],
   'un visitante solo llama las funciones públicas');
 
 -- 4) Las funciones nuevas no nacen ejecutables por visitantes.
 create function public.pgtap_funcion_nueva() returns int language sql as 'select 1';
 select ok(not has_function_privilege('anon', 'public.pgtap_funcion_nueva()', 'EXECUTE'), 'una función nueva no la llama un visitante');
-select ok(has_function_privilege('authenticated', 'public.pgtap_funcion_nueva()', 'EXECUTE'), 'pero sí una cuenta (como antes)');
+-- Las cuentas y el servidor sí, en cualquier entorno (no depende de lo que traiga la base al crearse).
+select ok(has_function_privilege('authenticated', 'public.pgtap_funcion_nueva()', 'EXECUTE')
+          and has_function_privilege('service_role', 'public.pgtap_funcion_nueva()', 'EXECUTE'),
+  'pero sí una cuenta y el servidor');
 
 -- 5) Toda función security definer fija search_path vacío (si no, se la puede engañar con objetos propios).
 select is(
@@ -90,10 +90,8 @@ select is((select count(*)::int from public.search_jobs(p_query => $$Inyectazeta
 -- 8) Clics en "Ver la publicación original": un visitante no puede registrar en bucle.
 select throws_ok(format($$select public.register_external_click(%L, %L)$$, :'job', repeat('a', 64)), '42501', null,
   'un visitante no llama la función que registra clics');
-select is(public.record_external_click(:'job'), 'https://superficie.pgtap.test/1', 'la vieja devuelve el destino');
-select public.record_external_click(:'job') from generate_series(1, 20);
 reset role;
-select is((select count(*)::int from public.external_apply_clicks where job_id = :'job'), 0, 'pero ya no escribe nada');
+select is(to_regprocedure('public.record_external_click(uuid)'), null, 'la versión vieja (escribía sin límite) ya no existe');
 
 set local role service_role;
 select public.register_external_click(:'job', repeat('a', 64)) from generate_series(1, 5);

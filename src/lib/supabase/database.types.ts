@@ -1627,9 +1627,6 @@ isOneToOne: false
 "record_external_application":
 { Args: { "p_job_id": string }; Returns: undefined
                            },
-"record_external_click":
-{ Args: { "p_job_id": string }; Returns: string
-                           },
 "record_import_error":
 { Args: { "p_error": string,"p_source_id": string }; Returns: undefined
                            },
