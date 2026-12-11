@@ -5,7 +5,7 @@ begin;
 -- (mapeo de la base, descarga masiva, inyección, llenar la base). Las listas están escritas a mano a
 -- propósito: si una migración expone algo nuevo a los visitantes, este test falla hasta que se agregue
 -- acá, revisado.
-select plan(18);
+select plan(23);
 
 -- 1) Un visitante no escribe en ninguna tabla (ni completa, ni por columnas).
 select is(
@@ -102,14 +102,43 @@ select public.register_external_click(:'job', 'bot');
 reset role;
 select is((select count(*)::int from public.external_apply_clicks where job_id = :'job'), 2, 'una vez por visitante y día; los robots no cuentan');
 
--- Tope por oferta y día.
+select ok(not has_function_privilege('authenticated', 'public.register_external_click(uuid,text,uuid)', 'EXECUTE'),
+  'una cuenta tampoco (podría inventar visitantes o atribuirle clics a otra persona)');
+
+-- Tope por oferta y día: con 1999 el siguiente cuenta; con 2000, ya no.
 insert into public.external_apply_clicks (job_id, visitor)
-select :'job', encode(sha256(i::text::bytea), 'hex') from generate_series(1, 1998) i;
+select :'job', encode(sha256(i::text::bytea), 'hex') from generate_series(1, 1997) i;
 set local role service_role;
 select public.register_external_click(:'job', repeat('c', 64));
+reset role;
+select is((select count(*)::int from public.external_apply_clicks where job_id = :'job'), 2000, 'el clic 2000 de la oferta cuenta');
+set local role service_role;
 select public.register_external_click(:'job', repeat('d', 64));
 reset role;
-select is((select count(*)::int from public.external_apply_clicks where job_id = :'job'), 2000, 'hasta 2000 por oferta y día');
+select is((select count(*)::int from public.external_apply_clicks where job_id = :'job'), 2000, 'el 2001 ya no');
+
+-- Tope de todo el sitio por día (20 000): el relleno va a la primera oferta y el clic a otra sin clics.
+insert into public.jobs (company_id, source, status, title, summary, language, seniority, employment_type, work_mode, valid_through,
+                         external_url, external_provider)
+values (:'company', 'imported', 'published', 'Inyectazeta otra', 'Resumen breve.', 'es', 'senior', 'full_time', 'remote',
+        now() + interval '30 days', 'https://superficie.pgtap.test/2', 'manual')
+returning id as other \gset
+insert into public.external_apply_clicks (job_id, visitor)
+select :'job', encode(sha256(('o' || i)::bytea), 'hex') from generate_series(1, 19999 - (select count(*)::int from public.external_apply_clicks where clicked_on = current_date)) i;
+set local role service_role;
+select public.register_external_click(:'other', repeat('e', 64));
+select public.register_external_click(:'other', repeat('f', 64));
+reset role;
+select is((select count(*)::int from public.external_apply_clicks where clicked_on = current_date), 20000, 'hasta 20 000 clics por día en todo el sitio');
+
+-- La limpieza diaria olvida la clave del visitante de los días anteriores (el clic queda contado).
+update public.external_apply_clicks set clicked_on = current_date - 1 where job_id = :'job' and visitor = repeat('a', 64);
+set local role service_role;
+select public.purge_job_view_keys();
+reset role;
+select is((select visitor from public.external_apply_clicks where job_id = :'job' and clicked_on = current_date - 1), null,
+  'la clave del visitante se borra al día siguiente');
+select isnt((select count(*)::int from public.external_apply_clicks where job_id = :'job' and visitor is not null), 0, 'las de hoy quedan');
 
 select * from finish();
 rollback;

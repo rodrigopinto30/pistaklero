@@ -73,3 +73,16 @@ export function isPublicAddress(ip: string) {
   if (version === 6) return isPublicV6(ip);
   return false;
 }
+
+/**
+ * La parte de la IP que identifica a quien pide, para contar o limitar: una IPv4 entera, o la red /64 de
+ * una IPv6 (cada conexión recibe un /64 entero y puede rotar direcciones dentro sin costo). Una IPv4
+ * mapeada en IPv6 cuenta como la IPv4. Si no es una IP, se devuelve tal cual.
+ */
+export function clientNetwork(ip: string) {
+  if (net.isIP(ip) !== 6) return ip;
+  const g = v6Groups(ip);
+  if (g.length !== 8 || g.some((n) => Number.isNaN(n))) return ip;
+  if (g.slice(0, 5).every((n) => n === 0) && g[5] === 0xffff) return `${g[6]! >> 8}.${g[6]! & 0xff}.${g[7]! >> 8}.${g[7]! & 0xff}`;
+  return `${g.slice(0, 4).map((n) => n.toString(16)).join(":")}::/64`;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPublicAddress } from "./ip";
+import { clientNetwork, isPublicAddress } from "./ip";
 
 describe("isPublicAddress", () => {
   it.each(["8.8.8.8", "1.1.1.1", "151.101.1.69", "2606:4700:4700::1111", "2a00:1450:4001:80b::200e"])("%s es pública", (ip) => {
@@ -34,5 +34,23 @@ describe("isPublicAddress", () => {
 
   it("deja pasar una IPv4 pública mapeada en IPv6", () => {
     expect(isPublicAddress("::ffff:8.8.8.8")).toBe(true);
+  });
+});
+
+describe("clientNetwork", () => {
+  it("una IPv4 cuenta entera", () => {
+    expect(clientNetwork("203.0.113.7")).toBe("203.0.113.7");
+    expect(clientNetwork("::ffff:203.0.113.7")).toBe("203.0.113.7");
+  });
+
+  it("una IPv6 cuenta por su red /64: rotar dentro de la misma no crea otra persona", () => {
+    const a = clientNetwork("2001:4860:1234:5678:aaaa:bbbb:cccc:1");
+    expect(a).toBe("2001:4860:1234:5678::/64");
+    expect(clientNetwork("2001:4860:1234:5678::2")).toBe(a);
+    expect(clientNetwork("2001:4860:1234:5679::1")).not.toBe(a);
+  });
+
+  it("lo que no es una IP queda igual", () => {
+    expect(clientNetwork("desconocida")).toBe("desconocida");
   });
 });

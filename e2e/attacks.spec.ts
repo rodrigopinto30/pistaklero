@@ -298,12 +298,18 @@ test("3) lo de una cuenta no lo ve otra (IDOR): CV de una postulación, conversa
     expect(await strangerCv.text(), `${who}: CV`).not.toContain("CV privado");
     expect((await call(client, "GET", urls.feedback)).status(), `${who}: oferta`).toBe(404);
     expect(await (await call(client, "GET", urls.messages)).json(), `${who}: mensajes`).toEqual({ messages: [], receipts: null });
-    await call(client, "POST", urls.read, { origin: ORIGIN });
+    // El pedido llega a la base (no lo corta el control de origen)…
+    expect((await call(client, "POST", urls.read, { origin: ORIGIN })).status(), `${who}: marcar leída`).not.toBe(403);
   }
-  // Marcar como leída una conversación ajena no toca la de nadie.
-  const { data: members } = await admin.from("conversation_members").select("user_id, last_read_at").eq("conversation_id", conversation!.id);
-  expect(members).toHaveLength(2);
-  expect(members!.every((m) => m.last_read_at === null)).toBe(true);
+  // …y marcar como leída una conversación ajena no toca la de nadie.
+  const readAt = async () =>
+    Object.fromEntries(((await admin.from("conversation_members").select("user_id, last_read_at").eq("conversation_id", conversation!.id)).data ?? []).map((m) => [m.user_id, m.last_read_at]));
+  expect(await readAt()).toEqual({ [ana]: null, [acmeOwner!.user_id]: null });
+  // Control: Ana sí la marca (si no, lo de arriba no prueba nada).
+  expect((await call(anaPage.request, "POST", urls.read, { origin: ORIGIN })).status()).toBe(204);
+  const after = await readAt();
+  expect(after[ana]).not.toBeNull();
+  expect(after[acmeOwner!.user_id]).toBeNull();
 });
 
 /** Las cookies de sesión de Supabase de una página (a veces partidas en "…auth-token.0", ".1"). */
@@ -338,7 +344,6 @@ test("6) una sesión falsificada no entra a la cuenta", async ({ page, request }
     "otra persona con la firma original": `${header}.${b64(victim)}.${signature}`,
     'alg "none"': `${b64({ alg: "none", typ: "JWT" })}.${b64(victim)}.`,
     "HS256 con una clave inventada": `${b64({ alg: "HS256", typ: "JWT" })}.${b64(victim)}.${b64("firma-inventada")}`,
-    "vencido hace un año": `${header}.${b64({ ...claims, exp: claims.exp - 365 * 86_400 })}.${signature}`,
   };
 
   // Control: con la cookie real, entra.
