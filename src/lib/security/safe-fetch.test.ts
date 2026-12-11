@@ -19,6 +19,35 @@ describe("checkUrl", () => {
   it.each(["https://127.0.0.1/", "https://169.254.169.254/latest/meta-data", "https://[::1]/", "https://10.0.0.5/"])("bloquea la IP interna %s", (url) => {
     expect(() => checkUrl(url)).toThrow("blocked_address");
   });
+
+  // Direcciones tramposas: la misma IP interna escrita de otra forma, o un dominio propio "adelante" que
+  // en realidad es usuario, fragmento o barra invertida.
+  it.each([
+    ["decimal", "https://2130706433/"],
+    ["hexadecimal", "https://0x7f000001/"],
+    ["abreviada", "https://127.1/"],
+    ["octal", "https://0177.0.0.1/"],
+    ["IPv4 dentro de IPv6", "https://[::ffff:127.0.0.1]/"],
+    ["metadatos de la nube en decimal", "https://2852039166/latest/meta-data"],
+  ])("bloquea la IP interna escrita en %s", (_name, url) => {
+    expect(() => checkUrl(url)).toThrow("blocked_address");
+  });
+
+  it.each(["https://pistaklero.com@127.0.0.1/", "https://pistaklero.com:x@evil.example.com/"])("rechaza usuario y contraseña en la dirección: %s", (url) => {
+    expect(() => checkUrl(url)).toThrow("invalid_url");
+  });
+
+  it.each([
+    ["fragmento", "https://127.0.0.1#@pistaklero.com", "127.0.0.1"],
+    ["barra invertida", "https://evil.example.com\\@pistaklero.com/", "evil.example.com"],
+  ])("lo de después de %s no cambia adónde va", (_name, url, host) => {
+    // Se valida el host real (el que usa la conexión), no el que "parece" por el texto.
+    try {
+      expect(checkUrl(url).hostname).toBe(host);
+    } catch (error) {
+      expect(String(error)).toMatch(/blocked_address|invalid_url/);
+    }
+  });
 });
 
 describe("safeGet", () => {

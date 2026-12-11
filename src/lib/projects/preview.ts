@@ -1,11 +1,11 @@
 import "server-only";
 import sharp from "sharp";
+import { sniffImageFormat } from "@/lib/security/image-type";
 import { SafeFetchFailure, safeGet } from "@/lib/security/safe-fetch";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { findPreviewImage } from "./og-image";
 
 const BUCKET = "project-previews";
-const ALLOWED_FORMATS = new Set(["jpeg", "png", "webp", "gif", "avif"]);
 
 /** Baja la imagen de vista previa del enlace y la recodifica a WebP de 1200×630 (sin metadatos). */
 async function buildPreview(projectUrl: string) {
@@ -14,12 +14,14 @@ async function buildPreview(projectUrl: string) {
   const imageUrl = findPreviewImage(page.body.toString("utf8"), page.url);
   if (!imageUrl) return null;
 
-  const image = await safeGet(imageUrl, { maxBytes: 2_000_000, timeoutMs: 5_000, accept: "image/avif,image/webp,image/png,image/jpeg,image/gif" });
-  // SVG no: puede traer scripts o referencias externas. Y se confía en el contenido, no en la cabecera.
-  if (!/^image\//i.test(image.contentType) || /svg/i.test(image.contentType)) return null;
-  const input = sharp(image.body, { limitInputPixels: 40_000_000, animated: false });
+  const image = await safeGet(imageUrl, { maxBytes: 2_000_000, timeoutMs: 5_000, accept: "image/webp,image/png,image/jpeg,image/gif" });
+  // Se confía en el contenido, no en la cabecera: solo JPG, PNG, WebP o GIF por sus primeros bytes. Así un
+  // SVG (scripts, referencias externas) o un HEIF/AVIF armado no llega a los lectores de sharp.
+  const sniffed = sniffImageFormat(image.body);
+  if (!sniffed) return null;
+  const input = sharp(image.body, { limitInputPixels: 40_000_000, animated: false, failOn: "error" });
   const { format } = await input.metadata();
-  if (!format || !ALLOWED_FORMATS.has(format)) return null;
+  if (format !== sniffed) return null;
   return input.rotate().resize(1200, 630, { fit: "cover" }).webp({ quality: 80 }).toBuffer();
 }
 
