@@ -39,6 +39,7 @@ jobs:
     env:
       BACKUP_SUPABASE_URL: https://bpbsqxttcnqcypuydeci.supabase.co
       BACKUP_S3_REGION: sa-east-1
+      BACKUP_S3_ENDPOINT: https://bpbsqxttcnqcypuydeci.storage.supabase.co/storage/v1/s3
       COPY_DIR: ${{ github.workspace }}/.backups/copia
       KEEP: 30
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
