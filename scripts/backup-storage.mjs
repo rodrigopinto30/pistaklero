@@ -2,12 +2,15 @@
 // (scripts/backup-restore.sh).
 //
 //   node scripts/backup-storage.mjs bajar <carpeta>   lista storage.objects y baja cada archivo a <carpeta>/storage
-//                                                      (BACKUP_DB_URL y BACKUP_SUPABASE_URL)
+//                                                      (BACKUP_DB_URL y BACKUP_SUPABASE_URL; para los buckets
+//                                                      privados, también BACKUP_S3_ACCESS_KEY_ID,
+//                                                      BACKUP_S3_SECRET_ACCESS_KEY y BACKUP_S3_REGION)
 //   node scripts/backup-storage.mjs subir <carpeta>   sube <carpeta>/storage al proyecto nuevo
 //                                                      (RESTORE_SUPABASE_URL y RESTORE_SECRET_KEY)
 //
 // No imprime nombres de archivos ni datos: los logs de GitHub Actions son públicos.
 import { execFileSync } from "node:child_process";
+import { createHash, createHmac } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -24,10 +27,10 @@ function env(name) {
   return value;
 }
 
-// Un nombre de la base nunca escribe fuera de <carpeta>/storage (p. ej. con "..").
+// Un nombre de la base nunca escribe fuera de la carpeta de su bucket (p. ej. con "..").
 function localPath(bucket, name) {
   const file = path.resolve(root, bucket, name);
-  if (!file.startsWith(root + path.sep) || bucket.includes("/") || bucket.startsWith(".")) {
+  if (!file.startsWith(path.join(root, bucket) + path.sep) || bucket.includes("/") || bucket.startsWith(".")) {
     throw new Error("Hay un archivo con un nombre inválido en storage.objects.");
   }
   return file;
@@ -51,21 +54,59 @@ async function withRetries(work) {
   }
 }
 
+function withoutS3Key() {
+  const rest = { ...process.env };
+  delete rest.BACKUP_S3_ACCESS_KEY_ID;
+  delete rest.BACKUP_S3_SECRET_ACCESS_KEY;
+  return rest;
+}
+
 function query(sql) {
   const output = execFileSync(
     "pnpm",
     ["exec", "supabase", "db", "query", `--remote=${env("BACKUP_DB_URL")}`, "--read-only", "--output-format", "json", sql],
-    { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 256 * 1024 * 1024 },
+    // La CLI no necesita la clave S3: no la hereda.
+    { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 256 * 1024 * 1024, env: withoutS3Key() },
   );
   return JSON.parse(output);
+}
+
+// Los buckets privados (los CVs) se bajan por el protocolo S3 de Supabase Storage, con una clave S3
+// (Storage → S3 Connection). Ojo: esa clave lee y escribe todo Storage sin RLS (Supabase no tiene claves
+// de solo lectura); acá solo se usa para GET. Cada pedido va firmado con AWS SigV4.
+function s3Client(base) {
+  const keyId = env("BACKUP_S3_ACCESS_KEY_ID");
+  const secret = env("BACKUP_S3_SECRET_ACCESS_KEY");
+  const region = env("BACKUP_S3_REGION");
+  const endpoint = new URL(`${base}/storage/v1/s3`);
+  const hmac = (key, text) => createHmac("sha256", key).update(text).digest();
+  // SigV4 pide codificar todo salvo letras, números y - _ . ~ (encodeURIComponent deja pasar !'()*).
+  const encode = (part) => encodeURIComponent(part).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return (bucket, name) => {
+    const pathname = `${endpoint.pathname}/${encode(bucket)}/${name.split("/").map(encode).join("/")}`;
+    const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, "");
+    const day = stamp.slice(0, 8);
+    const scope = `${day}/${region}/s3/aws4_request`;
+    const signed = "host;x-amz-content-sha256;x-amz-date";
+    const canonical = ["GET", pathname, "", `host:${endpoint.host}`, "x-amz-content-sha256:UNSIGNED-PAYLOAD", `x-amz-date:${stamp}`, "", signed, "UNSIGNED-PAYLOAD"].join("\n");
+    const toSign = ["AWS4-HMAC-SHA256", stamp, scope, createHash("sha256").update(canonical).digest("hex")].join("\n");
+    const key = hmac(hmac(hmac(hmac(`AWS4${secret}`, day), region), "s3"), "aws4_request");
+    return {
+      url: `${endpoint.origin}${pathname}`,
+      headers: {
+        "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+        "x-amz-date": stamp,
+        authorization: `AWS4-HMAC-SHA256 Credential=${keyId}/${scope}, SignedHeaders=${signed}, Signature=${hmac(key, toSign).toString("hex")}`,
+      },
+    };
+  };
 }
 
 async function download() {
   const base = env("BACKUP_SUPABASE_URL").replace(/\/$/, "");
   const buckets = query("select id, public from storage.buckets order by id");
-  // Los privados necesitarían la clave secreta en GitHub: mejor fallar y decidirlo cuando aparezca uno.
-  const closed = buckets.filter((bucket) => !bucket.public);
-  if (closed.length) throw new Error(`Hay ${closed.length} bucket(s) privados: la copia solo sabe bajar archivos públicos.`);
+  const closed = new Set(buckets.filter((bucket) => !bucket.public).map((bucket) => bucket.id));
+  const signed = closed.size ? s3Client(base) : null;
 
   const objects = query(
     "select bucket_id as bucket, name, coalesce(metadata->>'mimetype', 'application/octet-stream') as content_type from storage.objects order by 1, 2",
@@ -73,10 +114,19 @@ async function download() {
   const missing = [];
   await pool(objects, 8, async (object) => {
     const file = localPath(object.bucket, object.name);
-    const url = `${base}/storage/v1/object/public/${encodeURIComponent(object.bucket)}/${object.name.split("/").map(encodeURIComponent).join("/")}`;
     await withRetries(async () => {
-      const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-      if (response.status === 404 || response.status === 400) {
+      // La firma lleva la hora: se arma de nuevo en cada intento.
+      const viaS3 = closed.has(object.bucket);
+      const { url, headers } = viaS3
+        ? signed(object.bucket, object.name)
+        : { url: `${base}/storage/v1/object/public/${encodeURIComponent(object.bucket)}/${object.name.split("/").map(encodeURIComponent).join("/")}`, headers: {} };
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
+      // Por S3, solo NoSuchKey es "falta el archivo": una clave o un endpoint mal configurados frenan la
+      // copia en vez de dejar los CVs afuera sin avisar.
+      const gone = viaS3
+        ? response.status === 404 && (await response.clone().text()).includes("NoSuchKey")
+        : response.status === 404 || response.status === 400;
+      if (gone) {
         missing.push(object);
         return;
       }
@@ -98,7 +148,11 @@ async function download() {
     missing,
   };
   await writeFile(path.join(dir, "manifest.json"), JSON.stringify(manifest, null, 2));
-  console.log(`Archivos: ${manifest.files.length} bajados${missing.length ? `, ${missing.length} sin archivo en el storage` : ""}.`);
+  // Sin cantidades: el log es público (los números quedan en manifest.json, que va cifrado).
+  console.log(`Archivos: bajados${missing.length ? "; algunos no están en el storage (ver manifest.json)" : ""}.`);
+  if (missing.some((object) => closed.has(object.bucket))) {
+    console.log("::warning::Faltan archivos de un bucket privado (CVs): la base los nombra pero el storage no los tiene.");
+  }
 }
 
 // Las versiones de Auth y Storage de producción: la prueba de restauración (scripts/backup-verify.sh)
@@ -132,16 +186,14 @@ async function upload() {
   const { createClient } = await import("@supabase/supabase-js");
   const supabase = createClient(env("RESTORE_SUPABASE_URL"), env("RESTORE_SECRET_KEY"), { auth: { persistSession: false } });
   const { files } = JSON.parse(await readFile(path.join(dir, "manifest.json"), "utf8"));
-  let done = 0;
   await pool(files, 4, async (object) => {
     const body = await readFile(localPath(object.bucket, object.name));
     await withRetries(async () => {
       const { error } = await supabase.storage.from(object.bucket).upload(object.name, body, { contentType: object.content_type, upsert: true });
       if (error) throw error;
     });
-    done++;
   });
-  console.log(`Archivos: ${done} subidos.`);
+  console.log("Archivos: subidos.");
 }
 
 try {
