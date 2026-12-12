@@ -3,7 +3,8 @@
 # La corre todos los días .github/workflows/copia-diaria.yml; a mano:
 #
 #   BACKUP_DB_URL=... BACKUP_SUPABASE_URL=https://<ref>.supabase.co \
-#   BACKUP_S3_ACCESS_KEY_ID=... BACKUP_S3_SECRET_ACCESS_KEY=... BACKUP_S3_REGION=... bash scripts/backup.sh <carpeta>
+#   BACKUP_S3_ACCESS_KEY_ID=... BACKUP_S3_SECRET_ACCESS_KEY=... BACKUP_S3_REGION=... \
+#   BACKUP_S3_ENDPOINT=https://<ref>.storage.supabase.co/storage/v1/s3 bash scripts/backup.sh <carpeta>
 #
 # BACKUP_DB_URL es la conexión "Session pooler" (puerto 5432) de Supabase: la directa es solo IPv6.
 #

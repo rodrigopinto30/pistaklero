@@ -4,7 +4,8 @@
 //   node scripts/backup-storage.mjs bajar <carpeta>   lista storage.objects y baja cada archivo a <carpeta>/storage
 //                                                      (BACKUP_DB_URL y BACKUP_SUPABASE_URL; para los buckets
 //                                                      privados, también BACKUP_S3_ACCESS_KEY_ID,
-//                                                      BACKUP_S3_SECRET_ACCESS_KEY y BACKUP_S3_REGION)
+//                                                      BACKUP_S3_SECRET_ACCESS_KEY, BACKUP_S3_REGION y
+//                                                      BACKUP_S3_ENDPOINT)
 //   node scripts/backup-storage.mjs subir <carpeta>   sube <carpeta>/storage al proyecto nuevo
 //                                                      (RESTORE_SUPABASE_URL y RESTORE_SECRET_KEY)
 //
@@ -78,7 +79,8 @@ function s3Client(base) {
   const keyId = env("BACKUP_S3_ACCESS_KEY_ID");
   const secret = env("BACKUP_S3_SECRET_ACCESS_KEY");
   const region = env("BACKUP_S3_REGION");
-  const endpoint = new URL(`${base}/storage/v1/s3`);
+  // El que muestra Supabase en Storage → S3 (en producción, <ref>.storage.supabase.co); en local, el de la API.
+  const endpoint = new URL((process.env.BACKUP_S3_ENDPOINT || `${base}/storage/v1/s3`).replace(/\/$/, ""));
   const hmac = (key, text) => createHmac("sha256", key).update(text).digest();
   // SigV4 pide codificar todo salvo letras, números y - _ . ~ (encodeURIComponent deja pasar !'()*).
   const encode = (part) => encodeURIComponent(part).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
