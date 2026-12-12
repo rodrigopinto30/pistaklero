@@ -146,9 +146,10 @@
     //   }
     // },
 
-    // Allow connections via S3 compatible clients
+    // Allow connections via S3 compatible clients. Prendido: la copia diaria baja los buckets privados (CVs)
+    // por S3, y config push lo sube a producción (apagado acá, lo apagaría allá).
     "s3_protocol": {
-      "enabled": false
+      "enabled": true
     },
 
     // Image transformation API is available to Supabase Pro plan.

@@ -2,13 +2,15 @@
 # Saca una copia de producción: la base (usuarios incluidos) y los archivos de los buckets.
 # La corre todos los días .github/workflows/copia-diaria.yml; a mano:
 #
-#   BACKUP_DB_URL=... BACKUP_SUPABASE_URL=https://<ref>.supabase.co bash scripts/backup.sh <carpeta>
+#   BACKUP_DB_URL=... BACKUP_SUPABASE_URL=https://<ref>.supabase.co \
+#   BACKUP_S3_ACCESS_KEY_ID=... BACKUP_S3_SECRET_ACCESS_KEY=... BACKUP_S3_REGION=... bash scripts/backup.sh <carpeta>
 #
 # BACKUP_DB_URL es la conexión "Session pooler" (puerto 5432) de Supabase: la directa es solo IPv6.
 #
 # Deja en <carpeta>:
 #   roles.sql, schema.sql, data.sql   el volcado, en los tres archivos que pide Supabase para restaurar
-#   storage/<bucket>/<archivo>        los archivos (los buckets son públicos: se bajan sin claves)
+#   storage/<bucket>/<archivo>        los archivos (los públicos sin claves; los privados, como los CVs,
+#                                     con la clave S3 de Storage)
 #   manifest.json                     fecha, commit, última migración y cantidad de archivos
 #
 # No cifra ni sube nada (eso lo hace el workflow) y no imprime datos: los logs de Actions son públicos.
@@ -20,7 +22,8 @@ out="${1:?Uso: bash scripts/backup.sh <carpeta>}"
 : "${BACKUP_SUPABASE_URL:?Falta BACKUP_SUPABASE_URL (https://<ref>.supabase.co).}"
 mkdir -p "$out"
 
-supabase() { pnpm exec supabase "$@"; }
+# La CLI no necesita la clave S3 de Storage (lee y escribe todos los archivos): no la hereda.
+supabase() { env -u BACKUP_S3_ACCESS_KEY_ID -u BACKUP_S3_SECRET_ACCESS_KEY pnpm exec supabase "$@"; }
 
 echo "▸ Roles…"
 supabase db dump --remote="$BACKUP_DB_URL" --role-only -f "$out/roles.sql"
