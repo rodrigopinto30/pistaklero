@@ -36,7 +36,7 @@ export const closingDateSchema = z.preprocess(
 );
 
 /** Un requisito: "Python" con 8 años, "RAG" sin años. Los años son opcionales. */
-const requirement = z.object({
+export const requirement = z.object({
   name: z.string().trim().min(1, { error: "requirement_name" }).max(60),
   years: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(40).optional()),
 });

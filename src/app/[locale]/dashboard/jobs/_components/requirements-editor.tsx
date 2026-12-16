@@ -9,6 +9,16 @@ import { MAX_REQUIREMENTS } from "@/lib/validation/job";
 
 type Row = { key: number; name: string; years: string };
 
+/** Los requisitos guardados o enviados (JSON en los valores del formulario). */
+export function parseRequirements(value: string): { name: string; years: string }[] {
+  try {
+    const rows = JSON.parse(value || "[]");
+    return Array.isArray(rows) ? rows.map((r) => ({ name: String(r?.name ?? ""), years: String(r?.years ?? "") })) : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Requisitos de la oferta: un nombre ("Python", "Liderazgo", "RAG") y, si hace falta, los años
  * ("8" → "8+ años"). Los campos no se controlan con estado (React reinicia el formulario después de

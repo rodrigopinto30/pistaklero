@@ -23,7 +23,17 @@
       "countries": [
         "AR"
       ],
-      "regions": []
+      "regions": [],
+      "requirements": [
+        {
+          "name": "SQL",
+          "years": 2
+        },
+        {
+          "name": "Excel avanzado",
+          "years": null
+        }
+      ]
     }
   ]
 }

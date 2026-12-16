@@ -19,10 +19,14 @@ test("el admin importa una oferta, se cuentan los clics y la empresa se transfie
   await review.getByLabel(/^Enlace a la oferta o al posteo original/).fill(`https://${domain}/empleos/42`);
   await review.getByLabel(/^Puesto/).fill(title);
   await review.getByLabel(/^Resumen/).fill("Analizar datos de ventas y armar tableros para el equipo comercial.");
+  await review.getByRole("textbox", { name: "Requisito 1", exact: true }).fill("Power BI");
+  await review.getByRole("spinbutton", { name: /^Años .*requisito 1/i }).fill("2");
   // Salario incompleto (un monto sin moneda): el formulario lo marca
   await review.getByLabel(/^Mínimo/).fill("1000");
   await review.getByRole("button", { name: "Publicar oferta importada" }).click();
   await expect(review.getByLabel(/^Moneda/)).toHaveAccessibleDescription(/Este campo es obligatorio/);
+  // Los requisitos escritos siguen después del error.
+  await expect(review.getByRole("textbox", { name: "Requisito 1", exact: true })).toHaveValue("Power BI");
   await review.getByLabel(/^Mínimo/).fill("");
   await review.getByRole("button", { name: "Publicar oferta importada" }).click();
   await expect(page.getByRole("heading", { name: "¡Listo! Publicaste la oferta" })).toBeFocused();
@@ -32,6 +36,7 @@ test("el admin importa una oferta, se cuentan los clics y la empresa se transfie
   const card = page.getByRole("article").filter({ hasText: title });
   await expect(card.getByText("Oferta externa")).toBeVisible();
   await expect(card.getByText("Salario no informado")).toBeVisible();
+  await expect(card.getByRole("list", { name: "Requisitos" })).toContainText("Power BI · 2+ años");
   await card.getByRole("link", { name: title, exact: true }).click();
   const apply = page.getByRole("link", { name: /^Postularme \(en otro sitio/ });
   // Es un resumen de otro lado y lo dice; sin sueldo no afirma que sea "a convenir".
@@ -98,6 +103,11 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(wizard.getByLabel(/^Mínimo/)).toHaveValue("");
   await expect(wizard.getByLabel(/^Máximo/)).toHaveValue("7000");
 
+  // Las habilidades que leyó ya están cargadas (y se pueden cambiar).
+  await expect(wizard.getByRole("textbox", { name: "Requisito 1", exact: true })).toHaveValue("React");
+  await expect(wizard.getByRole("spinbutton", { name: /^Años .*requisito 1/i })).toHaveValue("3");
+  await expect(wizard.getByRole("textbox", { name: "Requisito 2", exact: true })).toHaveValue("TypeScript");
+
   // Se valida antes de pasar a la siguiente.
   await wizard.getByLabel(/^Enlace a la oferta o al posteo original/).fill(post);
   await wizard.getByRole("textbox", { name: /^Puesto/ }).fill("");
@@ -132,6 +142,7 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   const card = visitor.getByRole("article").filter({ hasText: `Desarrolladora Frontend ${run}` });
   await expect(card.getByText("Nimbo Labs")).toBeVisible();
   await expect(card.getByText(/Argentina, Uruguay \+1/)).toBeVisible();
+  await expect(card.getByRole("list", { name: "Requisitos" })).toContainText("React · 3+ años");
   // El posteo decía "Hasta USD 7K": solo el máximo.
   await expect(card.getByText(/^Hasta\s7\.?000\sUS\$/)).toBeVisible();
   await expect(card.getByRole("link", { name: /^Postularme a Desarrolladora Frontend .* en otro sitio/ })).toBeVisible();
@@ -153,6 +164,8 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await confidentialBox.check();
   await review.getByLabel(/^Enlace a la oferta o al posteo original/).fill(`https://www.linkedin.com/posts/reclutadora_analista-activity-${run}`);
   await review.getByLabel(/^Puesto/).fill(`Analista de Datos ${run}`);
+  await expect(review.getByRole("textbox", { name: "Requisito 1", exact: true })).toHaveValue("SQL");
+  await expect(review.getByRole("textbox", { name: "Requisito 2", exact: true })).toHaveValue("Excel avanzado");
   await review.getByRole("button", { name: "Publicar oferta importada" }).click();
   await expect(page.getByRole("heading", { name: "¡Listo! Publicaste la oferta" })).toBeFocused();
   await expect(page.getByRole("link", { name: `Ver oferta: Analista de Datos ${run}` })).toBeVisible();
@@ -165,6 +178,7 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await page.goto(`/es?q=${encodeURIComponent(`Analista de Datos ${run}`)}`);
   const confidential = page.getByRole("article").filter({ hasText: `Analista de Datos ${run}` });
   await expect(confidential.getByText("Empresa confidencial")).toBeVisible();
+  await expect(confidential.getByRole("list", { name: "Requisitos" })).toContainText("SQL · 2+ años");
   await confidential.getByRole("link", { name: `Analista de Datos ${run}`, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: `Analista de Datos ${run}` })).toBeVisible();
   await expect(page.getByText("Empresa confidencial").first()).toBeVisible();

@@ -14,6 +14,7 @@ import { dbErrorCode, errorState, type FieldError, type FormErrorCode, type Form
 import { createClient } from "@/lib/supabase/server";
 import { importedJobSchema } from "@/lib/validation/import";
 import { toValidThrough } from "@/lib/jobs/closing-date";
+import { requirementsFromForm } from "@/lib/validation/job";
 
 
 async function isAdmin() {
@@ -80,6 +81,19 @@ function jobRow(d: ImportedJob, companyId: string) {
   };
 }
 
+/**
+ * Las habilidades de las ofertas recién publicadas, en un solo insert. Si falla, no queda nada publicado a
+ * medias: se borran las ofertas y el admin reintenta.
+ */
+async function saveRequirements(supabase: Supabase, ids: string[], jobs: ImportedJob[]) {
+  const rows = ids.flatMap((job_id, i) => jobs[i]!.requirements.map((r, n) => ({ job_id, position: n + 1, name: r.name, years: r.years ?? null })));
+  if (rows.length === 0) return true;
+  const { error } = await supabase.from("job_requirements").insert(rows);
+  if (!error) return true;
+  await Promise.all(ids.map((id) => supabase.rpc("admin_delete_job", { p_job_id: id })));
+  return false;
+}
+
 /** Lo publicado, para mostrarlo con su enlace al terminar. */
 export type PublishedJob = { title: string; slug: string };
 export type PublishImportedJobState = FormState | { status: "success"; savedAt: number; jobs: PublishedJob[] };
@@ -91,6 +105,7 @@ export async function publishImportedJob(_prev: PublishImportedJobState, formDat
     ...formValues(formData),
     countries: formData.getAll("countries").map(String).join(","),
     regions: formData.getAll("regions").map(String).join(","),
+    requirements: JSON.stringify(requirementsFromForm(formData)),
   };
   if (!(await isAdmin())) return errorState(values, {}, "unknown");
 
@@ -101,9 +116,10 @@ export async function publishImportedJob(_prev: PublishImportedJobState, formDat
   const company = await companyFor(supabase, parsed.data);
   if (!company.ok) return errorState(values, company.code === "company_exists" ? { companyWebsite: { code: "invalid" } } : {}, company.code);
 
-  const { data, error } = await supabase.from("jobs").insert(jobRow(parsed.data, company.id)).select("title, slug").single();
+  const { data, error } = await supabase.from("jobs").insert(jobRow(parsed.data, company.id)).select("id, title, slug").single();
   if (error || !data) return errorState(values, {}, dbErrorCode(error));
-  return { ...successState(), jobs: [data] } as PublishImportedJobState;
+  if (!(await saveRequirements(supabase, [data.id], [parsed.data]))) return errorState(values, {}, "unknown");
+  return { ...successState(), jobs: [{ title: data.title, slug: data.slug }] } as PublishImportedJobState;
 }
 
 const valuesSchema = z.record(z.string(), z.string().max(5000));
@@ -166,9 +182,11 @@ export async function publishImportedJobs(_prev: PublishImportedJobsState, formD
     rows.push(jobRow(d, companyId));
   }
 
-  const { data, error } = await supabase.from("jobs").insert(rows).select("title, slug");
+  // Las filas vuelven en el orden en que se insertaron: cada una con sus habilidades.
+  const { data, error } = await supabase.from("jobs").insert(rows).select("id, title, slug");
   if (error || !data) return fail(dbErrorCode(error));
-  return { status: "done", run, jobs: data };
+  if (!(await saveRequirements(supabase, data.map((job) => job.id), jobs))) return fail("unknown");
+  return { status: "done", run, jobs: data.map(({ title, slug }) => ({ title, slug })) };
 }
 
 // ---------------------------------------------------------------------------

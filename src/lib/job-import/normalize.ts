@@ -16,6 +16,20 @@ export type PostingPrefill = { values: Record<string, string>; review: ReviewIte
 
 const COUNTRY_SET = new Set<string>(COUNTRY_CODES);
 
+/** Los requisitos como los pide el formulario: sin vacíos ni repetidos, con años válidos y hasta 15. */
+export function cleanRequirements(rows: { name: string; years: number | null }[]) {
+  const seen = new Set<string>();
+  return rows
+    .map((r) => ({ name: clip(r.name, 60), years: r.years && Number.isInteger(r.years) && r.years >= 1 && r.years <= 40 ? String(r.years) : "" }))
+    .filter((r) => {
+      const key = fold(r.name);
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, MAX_REQUIREMENTS);
+}
+
 /**
  * Limpia lo que leyó Claude para que el formulario lo acepte: largos, países válidos, salario coherente
  * (o vacío), requisitos sin repetir y el link de postulación solo si es https. Lo que no estaba queda con
@@ -41,16 +55,7 @@ export function normalizePosition(position: ExtractedPosition): PostingPrefill {
   const salary = min && max && min > 0 && max >= min && max <= min * 3 && position.salaryCurrency;
   if (salary && (!position.salaryPeriod || !position.salaryBasis)) flag("salary", "missing");
 
-  const seen = new Set<string>();
-  const requirements = position.requirements
-    .map((r) => ({ name: clip(r.name, 60), years: r.years && Number.isInteger(r.years) && r.years >= 1 && r.years <= 40 ? String(r.years) : "" }))
-    .filter((r) => {
-      const key = fold(r.name);
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, MAX_REQUIREMENTS);
+  const requirements = cleanRequirements(position.requirements);
 
   const applyUrl = optionalHttpsUrl.safeParse(position.applyUrl ?? "");
   const externalUrl = applyUrl.success ? (applyUrl.data ?? "") : "";
