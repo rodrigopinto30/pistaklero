@@ -1,12 +1,13 @@
 "use client";
 
-import { CircleCheck, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { applyToJob } from "@/app/[locale]/jobs/[slug]/apply-actions";
 import { notify } from "@/components/toaster";
+import { AppliedLink } from "@/components/jobs/applied-link";
 import { Button } from "@/components/ui/button";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 
 /**
  * Postularse desde la tarjeta, en 1 clic (con "Mi CV" si hay uno guardado). Si la oferta tiene preguntas
@@ -19,17 +20,7 @@ export function QuickApplyButton({ jobId, slug, title, applied }: { jobId: strin
   const [done, setDone] = useState(applied);
   const [pending, startTransition] = useTransition();
 
-  if (done) {
-    return (
-      <Link
-        href="/my-applications"
-        className="relative z-10 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-info/10 px-4 text-sm font-medium text-info"
-      >
-        <CircleCheck aria-hidden="true" className="size-4" />
-        {t("applied")}
-      </Link>
-    );
-  }
+  if (done) return <AppliedLink />;
 
   const apply = () =>
     startTransition(async () => {

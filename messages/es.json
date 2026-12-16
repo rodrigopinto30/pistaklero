@@ -689,6 +689,7 @@
       "unsavedToast": "Lo sacaste de tus guardados.",
       "applyTo": "Postulación rápida a {title}",
       "applied": "Te postulaste",
+      "track": "Ver cómo va",
       "appliedToast": "¡Listo! Te postulaste a {title}.",
       "needsAnswers": "Esta oferta tiene preguntas: respondelas para postularte.",
       "signInToSave": "Ingresá para guardar {title}",
@@ -1870,7 +1871,8 @@
     "yes": "Sí, me postulé",
     "no": "No, todavía no",
     "recorded": "Listo, la sumamos a Mis postulaciones. ✅",
-    "error": "No pudimos guardarla. Probá de nuevo desde la oferta."
+    "error": "No pudimos guardarla. Probá de nuevo desde la oferta.",
+    "mark": "Ya me postulé"
   },
   "Notifications": {
     "title": "Notificaciones",

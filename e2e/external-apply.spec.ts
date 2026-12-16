@@ -24,7 +24,7 @@ test("una oferta propia puede recibir las postulaciones en otro sitio y la candi
   await expectToast(page, "Oferta guardada.");
 
   // La candidata ve "Postularme" (afuera) en vez de la postulación rápida.
-  const candidate = await (await browser.newContext()).newPage();
+  let candidate = await (await browser.newContext()).newPage();
   const candidateId = await signInAsReadyCandidate(candidate, "Eli Externa");
   await candidate.goto(`/es?q=${encodeURIComponent(title)}`);
   const card = candidate.getByRole("article").filter({ hasText: title });
@@ -43,15 +43,21 @@ test("una oferta propia puede recibir las postulaciones en otro sitio y la candi
     candidate.getByRole("link", { name: /^Postularme \(en otro sitio/ }).click(),
   ]);
   expect(portalRequest.url()).toBe(`https://${domain}/trabaja-con-nosotros`);
-  // Se postula allá y vuelve: "¿Te postulaste?"
+  // Se postula allá y vuelve por las suyas, abriendo Pistaklero de nuevo (cerró la pestaña, o el
+  // celular la descartó): "¿Te postulaste?" igual aparece, sin depender de que la pestaña reciba el foco.
   await candidate.waitForTimeout(3200);
   await portal.close();
-  await candidate.bringToFront();
-  await candidate.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const context = candidate.context();
+  await candidate.close();
+  candidate = await context.newPage();
+  await candidate.goto("/es");
   const question = candidate.getByRole("dialog", { name: /¿Te postulaste\?/ });
   await expect(question).toContainText(title);
   await question.getByRole("button", { name: "Sí, me postulé" }).click();
   await expectToast(candidate, "la sumamos a Mis postulaciones");
+  // La tarjeta ya lo dice.
+  await candidate.goto(`/es?q=${encodeURIComponent(title)}`);
+  await expect(candidate.getByRole("article").filter({ hasText: title }).getByRole("link", { name: "Te postulaste" })).toBeVisible();
 
   await candidate.goto("/es/mis-postulaciones");
   const elsewhere = candidate.getByRole("region", { name: "En otros sitios" });
@@ -78,4 +84,13 @@ test("una oferta propia puede recibir las postulaciones en otro sitio y la candi
   await expectToast(candidate, "Actualizamos tu postulación.");
   await expect(item.getByText("Sin respuesta", { exact: true }).first()).toBeVisible();
   await expect(item.getByText(/Pasó más de un mes sin novedades/)).toHaveCount(0);
+
+  // Si la pregunta no llega (o dijo "todavía no"), la anota a mano desde la oferta.
+  const other = await publishJobFor(companyName, `Soporte externo ${run}`);
+  await admin.from("jobs").update({ external_url: `https://${domain}/soporte` }).eq("id", other.id);
+  await candidate.goto(`/es/empleos/${other.slug}`);
+  await candidate.getByRole("button", { name: "Ya me postulé" }).click();
+  await expectToast(candidate, "la sumamos a Mis postulaciones");
+  await expect(candidate.getByRole("link", { name: "Ver cómo va" })).toBeVisible();
+  await expect(candidate.getByRole("button", { name: "Ya me postulé" })).toHaveCount(0);
 });

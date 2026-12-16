@@ -1,7 +1,8 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
+import { useAccountId } from "@/components/account/account-context";
 import { writePendingExternal } from "@/lib/applications/external";
 
 /**
@@ -26,6 +27,10 @@ export function ExternalApplyLink({
   ariaLabel?: string;
   children: ReactNode;
 }) {
+  const userId = useAccountId();
+  const remember = () => {
+    if (track && userId) writePendingExternal({ jobId, title, company, at: Date.now(), userId });
+  };
   return (
     <a
       href={`/api/jobs/${jobId}/apply`}
@@ -33,8 +38,10 @@ export function ExternalApplyLink({
       rel="noopener noreferrer nofollow"
       aria-label={ariaLabel}
       className={className}
-      onClick={() => {
-        if (track) writePendingExternal({ jobId, title, company, at: Date.now() });
+      onClick={remember}
+      // El clic con la rueda (abrir en otra pestaña) no dispara "click".
+      onAuxClick={(event: MouseEvent) => {
+        if (event.button === 1) remember();
       }}
     >
       {children}
