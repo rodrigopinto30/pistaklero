@@ -14,6 +14,7 @@ import { getPathname, Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { GuestAction } from "@/components/pending/guest-action";
 import { ExternalApplyLink } from "./external-apply-link";
+import { AppliedLink } from "./applied-link";
 import type { JobViewer } from "@/lib/jobs/viewer";
 import { buttonVariants } from "@/components/ui/button";
 import { QuickApplyButton } from "./quick-apply-button";
@@ -75,7 +76,8 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
     return job.external_apply ? externalLink(false) : applyLink({ pathname: "/sign-in", query: { next: `${jobPath}?postular=1` } });
   }
   if (part === "save") return <SaveJobButton jobId={job.id} title={job.title} saved={viewer.saved.has(job.id)} className="-m-2" />;
-  return job.external_apply ? externalLink(true) : <QuickApplyButton jobId={job.id} slug={job.slug} title={job.title} applied={viewer.applied.has(job.id)} />;
+  if (!job.external_apply) return <QuickApplyButton jobId={job.id} slug={job.slug} title={job.title} applied={viewer.applied.has(job.id)} />;
+  return viewer.applied.has(job.id) ? <AppliedLink /> : externalLink(true);
 }
 
 export async function JobCard({ job, locale, index, viewer }: { job: JobCardData; locale: string; index?: number; viewer?: JobViewer }) {

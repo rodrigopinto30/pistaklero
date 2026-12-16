@@ -24,13 +24,15 @@ export async function getJobViewer(jobIds: string[]): Promise<JobViewer> {
   if (jobIds.length === 0) return { mode: "candidate", ...empty };
 
   const supabase = await createClient();
-  const [saved, applied] = await Promise.all([
+  const [saved, applied, elsewhere] = await Promise.all([
     supabase.from("saved_jobs").select("job_id").in("job_id", jobIds),
     supabase.from("applications").select("job_id").eq("candidate_id", profile.id).in("job_id", jobIds),
+    // Las que hizo en otro sitio y anotó (también cuentan como "Te postulaste").
+    supabase.from("external_applications").select("job_id").eq("candidate_id", profile.id).in("job_id", jobIds),
   ]);
   return {
     mode: "candidate",
     saved: new Set((saved.data ?? []).map((r) => r.job_id)),
-    applied: new Set((applied.data ?? []).map((r) => r.job_id)),
+    applied: new Set([...(applied.data ?? []), ...(elsewhere.data ?? [])].map((r) => r.job_id)),
   };
 }

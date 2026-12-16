@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { useAccountId } from "@/components/account/account-context";
 import { notify } from "@/components/toaster";
 import { buttonVariants } from "@/components/ui/button";
 import { recordExternalApplication } from "@/lib/applications/actions";
@@ -15,23 +16,39 @@ export function ExternalApplyCheck() {
   const t = useTranslations("ExternalApply");
   const dialog = useRef<HTMLDialogElement>(null);
   const [pending, setPending] = useState<PendingExternal | null>(null);
+  const userId = useAccountId();
 
   useEffect(() => {
-    const check = () => {
+    if (!userId) return;
+    let timer: number | undefined;
+    const ask = (returning: boolean) => {
+      window.clearTimeout(timer);
       if (document.visibilityState !== "visible") return;
-      const saved = readPendingExternal();
-      // Unos segundos de margen: si vuelve enseguida, todavía no tuvo tiempo de postularse.
-      if (!saved || Date.now() - saved.at < 3000) return;
+      const saved = readPendingExternal(userId);
+      if (!saved) return;
+      // Unos segundos de margen: recién hecho el clic todavía no tuvo tiempo de postularse. Si ya se fue
+      // y volvió enseguida, se pregunta un momento después.
+      const wait = saved.at + 3000 - Date.now();
+      if (wait > 0) {
+        if (returning) timer = window.setTimeout(() => ask(true), wait);
+        return;
+      }
       setPending(saved);
       if (!dialog.current?.open) dialog.current?.showModal();
     };
-    document.addEventListener("visibilitychange", check);
-    window.addEventListener("focus", check);
+    const onReturn = () => ask(true);
+    // También al cargar: puede volver abriendo el sitio de nuevo (o el celular recargar la pestaña).
+    ask(false);
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+    window.addEventListener("pageshow", onReturn);
     return () => {
-      document.removeEventListener("visibilitychange", check);
-      window.removeEventListener("focus", check);
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+      window.removeEventListener("pageshow", onReturn);
     };
-  }, []);
+  }, [userId]);
 
   const answer = async (applied: boolean) => {
     const current = pending;

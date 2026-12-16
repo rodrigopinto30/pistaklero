@@ -689,6 +689,7 @@
       "unsavedToast": "Removed from your saved jobs.",
       "applyTo": "Quick apply to {title}",
       "applied": "Applied",
+      "track": "Track it",
       "appliedToast": "Done! You applied to {title}.",
       "needsAnswers": "This job has questions: answer them to apply.",
       "signInToSave": "Sign in to save {title}",
@@ -1870,7 +1871,8 @@
     "yes": "Yes, I applied",
     "no": "Not yet",
     "recorded": "Done, it's in My applications. ✅",
-    "error": "We couldn't save it. Try again from the job page."
+    "error": "We couldn't save it. Try again from the job page.",
+    "mark": "I already applied"
   },
   "Notifications": {
     "title": "Notifications",

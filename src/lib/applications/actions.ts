@@ -11,6 +11,8 @@ export async function recordExternalApplication(jobId: string): Promise<{ ok: bo
   if (!id.success) return { ok: false };
   const supabase = await createClient();
   const { error } = await supabase.rpc("record_external_application", { p_job_id: id.data });
+  // La oferta y las tarjetas pasan a decir "Te postulaste".
+  if (!error) refresh();
   return { ok: !error };
 }
 
