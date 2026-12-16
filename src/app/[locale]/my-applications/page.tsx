@@ -4,7 +4,7 @@ import { ApplicationStatusBadge } from "@/components/applications/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { FileText } from "lucide-react";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
-import { isConfidentialCompany } from "@/lib/jobs/confidential";
+import { employerOf } from "@/lib/jobs/employer";
 import { timeAgo } from "@/lib/jobs/time";
 import { createClient } from "@/lib/supabase/server";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
@@ -46,13 +46,13 @@ export default async function MyApplicationsPage() {
   const supabase = await createClient();
   const { data: applications } = await supabase
     .from("applications")
-    .select("id, status, created_at, status_changed_at, rejection_message, rejection_reason, feedback_skills, feedback_criteria, jobs(title, slug, language, end_reason, companies(name, slug)), application_events(to_status, created_at), application_cvs(file_name)")
+    .select("id, status, created_at, status_changed_at, rejection_message, rejection_reason, feedback_skills, feedback_criteria, jobs(title, slug, language, end_reason, external_employer, employer_name, companies(name, slug)), application_events(to_status, created_at), application_cvs(file_name)")
     .eq("candidate_id", profile!.id)
     .order("created_at", { ascending: false });
   // Las que contó que hizo en el sitio de la empresa ("¿Te postulaste?" → "Sí").
   const { data: external } = await supabase
     .from("external_applications")
-    .select("job_id, created_at, stage, stage_changed_at, jobs(title, slug, language, companies(name, slug)), external_application_events(stage, created_at)")
+    .select("job_id, created_at, stage, stage_changed_at, jobs(title, slug, language, external_employer, employer_name, companies(name, slug)), external_application_events(stage, created_at)")
     .order("created_at", { ascending: false });
   // Cómo contratan las empresas (totales anónimos; el cuestionario de empresas todavía no se muestra).
   const companyStats = COMPANY_SURVEY_ENABLED ? (await supabase.rpc("company_survey_stats")).data : null;
@@ -78,6 +78,7 @@ export default async function MyApplicationsPage() {
         <ul className="flex flex-col gap-3">
           {applications!.map((application) => {
             const job = application.jobs;
+            const employer = job ? employerOf(job, tJobs("confidentialCompany")) : null;
             return (
               <li key={application.id} className="flex flex-col gap-3 rounded-2xl bg-card shadow-soft p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -91,17 +92,16 @@ export default async function MyApplicationsPage() {
                         t("removedJob")
                       )}
                     </h2>
-                    {job?.companies &&
-                      (isConfidentialCompany(job.companies.slug) ? (
-                        <span className="text-sm text-muted-foreground">{tJobs("confidentialCompany")}</span>
-                      ) : (
-                        <Link
-                          href={{ pathname: "/companies/[slug]", params: { slug: job.companies.slug } }}
-                          className="inline-flex min-h-6 items-center self-start text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                        >
-                          {job.companies.name}
-                        </Link>
-                      ))}
+                    {employer?.company ? (
+                      <Link
+                        href={{ pathname: "/companies/[slug]", params: { slug: employer.company.slug } }}
+                        className="inline-flex min-h-6 items-center self-start text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                      >
+                        {employer.name}
+                      </Link>
+                    ) : (
+                      employer && <span className="text-sm text-muted-foreground">{employer.name}</span>
+                    )}
                   </div>
                   <ApplicationStatusBadge status={application.status} />
                 </div>
@@ -186,7 +186,7 @@ export default async function MyApplicationsPage() {
                     <span className="font-semibold">{t("removedJob")}</span>
                   )}
                   <span className="text-sm text-muted-foreground">
-                    {isConfidentialCompany(item.jobs?.companies?.slug) ? tJobs("confidentialCompany") : item.jobs?.companies?.name}
+                    {item.jobs && employerOf(item.jobs, tJobs("confidentialCompany")).name}
                     {" · "}
                     {t("external.appliedOn", { date: format.dateTime(new Date(item.created_at), { dateStyle: "medium" }) })}
                   </span>

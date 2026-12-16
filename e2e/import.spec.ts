@@ -1,6 +1,7 @@
-import { confirmDialog, expect, expectNoA11yViolations, expectToast, signIn, signInAsAdmin, test, uniqueEmail } from "./support/fixtures";
+import { confirmDialog, expect, expectNoA11yViolations, expectToast, signInAsAdmin, test } from "./support/fixtures";
 
-test("el admin importa una oferta, se cuentan los clics y la empresa se transfiere", async ({ page, browser, request }) => {
+test("el admin importa una oferta de una empresa externa: no se crea ninguna empresa", async ({ page, request }) => {
+  test.slow();
   const run = Date.now().toString(36);
   const domain = `importada-${run}.com`;
   const companyName = `Importada ${run}`;
@@ -36,6 +37,7 @@ test("el admin importa una oferta, se cuentan los clics y la empresa se transfie
   const card = page.getByRole("article").filter({ hasText: title });
   await expect(card.getByText("Oferta externa")).toBeVisible();
   await expect(card.getByText("Salario no informado")).toBeVisible();
+  await expect(card.getByText(companyName)).toBeVisible();
   await expect(card.getByRole("list", { name: "Requisitos" })).toContainText("Power BI · 2+ años");
   await card.getByRole("link", { name: title, exact: true }).click();
   const apply = page.getByRole("link", { name: /^Postularme \(en otro sitio/ });
@@ -45,6 +47,12 @@ test("el admin importa una oferta, se cuentan los clics y la empresa se transfie
   const detail = page.getByRole("article", { name: title });
   await expect(detail.getByText("Salario no informado")).toBeVisible();
   await expect(detail.getByText("Salario a convenir")).toHaveCount(0);
+  // El nombre escrito, sin página de empresa y sin rastro de Pistaklero.
+  await expect(detail.getByText(companyName)).toBeVisible();
+  await expect(detail.getByText("Empresa externa")).toBeVisible();
+  await expect(detail.getByRole("link", { name: companyName })).toHaveCount(0);
+  await expect(detail.getByRole("link", { name: /^Sitio de la empresa/ })).toHaveAttribute("href", `https://${domain}`);
+  await expect(detail.getByText("Pistaklero", { exact: true })).toHaveCount(0);
   await expectNoA11yViolations(page);
   const href = await apply.getAttribute("href");
   expect(href).toMatch(/^\/api\/jobs\/[0-9a-f-]{36}\/apply$/);
@@ -52,20 +60,15 @@ test("el admin importa una oferta, se cuentan los clics y la empresa se transfie
   expect(response.status()).toBe(303);
   expect(response.headers()["location"]).toBe(`https://${domain}/empleos/42`);
 
-  // El admin ve el clic y transfiere la empresa a una cuenta nueva
-  const owner = await (await browser.newContext()).newPage();
-  const ownerEmail = uniqueEmail("duena", domain);
-  await signIn(owner, ownerEmail);
+  // No se creó ninguna empresa, y la oferta no aparece en la página de Pistaklero.
   await page.goto("/es/admin");
-  const unclaimed = page.getByRole("region", { name: "Empresas sin reclamar" }).getByRole("listitem").filter({ hasText: companyName });
-  await expect(unclaimed).toContainText("1 oferta · 1 clic");
-  await unclaimed.getByLabel(`Email de quien se hace cargo de ${companyName}`).fill(ownerEmail);
-  await unclaimed.getByRole("button", { name: "Transferir" }).click();
-  await expect(page.getByRole("region", { name: "Empresas sin reclamar" }).getByText(companyName)).toHaveCount(0);
-
-  await owner.goto("/es/panel");
-  await expect(owner.getByRole("heading", { level: 1, name: `Panel de ${companyName}` })).toBeVisible();
-  await expect(owner.getByText("Verificada", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText(companyName)).toHaveCount(0);
+  await page.goto(`/es/empresas?q=${encodeURIComponent(run)}`);
+  await expect(page.getByRole("main").getByText(companyName)).toHaveCount(0);
+  await page.goto("/es/empresas/pistaklero");
+  await expect(page.getByRole("heading", { level: 1, name: "Pistaklero" })).toBeVisible();
+  await expect(page.getByRole("main").getByText(title)).toHaveCount(0);
 });
 
 // La respuesta de Claude es fija (JOB_IMPORT_FAKE): import-single.json (un posteo sin empresa) o, si el

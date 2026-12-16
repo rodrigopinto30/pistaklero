@@ -79,7 +79,7 @@ function ImportFields({ prefix, v, errors, countries }: { prefix: string; v: (na
           <Field id={id("companyName")} name="companyName" label={t("companyName")} required error={errors.companyName}>
             {(p) => <Input {...p} maxLength={80} defaultValue={v("companyName")} disabled={confidential} />}
           </Field>
-          <Field id={id("companyWebsite")} name="companyWebsite" label={t("companyWebsite")} error={errors.companyWebsite}>
+          <Field id={id("companyWebsite")} name="companyWebsite" label={t("companyWebsite")} hint={t("companyWebsiteHint")} error={errors.companyWebsite}>
             {(p) => <Input {...p} type="url" inputMode="url" defaultValue={v("companyWebsite")} disabled={confidential} />}
           </Field>
         </FieldGrid>

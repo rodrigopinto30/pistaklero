@@ -1,4 +1,4 @@
-import { Bookmark, Briefcase, CalendarClock, Info, Laptop, MapPin, Signal } from "lucide-react";
+import { Bookmark, Briefcase, CalendarClock, ExternalLink, Info, Laptop, MapPin, Signal } from "lucide-react";
 import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
 import type { Metadata } from "next";
@@ -16,7 +16,7 @@ import { jobPostingJsonLd, serializeJsonLd } from "@/lib/jobs/json-ld";
 import { getPublicEnv } from "@/lib/env";
 import { getPathname } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
-import { isConfidentialCompany } from "@/lib/jobs/confidential";
+import { employerOf } from "@/lib/jobs/employer";
 import { companyLogoUrl } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { Link } from "@/i18n/navigation";
@@ -55,7 +55,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/jobs/[sl
   const locale = (await getLocale()) as AppLocale;
   const description = (job.summary || job.description).slice(0, 160);
   return {
-    title: `${job.title} · ${isConfidentialCompany(job.companies?.slug) ? t("confidentialCompany") : (job.companies?.name ?? "")}`,
+    title: `${job.title} · ${employerOf(job, t("confidentialCompany")).name}`,
     description,
     alternates: {
       canonical: getPathname({ locale, href }),
@@ -90,11 +90,9 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   const poster = posters?.[0] ?? null;
   const viewerId = (await getCurrentUser())?.id ?? null;
 
-  const company = job.companies;
-  // Empresa confidencial (posteos que no dicen cuál es): sin logo ni enlace a una página que no existe.
-  const confidential = isConfidentialCompany(company?.slug);
-  const companyName = confidential ? t("confidentialCompany") : (company?.name ?? "");
-  const logo = confidential ? null : companyLogoUrl(company?.logo_path ?? null);
+  // De una empresa externa solo está lo escrito en la oferta: sin ficha, página ni logo.
+  const { name: companyName, company } = employerOf(job, t("confidentialCompany"));
+  const logo = companyLogoUrl(company?.logo_path ?? null);
   const salary = formatSalaryRange(job, locale, { upTo: (amount) => t("salaryUpTo", { amount }), from: (amount) => t("salaryFrom", { amount }) });
   // En el detalle, todos los países y regiones ("Argentina, Uruguay y México"), no "+1".
   const location = jobLocation(job, locale, { global: t("detail.global"), region: (code) => t(`regions.${code as Region}`) }).full;
@@ -122,8 +120,20 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
                 <img src={logo} alt="" width={48} height={48} className="size-12 rounded-xl bg-muted object-contain" />
               </ImageTooltip>
             ) : null}
-            {confidential && <span className="font-medium">{companyName}</span>}
-            {company && !confidential && (
+            {job.external_employer && (
+              <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-medium break-words">{companyName}</span>
+                {job.employer_name && <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{t("detail.externalEmployer")}</span>}
+                {job.employer_website && (
+                  <a href={job.employer_website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-6 items-center gap-1 text-sm text-violet underline-offset-4 hover:underline">
+                    {t("detail.employerWebsite")}
+                    <ExternalLink aria-hidden="true" className="size-3.5" />
+                    <span className="sr-only"> {t("detail.newTab")}</span>
+                  </a>
+                )}
+              </span>
+            )}
+            {company && (
               <Link href={{ pathname: "/companies/[slug]", params: { slug: company.slug } }} className="inline-flex items-center gap-1 font-medium text-violet underline-offset-4 hover:underline">
                 {company.name}
                 {company.verified_at && <VerifiedBadge label={t("detail.verified")} />}

@@ -18,7 +18,7 @@ export default async function JobLayout({ children, params }: LayoutProps<"/[loc
   if (!recruiter) return children;
 
   const supabase = await createClient();
-  const { data: job } = await supabase.from("jobs").select("id, title, slug, status, source, valid_through, deleted_at").eq("id", id).eq("company_id", recruiter.company.id).maybeSingle();
+  const { data: job } = await supabase.from("jobs").select("id, title, slug, status, source, valid_through, deleted_at").eq("id", id).eq("company_id", recruiter.company.id).eq("external_employer", false).maybeSingle();
   if (!job) return children;
 
   return (
