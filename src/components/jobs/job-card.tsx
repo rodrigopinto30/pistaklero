@@ -38,7 +38,7 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
     </Link>
   );
 
-  // "Postularme" que lleva al sitio de la empresa (ofertas importadas o con link propio).
+  // Afuera (ofertas importadas o con link propio): con borde, para no confundirlo con la postulación rápida.
   const externalLink = (track: boolean) => (
     <ExternalApplyLink
       jobId={job.id}
@@ -46,7 +46,7 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
       company={companyName}
       track={track}
       ariaLabel={job.external_post ? t("viewPostOf", { title: job.title }) : t("applyExternalTo", { title: job.title })}
-      className={buttonVariants({ className: "relative z-10 w-full gap-1.5 rounded-full" })}
+      className={buttonVariants({ variant: "outline-primary", className: "relative z-10 w-full gap-1.5 rounded-full" })}
     >
       {/* Si el enlace es un posteo (LinkedIn, X…), ahí se ve cómo postularse: no es un formulario. */}
       {job.external_post ? tApply("viewPost") : tApply("applyExternal")}
@@ -129,7 +129,7 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
       <p className={salary ? "font-semibold text-primary" : "text-sm text-muted-foreground"}>
         {salary
           ? `${salary}${job.salary_negotiable ? ` (${t("salaryApprox")})` : ""} · ${t(`periodShort.${job.salary_period!}`)}`
-          : t("detail.salaryNotInformed")}
+          : t(job.source === "imported" ? "detail.salaryNotReported" : "detail.salaryNotInformed")}
       </p>
       <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
         <li className="inline-flex items-center gap-1">

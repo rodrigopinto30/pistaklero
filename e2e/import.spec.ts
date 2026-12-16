@@ -31,8 +31,16 @@ test("el admin importa una oferta, se cuentan los clics y la empresa se transfie
   await page.goto(`/es?q=${encodeURIComponent(run)}`);
   const card = page.getByRole("article").filter({ hasText: title });
   await expect(card.getByText("Oferta externa")).toBeVisible();
+  await expect(card.getByText("Salario no informado")).toBeVisible();
   await card.getByRole("link", { name: title, exact: true }).click();
-  const apply = page.getByRole("link", { name: /^Postularme \(en el sitio de la empresa/ });
+  const apply = page.getByRole("link", { name: /^Postularme en otro sitio \(se abre/ });
+  // Es un resumen de otro lado y lo dice; sin sueldo no afirma que sea "a convenir".
+  await expect(page.getByText("Este es un resumen de una oferta publicada en otro sitio")).toBeVisible();
+  // (Acotado al detalle: la lista de la que se vino queda oculta en la página.)
+  const detail = page.getByRole("article", { name: title });
+  await expect(detail.getByText("Salario no informado")).toBeVisible();
+  await expect(detail.getByText("Salario a convenir")).toHaveCount(0);
+  await expectNoA11yViolations(page);
   const href = await apply.getAttribute("href");
   expect(href).toMatch(/^\/api\/jobs\/[0-9a-f-]{36}\/apply$/);
   const response = await request.get(href!, { maxRedirects: 0 });
@@ -163,6 +171,7 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(page.getByRole("link", { name: "Empresa confidencial" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /^Ver la publicación original/ })).toBeVisible();
   await expect(page.getByText("En la publicación original te dicen cómo postularte.")).toBeVisible();
+  await expect(page.getByText("Este es un resumen de una oferta publicada en otro sitio")).toBeVisible();
   await expectNoA11yViolations(page);
 
   // No tiene página de empresa.

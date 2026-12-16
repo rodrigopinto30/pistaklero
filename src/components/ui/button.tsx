@@ -19,6 +19,9 @@ const buttonBase = cva(
         default: "bg-primary text-primary-foreground hover:bg-primary-hover",
         outline:
           "border-input bg-card hover:bg-action hover:text-action-foreground aria-expanded:bg-action aria-expanded:text-action-foreground",
+        // Lo que sale a otro sitio: con borde, para no confundirlo con la acción de Pistaklero (rellena).
+        "outline-primary":
+          "border-primary bg-card text-primary hover:bg-action hover:text-action-foreground",
         secondary:
           "bg-action text-action-foreground hover:bg-action-hover aria-expanded:bg-action-hover aria-expanded:text-action-foreground",
         ghost:
