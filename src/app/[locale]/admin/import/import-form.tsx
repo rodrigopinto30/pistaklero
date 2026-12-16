@@ -99,10 +99,10 @@ function ImportFields({ prefix, v, errors, countries }: { prefix: string; v: (na
           {tj("requirements.hint")}
         </p>
         {errors.requirements && (
-          <p className="text-sm text-destructive">{tForm(`errors.${errors.requirements.code}`, { limit: errors.requirements.limit ?? 0 })}</p>
+          <p id={id("requirements-error")} className="text-sm text-destructive">{tForm(`errors.${errors.requirements.code}`, { limit: errors.requirements.limit ?? 0 })}</p>
         )}
         {/* Se vuelve a montar con lo enviado: así, después de un error, cada fila conserva lo escrito. */}
-        <RequirementsEditor key={v("requirements")} initial={parseRequirements(v("requirements"))} invalid={Boolean(errors.requirements)} hintId={id("requirements-hint")} />
+        <RequirementsEditor key={v("requirements")} initial={parseRequirements(v("requirements"))} invalid={Boolean(errors.requirements)} hintId={errors.requirements ? `${id("requirements-error")} ${id("requirements-hint")}` : id("requirements-hint")} />
       </fieldset>
       <FieldGrid className="sm:grid-cols-4">
         <Field id={id("language")} name="language" label={tj("language")} required>

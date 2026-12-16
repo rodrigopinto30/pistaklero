@@ -1,4 +1,4 @@
-import { expect, expectNoA11yViolations, signIn, signInAsAdmin, test, uniqueEmail } from "./support/fixtures";
+import { confirmDialog, expect, expectNoA11yViolations, expectToast, signIn, signInAsAdmin, test, uniqueEmail } from "./support/fixtures";
 
 test("el admin importa una oferta, se cuentan los clics y la empresa se transfiere", async ({ page, browser, request }) => {
   const run = Date.now().toString(36);
@@ -192,3 +192,57 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   const response = await page.goto("/es/empresas/empresa-confidencial");
   expect(response?.status()).toBe(404);
 });
+
+test("el admin ve en «Mis ofertas» las que importó, también ocultas, y las gestiona desde ahí", async ({ page }) => {
+  test.slow();
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const title = `Soporte importado ${run}`;
+
+  await signInAsAdmin(page);
+  await page.goto("/es/admin/importar");
+  const review = page.getByRole("region", { name: "Revisar y publicar" });
+  await review.getByRole("textbox", { name: /^Empresa/ }).fill(`Oculta ${run}`);
+  await review.getByLabel(/^Enlace a la oferta o al posteo original/).fill(`https://oculta-${run}.com/1`);
+  await review.getByLabel(/^Puesto/).fill(title);
+  await review.getByLabel(/^Resumen/).fill("Responder consultas de clientes por chat y por correo.");
+  await review.getByRole("button", { name: "Publicar oferta importada" }).click();
+
+  // Se oculta desde su página, como moderación.
+  await page.getByRole("link", { name: `Ver oferta: ${title}` }).click();
+  await page.getByRole("region", { name: "Moderación" }).getByRole("button", { name: "Ocultar" }).click();
+  await confirmDialog(page, "Sí, ocultar");
+  await expectToast(page, /oculta/i);
+
+  // Sigue en "Mis ofertas", marcada como oculta e importada, con su empresa.
+  await page.goto(`/es/panel/ofertas?q=${run}`);
+  const row = page.getByRole("main").getByRole("article", { name: title });
+  await expect(row.getByText("Oculta por moderación")).toBeVisible();
+  await expect(row.getByText("Importada", { exact: true })).toBeVisible();
+  await expect(row.getByText(new RegExp(`Oculta ${run} ·`))).toBeVisible();
+  await expectNoA11yViolations(page);
+  await page.screenshot({ path: "test-results/mis-ofertas-importada.png", fullPage: true });
+
+  // Desde el menú ⋮: volver a publicar, ocultar y borrar, sin salir de la lista.
+  const menu = row.getByRole("button", { name: `Opciones de «${title}»` });
+  // En el celular el menú se abre entero dentro de la pantalla.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await menu.click();
+  const box = (await page.getByRole("menu").boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await expect(page.getByRole("menuitem", { name: "Editar" })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "Volver a publicar" }).click();
+  await expect(row.getByText("Publicada", { exact: true })).toBeVisible();
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Ocultar" }).click();
+  await confirmDialog(page, "Sí, ocultar");
+  await expect(row.getByText("Oculta por moderación")).toBeVisible();
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Borrar" }).click();
+  await confirmDialog(page, "Sí, borrar");
+  await expect(row).toHaveCount(0);
+  // Sin la tarjeta, el foco no queda en la nada: va al total de ofertas.
+  await expect(page.locator("#my-jobs-count")).toBeFocused();
+  await expect(page).toHaveURL(new RegExp(`/es/panel/ofertas\\?q=${run}`));
+});
+

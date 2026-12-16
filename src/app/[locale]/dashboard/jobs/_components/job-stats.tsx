@@ -28,7 +28,7 @@ export async function JobStatTiles({ stats, compact = false }: { stats: Stats; c
   const items = [
     { key: "views", icon: Eye, text: t("views", { count: views }), extra: views7d > 0 ? t("views7d", { count: views7d }) : null },
     ...(stats.external
-      ? [{ key: "clicks", icon: MousePointerClick, text: t("clicks", { count: Number(stats.external_clicks) }), extra: null }]
+      ? [{ key: "clicks", icon: MousePointerClick, text: t(stats.imported ? "clicksOriginal" : "clicks", { count: Number(stats.external_clicks) }), extra: null }]
       : [
           { key: "applications", icon: Inbox, text: t("applications", { count: Number(stats.applications) }), extra: null },
           { key: "unreviewed", icon: Sparkles, text: t("unreviewed", { count: counts.received }), extra: null, highlight: counts.received > 0 },
