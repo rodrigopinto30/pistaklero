@@ -4,9 +4,9 @@ import { Popover } from "@base-ui/react/popover";
 import { EmojiPicker } from "frimousse";
 import { Smile } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
-import { Tip } from "@/components/tip";
+import { FloatingContainer, Tip } from "@/components/tip";
 
 /** Corrige aria-rowindex / aria-colindex de Frimousse (vienen desde 0; ARIA los pide desde 1). */
 function ariaIndex(props: object) {
@@ -26,6 +26,7 @@ export function EmojiButton({ onSelect }: { onSelect: (emoji: string) => void })
   const t = useTranslations("Editor");
   const locale = useLocale();
   const [open, setOpen] = useState(false);
+  const container = useContext(FloatingContainer);
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
@@ -34,7 +35,7 @@ export function EmojiButton({ onSelect }: { onSelect: (emoji: string) => void })
           <Smile aria-hidden="true" />
         </Popover.Trigger>
       </Tip>
-      <Popover.Portal>
+      <Popover.Portal container={container}>
         <Popover.Positioner sideOffset={6} align="start" className="z-50">
           <Popover.Popup className="rounded-2xl bg-popover p-2 text-popover-foreground shadow-soft-lg outline-none">
             <EmojiPicker.Root

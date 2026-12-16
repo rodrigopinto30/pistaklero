@@ -19,7 +19,11 @@ test("el admin importa una oferta de una empresa externa: no se crea ninguna emp
   await review.getByLabel(/^Sitio de la empresa/).fill(domain);
   await review.getByLabel(/^Enlace a la oferta o al posteo original/).fill(`https://${domain}/empleos/42`);
   await review.getByLabel(/^Puesto/).fill(title);
-  await review.getByLabel(/^Resumen/).fill("Analizar datos de ventas y armar tableros para el equipo comercial.");
+  // La descripción admite los beneficios completos (antes cortaba en 600), con listas y negritas.
+  const benefits = Array.from({ length: 30 }, (_, i) => `- Beneficio número ${i + 1} del equipo`);
+  const about = review.getByRole("textbox", { name: /^Descripción de la oferta/ });
+  await about.fill(["Analizar datos de ventas y armar tableros para el equipo comercial.", "", "**Beneficios**", "", ...benefits].join("\n"));
+  await expect(review.getByText(/^\d{3,} de 8000$/)).toBeVisible();
   await review.getByRole("textbox", { name: "Requisito 1", exact: true }).fill("Power BI");
   await review.getByRole("spinbutton", { name: /^Años .*requisito 1/i }).fill("2");
   // Salario incompleto (un monto sin moneda): el formulario lo marca
@@ -53,6 +57,7 @@ test("el admin importa una oferta de una empresa externa: no se crea ninguna emp
   await expect(detail.getByRole("link", { name: companyName })).toHaveCount(0);
   await expect(detail.getByRole("link", { name: /^Sitio de la empresa/ })).toHaveAttribute("href", `https://${domain}`);
   await expect(detail.getByText("Pistaklero", { exact: true })).toHaveCount(0);
+  await expect(detail.getByText("Beneficio número 30 del equipo")).toBeVisible();
   await expectNoA11yViolations(page);
   const href = await apply.getAttribute("href");
   expect(href).toMatch(/^\/api\/jobs\/[0-9a-f-]{36}\/apply$/);
@@ -110,6 +115,21 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(wizard.getByRole("textbox", { name: "Requisito 1", exact: true })).toHaveValue("React");
   await expect(wizard.getByRole("spinbutton", { name: /^Años .*requisito 1/i })).toHaveValue("3");
   await expect(wizard.getByRole("textbox", { name: "Requisito 2", exact: true })).toHaveValue("TypeScript");
+
+  // Los selectores del editor se abren dentro del modal (afuera quedarían detrás, sin responder), y
+  // Escape cierra el selector sin preguntar si se sale del asistente.
+  const color = wizard.getByRole("button", { name: "Color de letra" });
+  await color.click();
+  await wizard.getByRole("button", { name: "Rojo" }).click();
+  await color.click();
+  await expect(wizard.getByRole("button", { name: "Rojo" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(wizard.getByRole("button", { name: "Rojo" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: /¿Salir/ })).toHaveCount(0);
+  await wizard.getByRole("button", { name: "Agregar un emoji" }).click();
+  await wizard.getByRole("searchbox", { name: "Buscar emoji" }).fill("cohete");
+  await wizard.getByRole("gridcell").first().click();
+  await expect(wizard.getByRole("textbox", { name: /^Descripción de la oferta/ })).toContainText("🚀");
 
   // Se valida antes de pasar a la siguiente.
   await wizard.getByLabel(/^Enlace a la oferta o al posteo original/).fill(post);
@@ -188,6 +208,11 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(page.getByRole("link", { name: "Empresa confidencial" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /^Postularme \(se abre en una pestaña nueva, ahí dice/ })).toBeVisible();
   await expect(page.getByText("En la publicación original te dicen cómo postularte.")).toBeVisible();
+  // La negrita y las listas que propone la IA llegan como formato, no como símbolos.
+  const about = page.getByRole("region", { name: "Sobre la oferta" });
+  await expect(about.locator("strong", { hasText: "Beneficios" })).toBeVisible();
+  await expect(about.getByRole("listitem").filter({ hasText: "Obra social" })).toBeVisible();
+  await expect(about.getByText("**")).toHaveCount(0);
   await expect(page.getByText("Este es un resumen de una oferta publicada en otro sitio")).toBeVisible();
   await expectNoA11yViolations(page);
 
@@ -207,7 +232,7 @@ test("el admin ve en «Mis ofertas» las que importó, también ocultas, y las g
   await review.getByRole("textbox", { name: /^Empresa/ }).fill(`Oculta ${run}`);
   await review.getByLabel(/^Enlace a la oferta o al posteo original/).fill(`https://oculta-${run}.com/1`);
   await review.getByLabel(/^Puesto/).fill(title);
-  await review.getByLabel(/^Resumen/).fill("Responder consultas de clientes por chat y por correo.");
+  await review.getByRole("textbox", { name: /^Descripción de la oferta/ }).fill("Responder consultas de clientes por chat y por correo.");
   await review.getByRole("button", { name: "Publicar oferta importada" }).click();
 
   // Se oculta desde su página, como moderación.

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { COUNTRY_CODES } from "@/lib/geo";
 import { REGION_CODES } from "@/lib/regions";
 import { COUNTRY_SCOPES, EMPLOYMENT_TYPES, MAX_REQUIREMENTS, SENIORITIES, WORK_MODES, closingDateSchema, requirement } from "./job";
+import { richText } from "@/lib/editor/text";
 import { optionalHttpsUrl } from "./onboarding";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "./profile";
 
@@ -31,7 +32,8 @@ export const importedJobSchema = z
     companyWebsite: z.preprocess((value) => value ?? "", optionalHttpsUrl),
     externalUrl: z.string().trim().pipe(z.url({ protocol: /^https$/, hostname: z.regexes.domain })),
     title: z.string().trim().min(3).max(100),
-    summary: z.string().trim().min(20).max(600),
+    // La descripción, con el mismo editor y el mismo largo que la de las ofertas de empresas.
+    summary: richText(8000, 20),
     language: z.enum(["es", "en"]),
     seniority: z.enum(SENIORITIES),
     employmentType: z.enum(EMPLOYMENT_TYPES),

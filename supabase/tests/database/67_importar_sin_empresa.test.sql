@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(16);
+select plan(19);
 
 select tests.create_user('admin@externa.pgtap.test') as admin \gset
 select public.make_admin('admin@externa.pgtap.test');
@@ -81,6 +81,25 @@ select is(
   (select (data->>'count')::int from public.notifications where user_id = :'cande' and kind = 'job_matches'), 1,
   'el bloqueo a la oficial no alcanza a las externas'
 );
+
+-- La descripción de una importada admite los beneficios completos.
+select lives_ok(
+  $$update public.jobs set summary = repeat('Beneficio. ', 600) where title = 'Puesto externo con nombre'$$,
+  'una descripción larga entra'
+);
+
+select throws_ok(
+  $$update public.jobs set summary = repeat('a', 24001) where title = 'Puesto externo con nombre'$$,
+  '23514', null, 'con un tope'
+);
+-- En una oferta propia `summary` no se muestra: no puede servir para llenar el buscador.
+select tests.authenticate_as(:'rrhh');
+select throws_ok(
+  format($$insert into public.jobs (company_id, title, summary, language, seniority, employment_type, work_mode, status)
+    values (%L, 'Propia rellenada', repeat('palabra ', 100), 'es', 'junior', 'full_time', 'remote', 'draft')$$, :'otra'),
+  '23514', null, 'una oferta propia sigue con el tope chico'
+);
+reset role;
 
 select * from finish();
 rollback;
