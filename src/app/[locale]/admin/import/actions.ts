@@ -42,22 +42,23 @@ type ImportedJob = z.infer<typeof importedJobSchema>;
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 /**
- * La empresa de la oferta: la confidencial (sin página) si el posteo no dice cuál es; si no, la del nombre,
- * creada sin reclamar si no existe. Si el dominio ya es de una empresa registrada, no se importan ofertas
- * a su nombre (`company_exists`).
+ * No se crea ninguna empresa: la oferta queda a nombre de la oficial y lleva escrito de quién es (o nada:
+ * "Empresa confidencial"). Si el dominio es de una empresa registrada en el sitio, no se importan ofertas a
+ * su nombre (`company_exists`).
  */
-async function companyFor(supabase: Supabase, d: ImportedJob): Promise<{ ok: true; id: string } | { ok: false; code: FormErrorCode }> {
-  const { data, error } = d.confidential
-    ? await supabase.rpc("admin_confidential_company")
-    : await supabase.rpc("admin_upsert_unclaimed_company", { p_name: d.companyName, p_website_url: d.companyWebsite ?? "" });
-  if (error?.message === "company_exists") return { ok: false, code: "company_exists" };
-  if (error || !data) return { ok: false, code: dbErrorCode(error) };
-  return { ok: true, id: data };
+async function employerError(supabase: Supabase, d: ImportedJob): Promise<FormErrorCode | null> {
+  if (d.confidential || !d.companyWebsite) return null;
+  const { data, error } = await supabase.rpc("admin_employer_registered", { p_website_url: d.companyWebsite });
+  if (error) return dbErrorCode(error);
+  return data ? "company_exists" : null;
 }
 
-function jobRow(d: ImportedJob, companyId: string) {
+function jobRow(d: ImportedJob, officialId: string) {
   return {
-    company_id: companyId,
+    company_id: officialId,
+    external_employer: true,
+    employer_name: d.confidential ? null : d.companyName,
+    employer_website: d.confidential ? null : (d.companyWebsite ?? null),
     source: "imported" as const,
     status: "published" as const,
     external_provider: "manual" as const,
@@ -113,10 +114,12 @@ export async function publishImportedJob(_prev: PublishImportedJobState, formDat
   if (!parsed.success) return errorState(values, zodFieldErrors(parsed.error));
 
   const supabase = await createClient();
-  const company = await companyFor(supabase, parsed.data);
-  if (!company.ok) return errorState(values, company.code === "company_exists" ? { companyWebsite: { code: "invalid" } } : {}, company.code);
+  const code = await employerError(supabase, parsed.data);
+  if (code) return errorState(values, code === "company_exists" ? { companyWebsite: { code: "invalid" } } : {}, code);
+  const { data: officialId } = await supabase.rpc("official_company_id");
+  if (!officialId) return errorState(values, {}, "unknown");
 
-  const { data, error } = await supabase.from("jobs").insert(jobRow(parsed.data, company.id)).select("id, title, slug").single();
+  const { data, error } = await supabase.from("jobs").insert(jobRow(parsed.data, officialId)).select("id, title, slug").single();
   if (error || !data) return errorState(values, {}, dbErrorCode(error));
   if (!(await saveRequirements(supabase, [data.id], [parsed.data]))) return errorState(values, {}, "unknown");
   return { ...successState(), jobs: [{ title: data.title, slug: data.slug }] } as PublishImportedJobState;
@@ -140,10 +143,8 @@ export type PublishImportedJobsState =
   | { status: "error"; run: number; code: string; index?: number; fieldErrors?: Record<string, FieldError> };
 
 /**
- * Paso 3 (varias posiciones): publica las que el admin confirmó. Primero se valida todo; después se
- * resuelven las empresas y las ofertas se insertan juntas, así no quedan publicadas a medias. Si algo
- * falla después de resolver alguna empresa, esa empresa queda creada sin ofertas (sin reclamar): al
- * reintentar se reusa por dominio o por nombre, no se duplica.
+ * Paso 3 (varias posiciones): publica las que el admin confirmó. Primero se valida todo; después las
+ * ofertas se insertan juntas, así no quedan publicadas a medias.
  * `index` dice cuál posición del lote falló (para volver a ella con el campo marcado).
  */
 export async function publishImportedJobs(_prev: PublishImportedJobsState, formData: FormData): Promise<PublishImportedJobsState> {
@@ -168,19 +169,13 @@ export async function publishImportedJobs(_prev: PublishImportedJobsState, formD
   }
 
   const supabase = await createClient();
-  const companies = new Map<string, string>();
-  const rows = [];
   for (const [index, d] of jobs.entries()) {
-    const key = d.confidential ? "confidential" : JSON.stringify([d.companyName, d.companyWebsite ?? ""]);
-    let companyId = companies.get(key);
-    if (!companyId) {
-      const company = await companyFor(supabase, d);
-      if (!company.ok) return fail(company.code, index, company.code === "company_exists" ? { companyWebsite: { code: "invalid" } } : undefined);
-      companyId = company.id;
-      companies.set(key, companyId);
-    }
-    rows.push(jobRow(d, companyId));
+    const code = await employerError(supabase, d);
+    if (code) return fail(code, index, code === "company_exists" ? { companyWebsite: { code: "invalid" } } : undefined);
   }
+  const { data: officialId } = await supabase.rpc("official_company_id");
+  if (!officialId) return fail("unknown");
+  const rows = jobs.map((d) => jobRow(d, officialId));
 
   // Las filas vuelven en el orden en que se insertaron: cada una con sus habilidades.
   const { data, error } = await supabase.from("jobs").insert(rows).select("id, title, slug");

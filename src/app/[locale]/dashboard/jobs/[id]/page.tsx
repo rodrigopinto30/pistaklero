@@ -24,7 +24,7 @@ export default async function JobSummaryPage({ params }: PageProps<"/[locale]/da
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const { data: job } = await supabase.from("jobs").select("id, valid_through, published_at, created_at").eq("id", id).eq("company_id", company.id).maybeSingle();
+  const { data: job } = await supabase.from("jobs").select("id, valid_through, published_at, created_at").eq("id", id).eq("company_id", company.id).eq("external_employer", false).maybeSingle();
   if (!job) notFound();
   const [{ data: rows }, { data: daily }] = await Promise.all([supabase.rpc("company_job_stats", { p_job_id: id, p_limit: 1 }), supabase.rpc("company_job_daily", { p_job_id: id, p_days: 30 })]);
   const stats = rows?.[0];

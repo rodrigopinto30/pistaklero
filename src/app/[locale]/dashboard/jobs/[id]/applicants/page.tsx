@@ -40,7 +40,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const { data: job } = await supabase.from("jobs").select("id, title, language, area, slug, status, valid_through, salary_min, salary_max, salary_currency, salary_period, salary_basis, job_requirements(name, years, position)").eq("id", id).eq("company_id", company.id).maybeSingle();
+  const { data: job } = await supabase.from("jobs").select("id, title, language, area, slug, status, valid_through, salary_min, salary_max, salary_currency, salary_period, salary_basis, job_requirements(name, years, position)").eq("id", id).eq("company_id", company.id).eq("external_employer", false).maybeSingle();
   if (!job) notFound();
 
   const { estado } = await searchParams;

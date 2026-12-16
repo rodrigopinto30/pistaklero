@@ -12,12 +12,12 @@ reset role;
 
 -- El admin importa ofertas de otras empresas: no quedan a nombre de la suya.
 select tests.authenticate_as(:'admin');
+select public.official_company_id() as oficial \gset
 select public.admin_upsert_unclaimed_company('Importazeta SA', '') as empleadora \gset
-select public.admin_confidential_company() as confidencial \gset
-insert into public.jobs (company_id, source, external_provider, external_url, title, summary, language, seniority, employment_type, work_mode, status)
+insert into public.jobs (company_id, source, external_provider, external_url, external_employer, title, summary, language, seniority, employment_type, work_mode, status)
 values
-  (:'empleadora', 'imported', 'manual', 'https://importazeta.pgtap.test/1', 'Importazeta publicada', 'Resumen de la oferta importada.', 'es', 'junior', 'full_time', 'remote', 'published'),
-  (:'confidencial', 'imported', 'manual', 'https://importazeta.pgtap.test/2', 'Importazeta oculta', 'Resumen de la oferta importada.', 'es', 'junior', 'full_time', 'remote', 'published');
+  (:'oficial', 'imported', 'manual', 'https://importazeta.pgtap.test/1', true, 'Importazeta publicada', 'Resumen de la oferta importada.', 'es', 'junior', 'full_time', 'remote', 'published'),
+  (:'oficial', 'imported', 'manual', 'https://importazeta.pgtap.test/2', true, 'Importazeta oculta', 'Resumen de la oferta importada.', 'es', 'junior', 'full_time', 'remote', 'published');
 insert into public.jobs (company_id, source, external_provider, external_id, external_url, title, summary, language, seniority, employment_type, work_mode, status)
 values (:'empleadora', 'imported', 'greenhouse', '77', 'https://importazeta.pgtap.test/3', 'Importazeta de tablero', 'Resumen de la oferta importada.', 'es', 'junior', 'full_time', 'remote', 'published');
 select public.admin_set_job_hidden((select id from public.jobs where title = 'Importazeta oculta'), true);
@@ -29,7 +29,7 @@ select is(
 );
 select results_eq(
   $$select imported, employer_name, employer_confidential from public.company_job_stats(p_query => 'Importazeta', p_status => 'hidden', p_include_imported => true)$$,
-  $$values (true, 'Empresa confidencial'::text, true)$$,
+  $$values (true, null::text, true)$$,
   'filtra por estado y dice de qué empresa es cada una'
 );
 select is(

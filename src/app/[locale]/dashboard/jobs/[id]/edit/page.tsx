@@ -21,7 +21,7 @@ export default async function EditJobPage({ params }: PageProps<"/[locale]/dashb
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const { data: job } = await supabase.from("jobs").select("*").eq("id", id).eq("company_id", company.id).maybeSingle();
+  const { data: job } = await supabase.from("jobs").select("*").eq("id", id).eq("company_id", company.id).eq("external_employer", false).maybeSingle();
   if (!job) notFound();
 
   const [{ data: requirements }, { data: questions }, options] = await Promise.all([

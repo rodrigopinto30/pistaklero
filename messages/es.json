@@ -673,7 +673,9 @@
       "global": "Global",
       "salaryNegotiable": "aproximado, a negociar",
       "ended": "La búsqueda finalizó: esta oferta ya no recibe postulaciones.",
-      "newTabPost": "(se abre en una pestaña nueva, ahí dice cómo postularse)"
+      "newTabPost": "(se abre en una pestaña nueva, ahí dice cómo postularse)",
+      "externalEmployer": "Empresa externa",
+      "employerWebsite": "Sitio de la empresa"
     },
     "viewApplicants": "Ver postulantes",
     "templates": {
@@ -1204,7 +1206,7 @@
     "back": "Volver al panel de admin",
     "aiDisabled": "La lectura con IA está apagada: completá los campos a mano.",
     "reviewTitle": "Revisar y publicar",
-    "reviewHint": "Nada se publica sin tu revisión. Si la empresa no existe, se crea sin reclamar: la puede reclamar quien tenga un email de su dominio.",
+    "reviewHint": "Nada se publica sin tu revisión. No se crea ninguna empresa: el nombre queda escrito en la oferta, que se muestra como de una empresa externa.",
     "companyName": "Empresa",
     "companyWebsite": "Sitio de la empresa",
     "externalUrl": "Enlace a la oferta o al posteo original",
@@ -1271,7 +1273,8 @@
       "discarded": "{count, plural, one {Descartaste # posición.} other {Descartaste # posiciones.}}",
       "view": "Ver oferta",
       "another": "Importar otra oferta"
-    }
+    },
+    "companyWebsiteHint": "Se muestra como enlace en la oferta."
   },
   "Settings": {
     "metaTitle": "Ajustes",

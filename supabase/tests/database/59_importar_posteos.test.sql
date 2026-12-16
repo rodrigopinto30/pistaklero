@@ -1,36 +1,23 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(18);
+select plan(10);
 
 select tests.create_profile('admin@posteos.pgtap.test', 'admin') as admin \gset
-select tests.create_profile('ana@posteos.pgtap.test', 'candidate') as ana \gset
 
--- Empresa confidencial: solo el admin, una sola, sin página en Empresas ni en "sin reclamar".
-select tests.authenticate_as(:'ana');
-select throws_ok($$select public.admin_confidential_company()$$, 'P0001', 'not_authorized', 'solo el admin usa la empresa confidencial');
-reset role;
-
+-- Un posteo que no dice qué empresa busca: oferta sin nombre (y sin crear ninguna empresa).
 select tests.authenticate_as(:'admin');
-select public.admin_confidential_company() as confidential \gset
-select is(public.admin_confidential_company(), :'confidential'::uuid, 'es siempre la misma');
-select isnt(public.admin_upsert_unclaimed_company('Empresa confidencial', ''), :'confidential'::uuid, 'importar con ese nombre crea otra empresa');
 select throws_ok($$select public.admin_upsert_unclaimed_company('BigBank', 'https://pistaklero.com')$$, 'P0001', 'company_exists', 'no se importa a nombre de una empresa registrada (la oficial)');
 select public.admin_upsert_unclaimed_company('Sin reclamar', 'https://sinreclamar.pgtap.test') as unclaimed \gset
 select is(public.admin_upsert_unclaimed_company('Otra forma', 'https://www.sinreclamar.pgtap.test/x'), :'unclaimed'::uuid, 'una sin reclamar del mismo dominio sí se reusa');
-insert into public.jobs (company_id, source, status, title, summary, language, seniority, employment_type, work_mode, valid_through, external_url, external_provider)
-values (:'confidential', 'imported', 'published', 'Analista confidencial', 'Resumen breve.', 'es', 'junior', 'full_time', 'remote', now() + interval '30 days',
-        'https://www.linkedin.com/posts/alguien_busqueda-activity-123', 'manual')
+insert into public.jobs (company_id, source, status, title, summary, language, seniority, employment_type, work_mode, valid_through, external_url, external_provider, external_employer)
+values (public.official_company_id(), 'imported', 'published', 'Analista confidencial', 'Resumen breve.', 'es', 'junior', 'full_time', 'remote', now() + interval '30 days',
+        'https://www.linkedin.com/posts/alguien_busqueda-activity-123', 'manual', true)
 returning id as job \gset
-select is((select slug::text from public.companies where id = :'confidential'), 'empresa-confidencial', 'slug fijo (la app lo reconoce por él)');
-select ok(not exists (select 1 from public.admin_unclaimed_companies() where id = :'confidential'), 'no está en "Empresas sin reclamar"');
-select throws_ok(format($$select public.admin_transfer_company(%L, 'ana@posteos.pgtap.test')$$, :'confidential'), 'P0001', 'not_unclaimed', 'no se transfiere');
-select throws_ok(format($$select public.admin_set_company_status(%L, 'suspended')$$, :'confidential'), 'P0001', 'confidential_company', 'no se suspende');
 reset role;
 
 select tests.authenticate_as_anon();
-select ok(not exists (select 1 from public.company_cards(p_query => 'confidencial')), 'no aparece en Empresas');
-select is((select company_slug from public.search_jobs(p_query => 'Analista confidencial') where id = :'job'), 'empresa-confidencial', 'la oferta sí aparece en Empleos');
+select is((select company_slug from public.search_jobs(p_query => 'Analista confidencial') where id = :'job'), null::text, 'la oferta aparece en Empleos, sin página de empresa');
 reset role;
 
 -- Enlace a un posteo: el botón cambia de texto.

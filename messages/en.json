@@ -673,7 +673,9 @@
       "global": "Global",
       "salaryNegotiable": "approximate, negotiable",
       "ended": "The search has ended: this job no longer takes applications.",
-      "newTabPost": "(opens in a new tab, it says how to apply)"
+      "newTabPost": "(opens in a new tab, it says how to apply)",
+      "externalEmployer": "External company",
+      "employerWebsite": "Company website"
     },
     "viewApplicants": "View applicants",
     "templates": {
@@ -1204,7 +1206,7 @@
     "back": "Back to the admin panel",
     "aiDisabled": "AI reading is off: fill in the fields by hand.",
     "reviewTitle": "Review and publish",
-    "reviewHint": "Nothing is published without your review. If the company doesn't exist, it's created unclaimed: anyone with an email at its domain can claim it.",
+    "reviewHint": "Nothing is published without your review. No company is created: the name is written on the job, which is shown as from an external company.",
     "companyName": "Company",
     "companyWebsite": "Company website",
     "externalUrl": "Link to the original job or post",
@@ -1271,7 +1273,8 @@
       "discarded": "{count, plural, one {You discarded # position.} other {You discarded # positions.}}",
       "view": "View job",
       "another": "Import another job"
-    }
+    },
+    "companyWebsiteHint": "Shown as a link on the job."
   },
   "Settings": {
     "metaTitle": "Settings",

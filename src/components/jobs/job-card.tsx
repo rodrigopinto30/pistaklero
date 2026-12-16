@@ -6,7 +6,6 @@ import { getTranslations } from "next-intl/server";
 import { formatSalaryRange, jobLocation } from "@/lib/jobs/format";
 import type { Region } from "@/lib/regions";
 import { timeAgo } from "@/lib/jobs/time";
-import { isConfidentialCompany } from "@/lib/jobs/confidential";
 import { companyLogoUrl } from "@/lib/storage";
 import type { Database } from "@/lib/supabase/database.types";
 import { Bookmark } from "lucide-react";
@@ -33,7 +32,7 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
   const t = await getTranslations("Jobs.actions");
   const tApply = await getTranslations("Apply");
   const jobHref = { pathname: "/jobs/[slug]" as const, params: { slug: job.slug } };
-  const companyName = isConfidentialCompany(job.company_slug) ? (await getTranslations("Jobs"))("confidentialCompany") : job.company_name;
+  const companyName = job.company_name || (await getTranslations("Jobs"))("confidentialCompany");
   const applyLink = (href: Parameters<typeof Link>[0]["href"]) => (
     <Link href={href} aria-label={t("applyTo", { title: job.title })} className={buttonVariants({ className: "relative z-10 w-full gap-1.5 rounded-full" })}>
       <Zap aria-hidden="true" className="size-4" />
@@ -85,10 +84,9 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
   const t = await getTranslations("Jobs");
   const tImages = await getTranslations("Images");
   const salary = formatSalaryRange(job, locale, { upTo: (amount) => t("salaryUpTo", { amount }), from: (amount) => t("salaryFrom", { amount }) }, { compact: true });
-  // Empresa confidencial (posteos que no dicen cuál es): sin nombre propio ni logo.
-  const confidential = isConfidentialCompany(job.company_slug);
-  const companyName = confidential ? t("confidentialCompany") : job.company_name;
-  const logo = confidential ? null : companyLogoUrl(job.company_logo_path);
+  // Las de empresas externas llegan sin slug, logo ni verificación; sin nombre, es confidencial.
+  const companyName = job.company_name || t("confidentialCompany");
+  const logo = companyLogoUrl(job.company_logo_path);
   const requirements = (job.requirements ?? []) as { name: string; years: number | null }[];
   const location = jobLocation(job, locale, { global: t("detail.global"), region: (code) => t(`regions.${code as Region}`) });
   // "+1" aparte, para que no se pierda si el nombre del lugar no entra.
@@ -110,7 +108,7 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
         )}
         <span className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
           <span className="truncate">{companyName}</span>
-          {job.company_verified && !confidential && <VerifiedBadge label={t("verified")} />}
+          {job.company_verified && <VerifiedBadge label={t("verified")} />}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-2">
           {viewer && <JobCardAction part="save" job={job} locale={locale} viewer={viewer} />}
