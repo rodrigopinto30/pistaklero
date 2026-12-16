@@ -16,20 +16,10 @@ import { saveJob } from "../actions";
 import { ClosingDateField } from "@/components/forms/closing-date-field";
 import { RichTextarea } from "@/components/editor/rich-textarea";
 import { Tip } from "@/components/tip";
-import { RequirementsEditor } from "./requirements-editor";
+import { parseRequirements, RequirementsEditor } from "./requirements-editor";
 import { CountryScopeFields } from "./country-scope-fields";
 import { AREAS } from "@/lib/areas";
 import { useKeepOnReset } from "@/components/forms/use-keep-on-reset";
-
-/** Los requisitos guardados o enviados (JSON en los valores del formulario). */
-function parseRequirements(value: string): { name: string; years: string }[] {
-  try {
-    const rows = JSON.parse(value || "[]");
-    return Array.isArray(rows) ? rows.map((r) => ({ name: String(r?.name ?? ""), years: String(r?.years ?? "") })) : [];
-  } catch {
-    return [];
-  }
-}
 
 export type JobFormValues = Record<string, string>;
 type Option = { code: string; name: string };

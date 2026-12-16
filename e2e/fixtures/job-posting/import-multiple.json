@@ -23,7 +23,17 @@
         "UY",
         "MX"
       ],
-      "regions": []
+      "regions": [],
+      "requirements": [
+        {
+          "name": "React",
+          "years": 3
+        },
+        {
+          "name": "TypeScript",
+          "years": null
+        }
+      ]
     },
     {
       "title": "QA Analyst",
@@ -41,7 +51,17 @@
       "applyUrl": null,
       "inferred": [],
       "countries": [],
-      "regions": []
+      "regions": [],
+      "requirements": [
+        {
+          "name": "Playwright",
+          "years": null
+        },
+        {
+          "name": "Casos de prueba",
+          "years": null
+        }
+      ]
     }
   ]
 }

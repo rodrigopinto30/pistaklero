@@ -1,13 +1,22 @@
 import { z } from "zod";
 import { COUNTRY_CODES } from "@/lib/geo";
 import { REGION_CODES } from "@/lib/regions";
-import { COUNTRY_SCOPES, EMPLOYMENT_TYPES, SENIORITIES, WORK_MODES, closingDateSchema } from "./job";
+import { COUNTRY_SCOPES, EMPLOYMENT_TYPES, MAX_REQUIREMENTS, SENIORITIES, WORK_MODES, closingDateSchema, requirement } from "./job";
 import { optionalHttpsUrl } from "./onboarding";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "./profile";
 
 /** Una lista que llega como un campo por elemento o separada por comas (el asistente), sin repetir. */
 const list = (value: unknown) => [...new Set(typeof value === "string" ? value.split(",").filter(Boolean) : Array.isArray(value) ? value : [])];
 const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
+/** Los requisitos llegan juntos, como JSON (así también se vuelven a mostrar si hay errores). */
+const fromJson = (value: unknown) => {
+  if (typeof value !== "string") return value ?? [];
+  try {
+    return JSON.parse(value || "[]") as unknown;
+  } catch {
+    return null;
+  }
+};
 const optionalNumber = z.preprocess(emptyToUndefined, z.coerce.number().positive().max(1_000_000_000).optional());
 
 /**
@@ -39,6 +48,7 @@ export const importedJobSchema = z
     salaryPeriod: z.preprocess(emptyToUndefined, z.enum(SALARY_PERIODS).optional()),
     salaryBasis: z.preprocess(emptyToUndefined, z.enum(SALARY_BASES).optional()),
     validThrough: closingDateSchema,
+    requirements: z.preprocess(fromJson, z.array(requirement).max(MAX_REQUIREMENTS)),
   })
   .superRefine((job, ctx) => {
     if (!job.confidential && job.companyName.length < 2) {

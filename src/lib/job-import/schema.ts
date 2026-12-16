@@ -64,6 +64,7 @@ export const extractedImportSchema = z.object({
       salaryCurrency: z.enum(CURRENCIES).nullable(),
       salaryPeriod: z.enum(SALARY_PERIODS).nullable(),
       salaryBasis: z.enum(SALARY_BASES).nullable(),
+      requirements: z.array(z.object({ name: z.string(), years: z.number().nullable() })),
       applyUrl: z.string().nullable(),
       inferred: z.array(z.enum(["seniority", "employmentType", "workMode", "countries", "language"])),
     })

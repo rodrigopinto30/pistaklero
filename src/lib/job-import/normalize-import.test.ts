@@ -14,6 +14,7 @@ const position = (overrides: Partial<ExtractedImport["positions"][number]> = {})
   regions: [],
   city: "Córdoba",
   salaryMin: null,
+  requirements: [],
   salaryMax: null,
   salaryCurrency: null,
   salaryPeriod: null,
@@ -24,6 +25,18 @@ const position = (overrides: Partial<ExtractedImport["positions"][number]> = {})
 });
 
 describe("normalizeImport", () => {
+  it("propone los requisitos que pide el posteo, sin repetir, y llegan validados a la publicación", () => {
+    const [only] = normalizeImport({
+      isJobPosting: true,
+      companyName: "Acme",
+      companyWebsite: null,
+      positions: [position({ applyUrl: "https://acme.com/1", requirements: [{ name: "SQL", years: 2 }, { name: "sql", years: null }, { name: "  ", years: null }, { name: "Excel", years: 99 }] })],
+    });
+    expect(JSON.parse(only.values.requirements)).toEqual([{ name: "SQL", years: "2" }, { name: "Excel", years: "" }]);
+    const parsed = importedJobSchema.parse(only.values);
+    expect(parsed.requirements).toEqual([{ name: "SQL", years: 2 }, { name: "Excel", years: undefined }]);
+  });
+
   it("con empresa: nombre, sitio https y un formulario por posición", () => {
     const [first, second] = normalizeImport({
       isJobPosting: true,

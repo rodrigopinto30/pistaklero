@@ -1,7 +1,7 @@
 import { clip } from "@/lib/cv-import/normalize";
 import { COUNTRY_CODES } from "@/lib/geo";
 import { optionalHttpsUrl } from "@/lib/validation/onboarding";
-import type { PostingPrefill, ReviewItem } from "./normalize";
+import { cleanRequirements, type PostingPrefill, type ReviewItem } from "./normalize";
 import type { ExtractedImport } from "./schema";
 
 const COUNTRY_SET = new Set<string>(COUNTRY_CODES);
@@ -91,6 +91,7 @@ export function normalizeImport(posting: ExtractedImport): PostingPrefill[] {
         salaryCurrency: salary?.currency ?? "",
         salaryPeriod: salary?.period ?? "",
         salaryBasis: salary?.basis ?? "",
+        requirements: JSON.stringify(cleanRequirements(position.requirements)),
       },
     };
   });

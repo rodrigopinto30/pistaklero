@@ -9,6 +9,7 @@ import type { ReadPostingState } from "@/app/[locale]/dashboard/jobs/import-acti
 import { PostingInputs, ReviewList } from "@/app/[locale]/dashboard/jobs/_components/job-import";
 import { type ConfirmContext, PositionsDialog } from "@/app/[locale]/dashboard/jobs/_components/positions-dialog";
 import { CountryScopeFields } from "@/app/[locale]/dashboard/jobs/_components/country-scope-fields";
+import { parseRequirements, RequirementsEditor } from "@/app/[locale]/dashboard/jobs/_components/requirements-editor";
 import type { PostingPrefill } from "@/lib/job-import/normalize";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -17,7 +18,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { type FieldError, idleState } from "@/lib/forms";
 import { ClosingDateField } from "@/components/forms/closing-date-field";
-import { EMPLOYMENT_TYPES, SENIORITIES, WORK_MODES } from "@/lib/validation/job";
+import { EMPLOYMENT_TYPES, requirementsFromForm, SENIORITIES, WORK_MODES } from "@/lib/validation/job";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "@/lib/validation/profile";
 import { checkImportedJob, type PublishedJob, publishImportedJob, publishImportedJobs, readImportPosting } from "./actions";
 
@@ -31,6 +32,7 @@ type Values = Record<string, string>;
 function ImportFields({ prefix, v, errors, countries }: { prefix: string; v: (name: string) => string; errors: Record<string, FieldError>; countries: Option[] }) {
   const t = useTranslations("Import");
   const tj = useTranslations("Jobs");
+  const tForm = useTranslations("Form");
   const [confidential, setConfidential] = useState(v("confidential") === "on");
   const id = (name: string) => `${prefix}-${name}`;
 
@@ -91,6 +93,17 @@ function ImportFields({ prefix, v, errors, countries }: { prefix: string; v: (na
       <Field id={id("summary")} name="summary" label={t("summary")} required hint={t("summaryHint")} error={errors.summary}>
         {(p) => <Textarea {...p} maxLength={600} defaultValue={v("summary")} />}
       </Field>
+      <fieldset className="flex flex-col gap-3 rounded-xl bg-muted/60 p-4">
+        <legend className="px-1 font-medium">{tj("sections.requirements")}</legend>
+        <p id={id("requirements-hint")} className="text-sm text-muted-foreground">
+          {tj("requirements.hint")}
+        </p>
+        {errors.requirements && (
+          <p className="text-sm text-destructive">{tForm(`errors.${errors.requirements.code}`, { limit: errors.requirements.limit ?? 0 })}</p>
+        )}
+        {/* Se vuelve a montar con lo enviado: así, después de un error, cada fila conserva lo escrito. */}
+        <RequirementsEditor key={v("requirements")} initial={parseRequirements(v("requirements"))} invalid={Boolean(errors.requirements)} hintId={id("requirements-hint")} />
+      </fieldset>
       <FieldGrid className="sm:grid-cols-4">
         <Field id={id("language")} name="language" label={tj("language")} required>
           {select("language", ["es", "en"], (o) => (o === "es" ? "Español" : "English"))}
@@ -298,13 +311,15 @@ function SinglePosition({ prefill, countries, onPublished }: { prefill: PostingP
 function importValuesFrom(form: HTMLFormElement, previous: Values): Values {
   const data = new FormData(form);
   const values: Values = {};
-  for (const [key, value] of data.entries()) if (typeof value === "string" && key !== "countries" && key !== "regions") values[key] = value;
+  const apart = ["countries", "regions", "requirementName", "requirementYears"];
+  for (const [key, value] of data.entries()) if (typeof value === "string" && !apart.includes(key)) values[key] = value;
   return {
     ...previous,
     ...values,
     confidential: data.get("confidential") === "on" ? "on" : "",
     countries: data.getAll("countries").map(String).join(","),
     regions: data.getAll("regions").map(String).join(","),
+    requirements: JSON.stringify(requirementsFromForm(data)),
   };
 }
 
