@@ -6,6 +6,7 @@ import { FormMessage } from "@/components/forms/field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { writePendingExternal } from "@/lib/applications/external";
 import { idleState } from "@/lib/forms";
 import { type DeleteState, deleteAccount, updateAccountPreferences } from "./actions";
 import { PasswordConfirmButton } from "@/components/account/password-confirm-button";
@@ -52,7 +53,7 @@ export function DeleteAccountForm({ locale }: { locale: string }) {
         : t(`errors.${state.code}`);
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form action={action} onSubmit={() => writePendingExternal(null)} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="locale" value={locale} />
       <PasswordConfirmButton
         title={t("dialogTitle")}

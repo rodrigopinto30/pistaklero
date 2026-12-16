@@ -1,4 +1,4 @@
-import { Bookmark, Briefcase, CalendarClock, CircleCheck, Info, Laptop, MapPin, Signal } from "lucide-react";
+import { Bookmark, Briefcase, CalendarClock, Info, Laptop, MapPin, Signal } from "lucide-react";
 import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
 import type { Metadata } from "next";
@@ -26,7 +26,8 @@ import { ApplyPanel } from "./apply-panel";
 import { SaveJobButton } from "@/components/jobs/save-job-button";
 import { GuestAction } from "@/components/pending/guest-action";
 import { ExternalApplyLink } from "@/components/jobs/external-apply-link";
-import { MarkAppliedButton } from "@/components/jobs/mark-applied-button";
+import { CLOSING_TIME_ZONE, hasClosingDate } from "@/lib/jobs/closing-date";
+import { ExternalApplied } from "@/components/jobs/mark-applied-button";
 import { getJobViewer } from "@/lib/jobs/viewer";
 import { ReportForm } from "./report-form";
 import { BackLink } from "@/components/back-link";
@@ -243,25 +244,15 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
                 jobId={job.id}
                 title={job.title}
                 company={companyName}
-                track={viewer.mode === "candidate"}
+                // Si ya la anotó, no se vuelve a preguntar.
+                track={viewer.mode === "candidate" && !viewer.applied.has(job.id)}
                 className={buttonVariants({ variant: "outline-primary", size: "lg", className: "w-full gap-2" })}
               >
                 {t("detail.applyExternal")}
                 {/* Un posteo (LinkedIn, X…) dice ahí cómo postularse: no es un formulario. */}
                 <span className="sr-only"> {t(job.external_is_post ? "detail.newTabPost" : "detail.newTab")}</span>
               </ExternalApplyLink>
-              {viewer.mode === "candidate" &&
-                (viewer.applied.has(job.id) ? (
-                  <p className="flex flex-wrap items-center gap-1.5 text-sm">
-                    <CircleCheck aria-hidden="true" className="size-4 text-info" />
-                    {tActions("applied")}.
-                    <Link href="/my-applications" className="font-medium text-violet underline underline-offset-4">
-                      {tActions("track")}
-                    </Link>
-                  </p>
-                ) : (
-                  <MarkAppliedButton jobId={job.id} />
-                ))}
+              {viewer.mode === "candidate" && <ExternalApplied jobId={job.id} applied={viewer.applied.has(job.id)} />}
             </div>
           ) : (
             <ApplyPanel jobId={job.id} slug={job.slug} autoOpen={(await searchParams).postular === "1"} />
@@ -287,9 +278,11 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
             <CalendarClock aria-hidden="true" className="size-4" />
             {job.published_at && t("detail.postedOn", { date: format.dateTime(new Date(job.published_at), { dateStyle: "medium" }) })}
           </p>
-          <p className="text-sm text-muted-foreground">
-            {t("detail.validThrough", { date: format.dateTime(new Date(job.valid_through), { dateStyle: "medium" }) })}
-          </p>
+          {hasClosingDate(job.valid_through) && (
+            <p className="text-sm text-muted-foreground">
+              {t("detail.validThrough", { date: format.dateTime(new Date(job.valid_through), { dateStyle: "medium", timeZone: CLOSING_TIME_ZONE }) })}
+            </p>
+          )}
           {isOpen && (await getCurrentUser()) && <ReportForm jobId={job.id} />}
         </div>
         {(requirements ?? []).length > 0 && (

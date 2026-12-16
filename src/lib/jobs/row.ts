@@ -1,7 +1,8 @@
 import type { JobInput } from "@/lib/validation/job";
+import { toValidThrough } from "./closing-date";
 
 /** Las columnas de una oferta a partir de lo validado del formulario (lo usan guardar y los borradores generados). */
-export function jobRow(d: JobInput, validThrough: Date) {
+export function jobRow(d: JobInput) {
   const hasSalary = d.salaryMin !== undefined && d.salaryMax !== undefined;
   return {
     title: d.title,
@@ -22,7 +23,7 @@ export function jobRow(d: JobInput, validThrough: Date) {
     salary_period: hasSalary ? d.salaryPeriod : null,
     salary_basis: hasSalary ? d.salaryBasis : null,
     salary_negotiable: hasSalary && d.salaryNegotiable,
-    valid_through: validThrough.toISOString(),
+    valid_through: toValidThrough(d.validThrough),
     // Con link externo, "Postularme" lleva a ese sitio; sin link, se postula acá (postulación rápida).
     external_url: d.applyMode === "external" ? (d.externalUrl ?? null) : null,
   };

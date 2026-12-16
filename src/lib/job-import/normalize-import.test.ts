@@ -83,7 +83,7 @@ describe("normalizeImport", () => {
 });
 
 describe("importedJobSchema", () => {
-  const base = { externalUrl: "https://www.linkedin.com/posts/x-activity-1", title: "Analista", summary: "Armar tableros de ventas para el equipo.", language: "es", seniority: "junior", employmentType: "full_time", workMode: "remote", countryScope: "unspecified", city: "", validDays: "30" };
+  const base = { externalUrl: "https://www.linkedin.com/posts/x-activity-1", title: "Analista", summary: "Armar tableros de ventas para el equipo.", language: "es", seniority: "junior", employmentType: "full_time", workMode: "remote", countryScope: "unspecified", city: "" };
 
   it("confidencial: sin campos de empresa", () => {
     expect(importedJobSchema.safeParse({ ...base, confidential: "on" }).success).toBe(true);

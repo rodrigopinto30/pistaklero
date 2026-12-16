@@ -55,6 +55,8 @@ export function withSlashes(text: string) {
  * selector de mes y de año. El formulario recibe la fecha en formato ISO (AAAA-MM-DD) en `name`; si lo
  * escrito no es una fecha válida, recibe el texto tal cual y el servidor lo marca como error.
  * - Deshabilitado, se ve en gris y no envía nada (por ejemplo, "Fin" cuando sigue en curso).
+ * - Con `min` (ISO), el calendario no deja elegir días anteriores (lo escrito a mano lo valida el servidor).
+ * - Con `clearable`, el calendario ofrece "Quitar fecha" (para las fechas opcionales).
  * - El calendario es un diálogo no modal: Esc o "Cerrar" lo cierran y el foco vuelve al botón.
  */
 export function DateField({
@@ -62,12 +64,16 @@ export function DateField({
   name,
   defaultValue = "",
   disabled,
+  min,
+  clearable,
   ...aria
 }: {
   id: string;
   name: string;
   defaultValue?: string;
   disabled?: boolean;
+  min?: string;
+  clearable?: boolean;
   "aria-invalid"?: true;
   "aria-describedby"?: string;
   "aria-required"?: true;
@@ -115,7 +121,13 @@ export function DateField({
   );
   const daysInMonth = new Date(Date.UTC(view.year, view.month, 0)).getUTCDate();
   const offset = (new Date(Date.UTC(view.year, view.month - 1, 1)).getUTCDay() - weekStart + 7) % 7;
-  const years = Array.from({ length: today.getFullYear() + 10 - 1950 + 1 }, (_, i) => today.getFullYear() + 10 - i);
+  const from = min ? partsOfIso(min) : null;
+  // Con mínimo, los años arrancan ahí (y van en orden, del más cercano al más lejano).
+  const years = from
+    ? Array.from({ length: Math.max(11, view.year - from.year + 1) }, (_, i) => from.year + i)
+    : Array.from({ length: today.getFullYear() + 10 - 1950 + 1 }, (_, i) => today.getFullYear() + 10 - i);
+  const atFirstMonth = from ? view.year * 12 + view.month <= from.year * 12 + from.month : false;
+  const beforeMin = (year: number, month: number) => (from ? year * 12 + month < from.year * 12 + from.month : false);
   const shift = (delta: number) =>
     setView(({ year, month }) => {
       const index = year * 12 + (month - 1) + delta;
@@ -155,7 +167,9 @@ export function DateField({
         aria-expanded={open}
         aria-controls={open ? dialogId : undefined}
         onClick={() => {
-          if (!open && parsed) setView({ year: parsed.year, month: parsed.month });
+          // Abre en el mes de la fecha elegida; si quedó antes del mínimo (una oferta vencida), en el del mínimo.
+          const shown = parsed && !(min && isoOf(parsed) < min) ? parsed : (from ?? parsed);
+          if (!open && shown) setView({ year: shown.year, month: shown.month });
           setOpen(!open);
         }}
         className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-input bg-field text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
@@ -170,6 +184,8 @@ export function DateField({
           aria-label={t("dialog")}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
+              // Dentro de un diálogo modal (el asistente), Esc cierra solo el calendario, no el diálogo.
+              event.preventDefault();
               event.stopPropagation();
               close();
             }
@@ -177,7 +193,7 @@ export function DateField({
           className="absolute top-full right-0 z-50 mt-2 w-72 rounded-2xl border border-border bg-card p-3 text-foreground shadow-soft-lg"
         >
           <div className="flex items-center gap-1">
-            <button type="button" onClick={() => shift(-1)} aria-label={t("previousMonth")} className="inline-flex size-9 items-center justify-center rounded-lg hover:bg-muted">
+            <button type="button" onClick={() => shift(-1)} disabled={atFirstMonth} aria-label={t("previousMonth")} className="inline-flex size-9 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-40">
               <ChevronLeft className="size-4" aria-hidden="true" />
             </button>
             <select
@@ -187,7 +203,7 @@ export function DateField({
               className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-field px-2 text-sm capitalize"
             >
               {Array.from({ length: 12 }, (_, i) => (
-                <option key={i} value={i + 1}>
+                <option key={i} value={i + 1} disabled={beforeMin(view.year, i + 1)}>
                   {monthName(i + 1)}
                 </option>
               ))}
@@ -195,7 +211,11 @@ export function DateField({
             <select
               aria-label={t("year")}
               value={view.year}
-              onChange={(event) => setView((v) => ({ ...v, year: +event.target.value }))}
+              onChange={(event) => {
+                const year = +event.target.value;
+                // Al volver al año del mínimo, el mes no puede quedar antes (saldría todo apagado).
+                setView((v) => ({ year, month: from && beforeMin(year, v.month) ? from.month : v.month }));
+              }}
               className="h-9 rounded-lg border border-input bg-field px-2 text-sm"
               autoFocus
             >
@@ -230,10 +250,11 @@ export function DateField({
                   key={day}
                   type="button"
                   onClick={() => choose(day)}
+                  disabled={min ? isoOf({ ...view, day }) < min : false}
                   aria-label={fullDate(day)}
                   aria-pressed={selected}
                   className={cn(
-                    "inline-flex h-9 items-center justify-center rounded-lg text-sm tabular-nums hover:bg-muted",
+                    "inline-flex h-9 items-center justify-center rounded-lg text-sm tabular-nums hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent",
                     isToday && "font-semibold text-primary",
                     selected && "bg-primary text-primary-foreground hover:bg-primary/90"
                   )}
@@ -243,7 +264,19 @@ export function DateField({
               );
             })}
           </div>
-          <div className="mt-2 flex justify-end">
+          <div className="mt-2 flex justify-end gap-1">
+            {clearable && text && (
+              <button
+                type="button"
+                onClick={() => {
+                  setText("");
+                  close("input");
+                }}
+                className="mr-auto rounded-lg px-3 py-1.5 text-sm font-medium text-violet hover:bg-muted"
+              >
+                {t("clear")}
+              </button>
+            )}
             <button type="button" onClick={() => close()} className="rounded-lg px-3 py-1.5 text-sm font-medium hover:bg-muted">
               {t("close")}
             </button>

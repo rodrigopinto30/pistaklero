@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { COUNTRY_CODES } from "@/lib/geo";
 import { REGION_CODES } from "@/lib/regions";
-import { COUNTRY_SCOPES, EMPLOYMENT_TYPES, SENIORITIES, VALID_DAYS, WORK_MODES } from "./job";
+import { COUNTRY_SCOPES, EMPLOYMENT_TYPES, SENIORITIES, WORK_MODES, closingDateSchema } from "./job";
 import { optionalHttpsUrl } from "./onboarding";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "./profile";
 
@@ -38,7 +38,7 @@ export const importedJobSchema = z
     salaryCurrency: z.preprocess(emptyToUndefined, z.enum(CURRENCIES).optional()),
     salaryPeriod: z.preprocess(emptyToUndefined, z.enum(SALARY_PERIODS).optional()),
     salaryBasis: z.preprocess(emptyToUndefined, z.enum(SALARY_BASES).optional()),
-    validDays: z.enum(VALID_DAYS),
+    validThrough: closingDateSchema,
   })
   .superRefine((job, ctx) => {
     if (!job.confidential && job.companyName.length < 2) {

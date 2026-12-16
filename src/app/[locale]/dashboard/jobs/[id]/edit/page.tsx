@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { requireRecruiterPage } from "@/lib/auth/guards";
-import { daysUntil } from "@/lib/jobs/format";
+import { closingDay } from "@/lib/jobs/closing-date";
 import { createClient } from "@/lib/supabase/server";
 import type { AppLocale } from "@/i18n/routing";
 import { loadJobFormOptions } from "../../_components/form-data";
@@ -30,8 +30,6 @@ export default async function EditJobPage({ params }: PageProps<"/[locale]/dashb
     loadJobFormOptions(locale),
   ]);
   const question = (n: 1 | 2) => questions?.find((q) => q.position === n);
-  const days = daysUntil(job.valid_through);
-  const validDays = ["15", "30", "60", "90"].find((d) => Number(d) >= days) ?? "90";
 
   return (
     <JobForm
@@ -57,7 +55,7 @@ export default async function EditJobPage({ params }: PageProps<"/[locale]/dashb
         salaryPeriod: job.salary_period ?? "month",
         salaryBasis: job.salary_basis ?? "gross",
         salaryNegotiable: job.salary_negotiable ? "on" : "",
-        validDays,
+        validThrough: closingDay(job.valid_through),
         requirements: JSON.stringify((requirements ?? []).map((r) => ({ name: r.name, years: r.years ? String(r.years) : "" }))),
         question1Type: question(1)?.type ?? "none",
         question1Prompt: question(1)?.prompt ?? "",

@@ -13,8 +13,8 @@ import type { ReadPostingErrorCode, ReadPostingState } from "@/app/[locale]/dash
 import { dbErrorCode, errorState, type FieldError, type FormErrorCode, type FormState, formValues, successState, zodFieldErrors } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { importedJobSchema } from "@/lib/validation/import";
+import { toValidThrough } from "@/lib/jobs/closing-date";
 
-const DAY_MS = 86_400_000;
 
 async function isAdmin() {
   const profile = await getCurrentProfile();
@@ -76,7 +76,7 @@ function jobRow(d: ImportedJob, companyId: string) {
     salary_currency: d.salaryCurrency ?? null,
     salary_period: d.salaryPeriod ?? null,
     salary_basis: d.salaryBasis ?? null,
-    valid_through: new Date(Date.now() + Number(d.validDays) * DAY_MS).toISOString(),
+    valid_through: toValidThrough(d.validThrough),
   };
 }
 

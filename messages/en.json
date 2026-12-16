@@ -134,12 +134,13 @@
       "options": "Write 2 to 5 options, one per line (up to 80 characters each).",
       "required_unless_remote": "Choose the country: the job isn't remote.",
       "unverified_limit": "Your company isn't verified yet: it can have up to 20 active jobs. Save it as a draft or close another one.",
-      "expired": "The expiration date has passed. Choose a new duration.",
+      "expired": "The closing date has passed: pick another one or remove it.",
       "avatar_too_large": "The photo is larger than 4 MB. Choose a lighter one.",
       "end_before_start": "The end date can't be earlier than the start date.",
       "end_required": "Enter the end date or mark it as ongoing.",
       "invalid_url": "Enter a valid web address, for example github.com/your-user.",
-      "invalid_date": "Enter a valid date, for example 09/30/2025.",
+      "invalid_date": "Enter a valid date, as mm/dd/yyyy.",
+      "past_date": "That date has passed: pick another one or remove it.",
       "amount_positive": "Enter an amount greater than 0, numbers only.",
       "too_many_gifs": "Up to 3 GIFs per text: remove one.",
       "countries_required": "Choose at least one region or country, or select “Not specified” or “Global”.",
@@ -576,8 +577,8 @@
     "country": "Country",
     "noCountry": "Not specified (remote)",
     "city": "City",
-    "validDays": "Expires in",
-    "validDaysOption": "{days} days",
+    "closingDate": "Closing date",
+    "closingDateHint": "Without a date, it stays published until you pause it or end the search.",
     "salaryMin": "Minimum",
     "salaryMax": "Maximum",
     "salaryCurrency": "Currency",
@@ -752,7 +753,7 @@
       },
       "show": {
         "title": "Publish “{title}” again?",
-        "description": "It shows on Pistaklero again and gets applications until it expires.",
+        "description": "It shows on Pistaklero again and gets applications.",
         "confirm": "Yes, publish"
       },
       "delete": {
@@ -1867,7 +1868,7 @@
   },
   "ExternalApply": {
     "title": "Did you apply? 📝",
-    "body": "You're back from “{title}” at {company}. If you applied, we'll add it to My applications so you can keep track.",
+    "body": "You opened “{title}” at {company}. If you applied, we'll add it to My applications so you can keep track.",
     "yes": "Yes, I applied",
     "no": "Not yet",
     "recorded": "Done, it's in My applications. ✅",
@@ -2002,6 +2003,7 @@
       "published": "Posted on {date}",
       "created": "Created on {date}",
       "validThrough": "Expires on {date}",
+      "noClosingDate": "No closing date",
       "expired": "Expired on {date}"
     },
     "stats": {
@@ -2197,7 +2199,8 @@
     "year": "Year",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
-    "close": "Close"
+    "close": "Close",
+    "clear": "Clear date"
   },
   "CountryPicker": {
     "placeholder": "Search a country",

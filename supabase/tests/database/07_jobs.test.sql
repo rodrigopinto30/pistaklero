@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(16);
+select plan(15);
 
 -- Empresa verificada y empresa sin verificar
 select tests.create_user('rrhh@acme.pgtap.test') as acme \gset
@@ -25,10 +25,6 @@ select throws_ok(
 select throws_ok(
   format($$insert into public.jobs (%s) values (%L, 'Rango absurdo', '', 'es', 'junior', 'full_time', 'remote', 100, 1000, 'USD', 'month', 'gross', now() + interval '30 days')$$, :'job_cols', :'acme_company'),
   '23514', null, 'el máximo no puede superar 3 veces el mínimo'
-);
-select throws_ok(
-  format($$insert into public.jobs (%s) values (%L, 'Lejana', '', 'es', 'junior', 'full_time', 'remote', 1000, 1500, 'USD', 'month', 'gross', now() + interval '120 days')$$, :'job_cols', :'acme_company'),
-  '23514', null, 'una oferta vence en 90 días como máximo'
 );
 select throws_ok(
   format($$insert into public.jobs (company_id, title, language, seniority, employment_type, work_mode, is_global, countries, valid_through)

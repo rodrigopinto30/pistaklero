@@ -15,6 +15,7 @@ const CUSTOM_CODES = [
   "end_required",
   "invalid_url",
   "invalid_date",
+  "past_date",
   "countries_required",
   "salary_both",
   "salary_amount",

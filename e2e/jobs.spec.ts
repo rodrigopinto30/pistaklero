@@ -200,3 +200,45 @@ test("una oferta puede no tener salario, ser para varios países o global, y mar
   await expect(page.getByText(/aproximado, a negociar/).first()).toBeVisible();
   await expect(page.getByRole("banner").or(page.getByRole("main")).getByText("Global", { exact: true }).first()).toBeVisible();
 });
+
+test("la fecha de cierre es opcional y se elige con el mouse en un calendario", async ({ page }) => {
+  await newCompany(page);
+  await page.goto("/es/panel/ofertas/nueva");
+  await fillJob(page, "Analista con fecha");
+  const field = page.getByRole("main").getByRole("textbox", { name: /^Fecha de cierre/ });
+  await expect(field).toHaveValue("");
+
+  // Con el mouse: el mes que viene, día 15. Los días que ya pasaron no se pueden elegir.
+  await page.getByRole("button", { name: "Elegir la fecha en el calendario" }).click();
+  const calendar = page.getByRole("dialog", { name: "Calendario" });
+  await expect(calendar.getByRole("button", { name: "Mes anterior" })).toBeDisabled();
+  await expectNoA11yViolations(page);
+  await calendar.getByRole("button", { name: "Mes siguiente" }).click();
+  await calendar.getByRole("button", { name: /, 15 de / }).click();
+  await expect(field).toHaveValue(/^15\/\d{2}\/\d{4}$/);
+  const chosen = await field.inputValue();
+  await page.getByRole("button", { name: "Publicar" }).click();
+
+  await page.waitForURL(/\/es\/panel\/ofertas\?nueva=/);
+  const created = page.locator("article[data-highlighted]");
+  await expect(created.getByText(/Vence el 15 /)).toBeVisible();
+
+  // Al editar vuelve la misma fecha, y se puede quitar.
+  await created.getByRole("link", { name: "Analista con fecha" }).click();
+  await page.waitForURL(/\/es\/panel\/ofertas\/[0-9a-f-]{36}$/);
+  const id = page.url().split("/").at(-1)!;
+  await page.goto(`/es/panel/ofertas/${id}/editar`);
+  await expect(field).toHaveValue(chosen);
+  await page.getByRole("button", { name: "Elegir la fecha en el calendario" }).click();
+  await calendar.getByRole("button", { name: "Quitar fecha" }).click();
+  await expect(field).toHaveValue("");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expectToast(page, "Oferta guardada.");
+
+  await page.goto(`/es/panel/ofertas/${id}`);
+  await expect(page.getByText("Sin fecha de cierre").filter({ visible: true })).toBeVisible();
+  await page.getByRole("link", { name: "Ver oferta publicada" }).click();
+  await page.waitForURL(/\/es\/empleos\//);
+  await expect(page.getByRole("heading", { level: 1, name: "Analista con fecha" })).toBeVisible();
+  await expect(page.getByText(/Vence el/).filter({ visible: true })).toHaveCount(0);
+});

@@ -64,7 +64,6 @@ export async function readPosting(_prev: ReadPostingState, formData: FormData): 
   return { status: "ok", attempt, positions: result.posting.positions.map(normalizePosition) };
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const valuesSchema = z.record(z.string(), z.string().max(20_000));
 const payloadSchema = z.array(valuesSchema).min(1).max(MAX_POSITIONS);
 
@@ -122,7 +121,7 @@ export async function createJobsFromPositions(_prev: CreateJobsState, formData: 
     const job = jobSchema.safeParse(jobInputFromForm(asFormData(values)));
     if (!job.success) continue;
     const d = job.data;
-    const row = { ...jobRow(d, new Date(Date.now() + Number(d.validDays) * DAY_MS)), company_id: member.company.id, source: "native" as const };
+    const row = { ...jobRow(d), company_id: member.company.id, source: "native" as const };
     let result = await member.supabase.from("jobs").insert({ ...row, status: publish ? "published" : "draft" }).select("id").single();
     if (result.error && publish) {
       result = await member.supabase.from("jobs").insert({ ...row, status: "draft" }).select("id").single();
