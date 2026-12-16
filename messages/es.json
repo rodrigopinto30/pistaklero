@@ -649,6 +649,8 @@
       "skills": "Requisitos",
       "company": "La empresa",
       "salaryNotInformed": "Salario a convenir",
+      "salaryNotReported": "Salario no informado",
+      "importedNotice": "Este es un resumen de una oferta publicada en otro sitio. Puede faltar información o haber cambiado: confirmala en ese sitio antes de postularte.",
       "salaryEstimate": {
         "title": "Referencia Pistaklero",
         "range": "Ofertas parecidas pagan entre {low} y {high}",
@@ -657,11 +659,11 @@
         "basedOn": "Lo calculamos con {count} ofertas {seniority} parecidas de los últimos 12 meses.",
         "disclaimer": "Es una referencia nuestra, no lo que ofrece esta empresa. ¡Preguntalo en la entrevista!"
       },
-      "applyExternal": "Postularme",
+      "applyExternal": "Postularme en otro sitio",
       "external": "Oferta externa",
       "closed": "Esta oferta ya no recibe postulaciones.",
       "verified": "Empresa verificada",
-      "newTab": "(en el sitio de la empresa, se abre en una pestaña nueva)",
+      "newTab": "(se abre en una pestaña nueva)",
       "poster": {
         "title": "Publicada por",
         "fallbackRole": "Equipo de {company}",
@@ -697,7 +699,7 @@
         "limit_reached": "Llegaste a 500 empleos guardados. Sacá alguno para sumar otro.",
         "unknown": "No pudimos guardar el empleo. Probá de nuevo."
       },
-      "applyExternalTo": "Postularme a {title} en el sitio de la empresa (se abre en una pestaña nueva)",
+      "applyExternalTo": "Postularme en otro sitio: {title} (se abre en una pestaña nueva)",
       "viewPostOf": "Ver la publicación original de {title}, que dice cómo postularse (se abre en una pestaña nueva)"
     },
     "verified": "Empresa verificada",
@@ -784,7 +786,7 @@
         "answerNew": "Todavía no tenemos historial de esta empresa, así que no sabemos cuánto suele tardar. Te avisamos de cada novedad."
       },
       "external": {
-        "apply": "Te postulás en el sitio de la empresa.",
+        "apply": "Te postulás en otro sitio, fuera de Pistaklero.",
         "confirm": "Al volver te preguntamos si te postulaste.",
         "track": "Llevás el seguimiento en Mis postulaciones (entrevista, oferta…) y te recordamos actualizarlo.",
         "applyPost": "En la publicación original te dicen cómo postularte."
@@ -893,7 +895,7 @@
       "unknown": "No pudimos enviar la postulación. Probá de nuevo."
     },
     "successToast": "¡Listo! Tu postulación fue enviada. 🚀",
-    "applyExternal": "Postularme",
+    "applyExternal": "Postularme en otro sitio",
     "tips": {
       "title": "Tip: completá tu perfil para tener más chances",
       "intro": "Podés postularte igual. Pero las empresas responden más a los perfiles completos. Te falta:",

@@ -1,4 +1,4 @@
-import { Bookmark, Briefcase, CalendarClock, Laptop, MapPin, Signal } from "lucide-react";
+import { Bookmark, Briefcase, CalendarClock, Info, Laptop, MapPin, Signal } from "lucide-react";
 import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
 import type { Metadata } from "next";
@@ -141,7 +141,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
                 </span>
               </>
             ) : (
-              <span className="text-base font-normal text-muted-foreground">{t("detail.salaryNotInformed")}</span>
+              <span className="text-base font-normal text-muted-foreground">{t(job.source === "imported" ? "detail.salaryNotReported" : "detail.salaryNotInformed")}</span>
             )}
           </p>
           {!salary && estimate && (
@@ -199,6 +199,13 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
           <h2 id="job-about" className="text-lg font-semibold">
             {t("detail.about")}
           </h2>
+          {job.source === "imported" && (
+            // No la escribió la empresa acá: es un resumen de lo que publicó en otro lado.
+            <p className="flex items-start gap-2 rounded-xl bg-muted/60 p-3 text-sm">
+              <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-violet" />
+              {t("detail.importedNotice")}
+            </p>
+          )}
           <Markdown lang={job.language}>{job.source === "imported" ? job.summary : job.description}</Markdown>
         </section>
 
@@ -236,7 +243,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
                 title={job.title}
                 company={companyName}
                 track={viewer.mode === "candidate"}
-                className={buttonVariants({ size: "lg", className: "w-full gap-2" })}
+                className={buttonVariants({ variant: "outline-primary", size: "lg", className: "w-full gap-2" })}
               >
                 {/* Un posteo (LinkedIn, X…) dice ahí cómo postularse: no es un formulario. */}
                 {job.external_is_post ? t("detail.viewPost") : t("detail.applyExternal")}

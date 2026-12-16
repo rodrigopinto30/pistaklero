@@ -649,6 +649,8 @@
       "skills": "Requirements",
       "company": "The company",
       "salaryNotInformed": "Salary to be agreed",
+      "salaryNotReported": "Salary not stated",
+      "importedNotice": "This is a summary of a job posted on another site. Some details may be missing or out of date: check them on that site before you apply.",
       "salaryEstimate": {
         "title": "Pistaklero estimate",
         "range": "Similar jobs pay between {low} and {high}",
@@ -657,11 +659,11 @@
         "basedOn": "Based on {count} similar {seniority} jobs from the last 12 months.",
         "disclaimer": "It's our own reference, not what this company offers. Feel free to ask in the interview!"
       },
-      "applyExternal": "Apply",
+      "applyExternal": "Apply on another site",
       "external": "External job",
       "closed": "This job no longer accepts applications.",
       "verified": "Verified company",
-      "newTab": "(on the company site, opens in a new tab)",
+      "newTab": "(opens in a new tab)",
       "poster": {
         "title": "Posted by",
         "fallbackRole": "{company} team",
@@ -697,7 +699,7 @@
         "limit_reached": "You reached 500 saved jobs. Remove one to add another.",
         "unknown": "We couldn't save the job. Try again."
       },
-      "applyExternalTo": "Apply to {title} on the company site (opens in a new tab)",
+      "applyExternalTo": "Apply on another site: {title} (opens in a new tab)",
       "viewPostOf": "See the original post for {title}, which says how to apply (opens in a new tab)"
     },
     "verified": "Verified company",
@@ -784,7 +786,7 @@
         "answerNew": "We don't have a track record for this company yet, so we don't know how long it usually takes. We'll let you know about every update."
       },
       "external": {
-        "apply": "You apply on the company's site.",
+        "apply": "You apply on another site, outside Pistaklero.",
         "confirm": "When you're back we ask whether you applied.",
         "track": "You keep track in My applications (interview, offer…) and we remind you to update it.",
         "applyPost": "The original post tells you how to apply."
@@ -893,7 +895,7 @@
       "unknown": "We couldn't send the application. Please try again."
     },
     "successToast": "Done! Your application was sent. 🚀",
-    "applyExternal": "Apply",
+    "applyExternal": "Apply on another site",
     "tips": {
       "title": "Tip: complete your profile to boost your chances",
       "intro": "You can apply anyway. But companies reply more to complete profiles. You're missing:",
