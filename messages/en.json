@@ -742,6 +742,7 @@
     },
     "ownerMenu": {
       "label": "Options for “{title}”",
+      "viewItem": "View job",
       "edit": "Edit",
       "applicantsItem": "View applicants",
       "hideItem": "Pause",
@@ -2003,6 +2004,7 @@
     "emptyFiltered": "No jobs match those filters.",
     "more": "Show more",
     "newBadge": "New",
+    "importedBadge": "Imported",
     "createdBy": "by {name}",
     "dates": {
       "published": "Posted on {date}",
@@ -2019,6 +2021,7 @@
       "unreviewed": "{count} to review",
       "hired": "{count, plural, one {# hire} other {# hires}}",
       "clicks": "{count, plural, one {# click to your site} other {# clicks to your site}}",
+      "clicksOriginal": "{count, plural, one {# click to the original} other {# clicks to the original}}",
       "shortlisted": "{count, plural, one {# shortlisted} other {# shortlisted}}",
       "interview": "{count} in interview"
     },

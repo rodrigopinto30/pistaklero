@@ -95,6 +95,8 @@ export async function deleteJob(formData: FormData) {
   const { error } = await supabase.rpc("admin_delete_job", { p_job_id: jobId.data });
   if (error) return;
   await flash("removed");
+  // Desde "Mis ofertas" se queda en la lista.
+  if (formData.get("stay")) return refresh();
   redirect({ href: "/admin", locale });
 }
 

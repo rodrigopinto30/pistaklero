@@ -742,6 +742,7 @@
     },
     "ownerMenu": {
       "label": "Opciones de «{title}»",
+      "viewItem": "Ver oferta",
       "edit": "Editar",
       "applicantsItem": "Ver postulantes",
       "hideItem": "Pausar",
@@ -2003,6 +2004,7 @@
     "emptyFiltered": "Ninguna oferta coincide con esos filtros.",
     "more": "Ver más",
     "newBadge": "Nueva",
+    "importedBadge": "Importada",
     "createdBy": "por {name}",
     "dates": {
       "published": "Publicada el {date}",
@@ -2019,6 +2021,7 @@
       "unreviewed": "{count} sin revisar",
       "hired": "{count, plural, one {# contratación} other {# contrataciones}}",
       "clicks": "{count, plural, one {# clic a tu sitio} other {# clics a tu sitio}}",
+      "clicksOriginal": "{count, plural, one {# clic al original} other {# clics al original}}",
       "shortlisted": "{count, plural, one {# preseleccionada} other {# preseleccionadas}}",
       "interview": "{count} en entrevista"
     },

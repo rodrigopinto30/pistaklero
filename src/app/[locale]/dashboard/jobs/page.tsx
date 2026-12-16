@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { requireRecruiterPage } from "@/lib/auth/guards";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { isExpired, isRecent } from "@/lib/jobs/format";
 import { CLOSING_TIME_ZONE, hasClosingDate } from "@/lib/jobs/closing-date";
 import { Constants, type Database } from "@/lib/supabase/database.types";
@@ -60,6 +60,7 @@ export default async function MyJobsPage({ searchParams }: PageProps<"/[locale]/
   const highlighted = z.uuid().safeParse(one(params.nueva)).data;
 
   const supabase = await createClient();
+  const admin = (await getCurrentProfile())?.role === "admin";
   const [{ data }, { data: members }] = await Promise.all([
     supabase.rpc("company_job_stats", {
       p_query: q || undefined,
@@ -68,6 +69,8 @@ export default async function MyJobsPage({ searchParams }: PageProps<"/[locale]/
       p_mode: mode,
       p_sort: sort,
       p_limit: Math.min(PAGE_SIZE * page, 50),
+      // Para el admin, también las que importó a mano (son de otras empresas). La base ignora esto si no lo es.
+      p_include_imported: true,
     }),
     supabase.rpc("list_company_members"),
   ]);
@@ -181,7 +184,7 @@ export default async function MyJobsPage({ searchParams }: PageProps<"/[locale]/
         <ul className="flex flex-col gap-3">
           {rows.map((row) => (
             <li key={row.id}>
-              <MyJobRow row={row} highlighted={row.id === highlighted} locale={locale} />
+              <MyJobRow row={row} highlighted={row.id === highlighted} locale={locale} admin={admin} />
             </li>
           ))}
         </ul>
@@ -211,7 +214,7 @@ export default async function MyJobsPage({ searchParams }: PageProps<"/[locale]/
 }
 
 /** Una oferta del listado: estado, puesto, datos clave, quién la publicó, sus números y accesos. */
-async function MyJobRow({ row, highlighted, locale }: { row: Row; highlighted: boolean; locale: AppLocale }) {
+async function MyJobRow({ row, highlighted, locale, admin }: { row: Row; highlighted: boolean; locale: AppLocale; admin: boolean }) {
   const t = await getTranslations("MyJobs");
   const tJobs = await getTranslations("Jobs");
   const format = await getFormatter();
@@ -219,7 +222,12 @@ async function MyJobRow({ row, highlighted, locale }: { row: Row; highlighted: b
   const closing = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium", timeZone: CLOSING_TIME_ZONE });
   const isNew = highlighted || isRecent(row.created_at);
   const params = { id: row.id };
+  // Una importada no tiene panel propio (ni postulaciones): se abre su página, con la moderación.
+  const href = row.imported
+    ? ({ pathname: "/jobs/[slug]", params: { slug: row.slug } } as const)
+    : ({ pathname: "/dashboard/jobs/[id]", params } as const);
   const details = [
+    row.imported ? (row.employer_confidential ? tJobs("confidentialCompany") : row.employer_name) : null,
     tJobs(`workModeOptions.${row.work_mode}`),
     tJobs(`seniorityOptions.${row.seniority}`),
     row.published_at ? t("dates.published", { date: date(row.published_at) }) : t("dates.created", { date: date(row.created_at) }),
@@ -240,17 +248,18 @@ async function MyJobRow({ row, highlighted, locale }: { row: Row; highlighted: b
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <JobStatusBadge status={row.status} validThrough={row.valid_through} />
+            {row.imported && <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{t("importedBadge")}</span>}
             {isNew && <span className="rounded-full bg-violet/10 px-2.5 py-0.5 text-xs font-semibold tracking-wide text-violet uppercase">{t("newBadge")}</span>}
           </div>
           <h2 id={`my-job-${row.id}`} lang={locale} className="text-lg leading-snug font-semibold break-words">
-            <Link href={{ pathname: "/dashboard/jobs/[id]", params }} className="underline-offset-4 hover:underline">
+            <Link href={href} className="underline-offset-4 hover:underline">
               {row.title}
             </Link>
           </h2>
           <p className="text-sm text-muted-foreground">{details.join(" · ")}</p>
         </div>
         {/* Todas las acciones van en el menú ⋮, como en el resto de las tarjetas. */}
-        <JobOwnerMenu jobId={row.id} title={row.title} status={row.status} applicants={!row.external} className="pr-1" />
+        <JobOwnerMenu jobId={row.id} title={row.title} status={row.status} applicants={!row.external} admin={admin ? { imported: row.imported, slug: row.slug } : undefined} className="pr-1" />
       </div>
       <JobStatTiles stats={row} compact />
     </article>
