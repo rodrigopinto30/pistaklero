@@ -91,7 +91,6 @@ export function normalizeImport(posting: ExtractedImport): PostingPrefill[] {
         salaryCurrency: salary?.currency ?? "",
         salaryPeriod: salary?.period ?? "",
         salaryBasis: salary?.basis ?? "",
-        validDays: "30",
       },
     };
   });

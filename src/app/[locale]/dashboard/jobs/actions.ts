@@ -10,10 +10,10 @@ import { parseFeedback } from "@/lib/applications/feedback-server";
 import { createClient } from "@/lib/supabase/server";
 import { jobInputFromForm, jobSchema, requirementsFromForm } from "@/lib/validation/job";
 import { jobRow } from "@/lib/jobs/row";
+import { NO_CLOSING_DATE } from "@/lib/jobs/closing-date";
 import { redirect } from "@/i18n/navigation";
 import { parseLocale } from "@/i18n/locale";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function requireMember() {
   const recruiter = await getCurrentRecruiter();
@@ -44,16 +44,12 @@ export async function saveJob(_prev: FormState, formData: FormData): Promise<For
   if (!parsed.success) return errorState(values, zodFieldErrors(parsed.error));
   const d = parsed.data;
 
-  // Al editar, el vencimiento nunca supera los 90 días desde la creación (lo exige la base).
-  let createdAt = Date.now();
   if (jobId) {
-    const { data: existing } = await member.supabase.from("jobs").select("created_at").eq("id", jobId.data).single();
+    const { data: existing } = await member.supabase.from("jobs").select("id").eq("id", jobId.data).single();
     if (!existing) return errorState(values, {}, "not_found");
-    createdAt = new Date(existing.created_at).getTime();
   }
-  const validThrough = new Date(Math.min(Date.now() + Number(d.validDays) * DAY_MS, createdAt + 90 * DAY_MS - 60_000));
 
-  const row = jobRow(d, validThrough);
+  const row = jobRow(d);
 
   let id = jobId?.data;
   if (id) {
@@ -141,7 +137,8 @@ export async function duplicateJob(formData: FormData) {
       salary_period: job.salary_period,
       salary_basis: job.salary_basis,
       salary_negotiable: job.salary_negotiable,
-      valid_through: new Date(Date.now() + 30 * DAY_MS).toISOString(),
+      // La copia arranca sin fecha de cierre: se elige al revisarla.
+      valid_through: NO_CLOSING_DATE,
       external_url: job.external_url,
     })
     .select("id")

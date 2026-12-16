@@ -134,12 +134,13 @@
       "options": "Escribí entre 2 y 5 opciones, una por línea (hasta 80 caracteres cada una).",
       "required_unless_remote": "Elegí el país: la oferta no es remota.",
       "unverified_limit": "Tu empresa todavía no está verificada: puede tener hasta 20 ofertas activas. Guardala como borrador o cerrá otra.",
-      "expired": "La fecha de vencimiento ya pasó. Elegí una duración nueva.",
+      "expired": "La fecha de cierre ya pasó: elegí otra o quitala.",
       "avatar_too_large": "La foto pesa más de 4 MB. Elegí una más liviana.",
       "end_before_start": "La fecha de fin no puede ser anterior a la de inicio.",
       "end_required": "Completá la fecha de fin o marcá que sigue en curso.",
       "invalid_url": "Escribí una dirección web válida, por ejemplo github.com/tu-usuario.",
-      "invalid_date": "Escribí una fecha válida, por ejemplo 30/09/2025.",
+      "invalid_date": "Escribí una fecha válida, con el formato dd/mm/aaaa.",
+      "past_date": "Esa fecha ya pasó: elegí otra o quitala.",
       "amount_positive": "Escribí un monto mayor a 0, solo con números.",
       "too_many_gifs": "Hasta 3 GIFs por texto: sacá alguno.",
       "countries_required": "Elegí al menos una región o un país, o marcá «Sin especificar» o «Global».",
@@ -576,8 +577,8 @@
     "country": "País",
     "noCountry": "Sin especificar (remota)",
     "city": "Ciudad",
-    "validDays": "Vence en",
-    "validDaysOption": "{days} días",
+    "closingDate": "Fecha de cierre",
+    "closingDateHint": "Sin fecha, queda publicada hasta que la pauses o finalices la búsqueda.",
     "salaryMin": "Mínimo",
     "salaryMax": "Máximo",
     "salaryCurrency": "Moneda",
@@ -752,7 +753,7 @@
       },
       "show": {
         "title": "¿Volver a publicar «{title}»?",
-        "description": "Vuelve a verse en Pistaklero y a recibir postulaciones hasta su fecha de vencimiento.",
+        "description": "Vuelve a verse en Pistaklero y a recibir postulaciones.",
         "confirm": "Sí, publicar"
       },
       "delete": {
@@ -1867,7 +1868,7 @@
   },
   "ExternalApply": {
     "title": "¿Te postulaste? 📝",
-    "body": "Volviste de «{title}» en {company}. Si te postulaste, la sumamos a Mis postulaciones para que lleves el registro.",
+    "body": "Abriste «{title}» en {company}. Si te postulaste, la sumamos a Mis postulaciones para que lleves el registro.",
     "yes": "Sí, me postulé",
     "no": "No, todavía no",
     "recorded": "Listo, la sumamos a Mis postulaciones. ✅",
@@ -2002,6 +2003,7 @@
       "published": "Publicada el {date}",
       "created": "Creada el {date}",
       "validThrough": "Vence el {date}",
+      "noClosingDate": "Sin fecha de cierre",
       "expired": "Venció el {date}"
     },
     "stats": {
@@ -2197,7 +2199,8 @@
     "year": "Año",
     "previousMonth": "Mes anterior",
     "nextMonth": "Mes siguiente",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "clear": "Quitar fecha"
   },
   "CountryPicker": {
     "placeholder": "Buscá un país",

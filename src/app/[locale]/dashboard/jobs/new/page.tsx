@@ -74,7 +74,6 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
             salaryPeriod: "month",
             salaryBasis: "gross",
             applyMode: "pistaklero",
-            validDays: "30",
             question1Type: "none",
             question2Type: "none",
             ...(copy ? { title: copy.title, description: copy.description } : {}),

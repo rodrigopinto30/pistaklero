@@ -1,6 +1,7 @@
 import { richText } from "@/lib/editor/text";
 import { AREAS } from "@/lib/areas";
 import { z } from "zod";
+import { today } from "@/lib/jobs/closing-date";
 import { REGION_CODES } from "@/lib/regions";
 import { COUNTRY_CODES } from "@/lib/geo";
 import { optionalHttpsUrl } from "./onboarding";
@@ -9,7 +10,6 @@ import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "./profile";
 export const SENIORITIES = ["trainee", "junior", "semi_senior", "senior", "lead"] as const;
 export const EMPLOYMENT_TYPES = ["full_time", "part_time", "contract", "internship", "freelance"] as const;
 export const WORK_MODES = ["remote", "hybrid", "onsite"] as const;
-export const VALID_DAYS = ["15", "30", "60", "90"] as const;
 export const QUESTION_TYPES = ["none", "short_text", "single_choice"] as const;
 /** Dónde se postulan: acá (postulación rápida) o en otro sitio (el link de la empresa). */
 export const APPLY_MODES = ["pistaklero", "external"] as const;
@@ -21,6 +21,18 @@ const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 const optionalAmount = z.preprocess(
   emptyToUndefined,
   z.coerce.number({ error: "amount_positive" }).positive({ error: "amount_positive" }).max(1_000_000_000).optional()
+);
+
+/** Fecha de cierre: vacía = sin fecha; si está, de hoy en adelante (sin plazo máximo, hasta el año 2100). */
+export const closingDateSchema = z.preprocess(
+  emptyToUndefined,
+  z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, { error: "invalid_date" })
+    .refine((day) => !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day), { error: "invalid_date" })
+    .refine((day) => day >= today(), { error: "past_date" })
+    .refine((day) => day <= "2100-12-31", { error: "invalid_date" })
+    .optional()
 );
 
 /** Un requisito: "Python" con 8 años, "RAG" sin años. Los años son opcionales. */
@@ -66,7 +78,7 @@ export const jobSchema = z
     salaryCurrency: z.enum(CURRENCIES),
     salaryPeriod: z.enum(SALARY_PERIODS),
     salaryBasis: z.enum(SALARY_BASES),
-    validDays: z.enum(VALID_DAYS),
+    validThrough: closingDateSchema,
     requirements: z.array(requirement).max(MAX_REQUIREMENTS),
     question1: question,
     question2: question,
@@ -136,7 +148,7 @@ export function jobInputFromForm(formData: FormData) {
     salaryPeriod: text("salaryPeriod"),
     salaryBasis: text("salaryBasis"),
     salaryNegotiable: formData.get("salaryNegotiable") === "on",
-    validDays: text("validDays"),
+    validThrough: text("validThrough"),
     requirements: requirementsFromForm(formData),
     question1: { type: text("question1Type") || "none", prompt: text("question1Prompt"), options: text("question1Options") },
     question2: { type: text("question2Type") || "none", prompt: text("question2Prompt"), options: text("question2Options") },

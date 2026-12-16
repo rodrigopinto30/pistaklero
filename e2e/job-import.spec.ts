@@ -84,6 +84,15 @@ test("la empresa crea una oferta desde una imagen y varias desde un texto, revis
   await exit.getByRole("button", { name: "Seguir revisando" }).click();
   await expect(wizard).toBeVisible();
 
+  // Esc en el calendario de la fecha de cierre cierra solo el calendario (no pide salir del asistente).
+  await wizard.getByRole("button", { name: "Elegir la fecha en el calendario" }).click();
+  const calendar = wizard.getByRole("dialog", { name: "Calendario" });
+  await expect(calendar).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(calendar).toHaveCount(0);
+  await expect(exit).toBeHidden();
+  await expect(wizard).toBeVisible();
+
   // Posición 1: se corrige ahí mismo y "Siguiente".
   await wizard.getByRole("textbox", { name: /^Puesto/ }).fill("Backend Developer Semi Senior");
   await wizard.getByRole("button", { name: "Siguiente" }).click();

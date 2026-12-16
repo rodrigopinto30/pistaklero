@@ -11,8 +11,9 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { idleState } from "@/lib/forms";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "@/lib/validation/profile";
-import { EMPLOYMENT_TYPES, QUESTION_TYPES, APPLY_MODES, SENIORITIES, VALID_DAYS, WORK_MODES } from "@/lib/validation/job";
+import { EMPLOYMENT_TYPES, QUESTION_TYPES, APPLY_MODES, SENIORITIES, WORK_MODES } from "@/lib/validation/job";
 import { saveJob } from "../actions";
+import { ClosingDateField } from "@/components/forms/closing-date-field";
 import { RichTextarea } from "@/components/editor/rich-textarea";
 import { Tip } from "@/components/tip";
 import { RequirementsEditor } from "./requirements-editor";
@@ -179,9 +180,7 @@ export function JobFields({
             <Field id={`${prefix}-city`} name="city" label={t("city")} error={errors.city}>
               {(p) => <Input {...p} maxLength={80} defaultValue={v("city")} />}
             </Field>
-            <Field id={`${prefix}-validDays`} name="validDays" label={t("validDays")} required error={errors.validDays}>
-              {select("validDays", VALID_DAYS, (o) => t("validDaysOption", { days: o }))}
-            </Field>
+            <ClosingDateField id={`${prefix}-validThrough`} defaultValue={v("validThrough")} error={errors.validThrough} />
           </FieldGrid>
         </Fieldset>
 

@@ -77,7 +77,6 @@ export function normalizePosition(position: ExtractedPosition): PostingPrefill {
       salaryBasis: (salary && position.salaryBasis) || "gross",
       applyMode: externalUrl ? "external" : "pistaklero",
       externalUrl,
-      validDays: "30",
       question1Type: "none",
       question2Type: "none",
       requirements: JSON.stringify(requirements),

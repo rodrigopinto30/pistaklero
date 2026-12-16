@@ -54,6 +54,11 @@ describe("jobPostingJsonLd", () => {
     expect(jobPostingJsonLd({ ...job, countries: [] }, company, "https://x")).not.toHaveProperty("applicantLocationRequirements");
   });
 
+  it("sin fecha de cierre no declara vencimiento", () => {
+    expect(jobPostingJsonLd({ ...job, valid_through: "infinity" }, company, "https://x")).not.toHaveProperty("validThrough");
+    expect(jobPostingJsonLd(job, company, "https://x")).toHaveProperty("validThrough");
+  });
+
   it("no deja cerrar la etiqueta script", () => {
     const serialized = serializeJsonLd(jobPostingJsonLd({ ...job, title: "</script><script>alert(1)</script>" }, company, "https://x"));
     expect(serialized).not.toContain("</script>");

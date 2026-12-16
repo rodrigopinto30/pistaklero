@@ -91,6 +91,7 @@ test("una oferta propia puede recibir las postulaciones en otro sitio y la candi
   await candidate.goto(`/es/empleos/${other.slug}`);
   await candidate.getByRole("button", { name: "Ya me postulé" }).click();
   await expectToast(candidate, "la sumamos a Mis postulaciones");
-  await expect(candidate.getByRole("link", { name: "Ver cómo va" })).toBeVisible();
+  // El botón se va y el foco pasa al enlace que lo reemplaza.
+  await expect(candidate.getByRole("link", { name: "Ver cómo va" })).toBeFocused();
   await expect(candidate.getByRole("button", { name: "Ya me postulé" })).toHaveCount(0);
 });

@@ -3,6 +3,7 @@
  * https://developers.google.com/search/docs/appearance/structured-data/job-posting
  */
 import { countriesOfRegions } from "@/lib/regions";
+import { hasClosingDate } from "./closing-date";
 
 type JobForLd = {
   title: string;
@@ -40,7 +41,8 @@ export function jobPostingJsonLd(job: JobForLd, company: CompanyForLd, url: stri
     description: job.description,
     identifier: { "@type": "PropertyValue", name: company.name, value: job.slug },
     datePosted: job.published_at ?? undefined,
-    validThrough: job.valid_through,
+    // Sin fecha de cierre se omite (es opcional para Google Jobs).
+    ...(hasClosingDate(job.valid_through) && { validThrough: job.valid_through }),
     employmentType: EMPLOYMENT[job.employment_type],
     // Con link externo, la postulación es en el sitio de la empresa.
     directApply: !job.external_url,

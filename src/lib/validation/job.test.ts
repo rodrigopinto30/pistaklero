@@ -18,7 +18,6 @@ const valid = {
   salaryCurrency: "USD",
   salaryPeriod: "month",
   salaryBasis: "gross",
-  validDays: "30",
   requirements: [],
   question1: { type: "none", prompt: "", options: "" },
   question2: { type: "none", prompt: "", options: "" },
@@ -90,5 +89,19 @@ describe("jobSchema", () => {
 
   it("con postulación externa, las preguntas filtro no se validan", () => {
     expect(errorPaths({ ...valid, applyMode: "external", externalUrl: "https://empresa.com", question1: { type: "short_text", prompt: "", options: "" } })).toEqual([]);
+  });
+});
+
+describe("fecha de cierre", () => {
+  it("es opcional y de hoy en adelante", () => {
+    expect(jobSchema.parse({ ...valid, validThrough: "" }).validThrough).toBeUndefined();
+    expect(jobSchema.parse({ ...valid, validThrough: "2099-12-31" }).validThrough).toBe("2099-12-31");
+    expect(errorPaths({ ...valid, validThrough: "2020-01-01" })).toEqual(["validThrough"]);
+  });
+
+  it("no acepta fechas que no existen o fuera de rango", () => {
+    for (const validThrough of ["2030-02-30", "31/12/2030", "9999-12-31"]) {
+      expect(errorPaths({ ...valid, validThrough }), validThrough).toContain("validThrough");
+    }
   });
 });

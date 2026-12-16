@@ -16,7 +16,8 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { type FieldError, idleState } from "@/lib/forms";
-import { EMPLOYMENT_TYPES, SENIORITIES, VALID_DAYS, WORK_MODES } from "@/lib/validation/job";
+import { ClosingDateField } from "@/components/forms/closing-date-field";
+import { EMPLOYMENT_TYPES, SENIORITIES, WORK_MODES } from "@/lib/validation/job";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "@/lib/validation/profile";
 import { checkImportedJob, type PublishedJob, publishImportedJob, publishImportedJobs, readImportPosting } from "./actions";
 
@@ -109,9 +110,7 @@ function ImportFields({ prefix, v, errors, countries }: { prefix: string; v: (na
         <Field id={id("city")} name="city" label={tj("city")} error={errors.city}>
           {(p) => <Input {...p} maxLength={80} defaultValue={v("city")} />}
         </Field>
-        <Field id={id("validDays")} name="validDays" label={tj("validDays")} required>
-          {select("validDays", VALID_DAYS, (o) => tj("validDaysOption", { days: o }))}
-        </Field>
+        <ClosingDateField id={id("validThrough")} defaultValue={v("validThrough")} error={errors.validThrough} />
       </FieldGrid>
       <fieldset className="flex flex-col gap-3 rounded-xl bg-muted/60 p-4">
         <legend className="px-1 font-medium">{t("salary")}</legend>
@@ -235,7 +234,7 @@ export function ImportForm({ aiEnabled, countries, locale }: { aiEnabled: boolea
     setBatch({ attempt: state.attempt, positions: state.positions });
   };
   const many = batch && batch.positions.length > 1 ? batch : null;
-  const defaults = { language: locale, seniority: "junior", employmentType: "full_time", workMode: "remote", countryScope: "unspecified", validDays: "30" };
+  const defaults = { language: locale, seniority: "junior", employmentType: "full_time", workMode: "remote", countryScope: "unspecified" };
 
   const publishedOne = useCallback((jobs: PublishedJob[]) => setDone({ jobs, total: jobs.length }), []);
 

@@ -15,6 +15,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { requireRecruiterPage } from "@/lib/auth/guards";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isExpired, isRecent } from "@/lib/jobs/format";
+import { CLOSING_TIME_ZONE, hasClosingDate } from "@/lib/jobs/closing-date";
 import { Constants, type Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -215,13 +216,16 @@ async function MyJobRow({ row, highlighted, locale }: { row: Row; highlighted: b
   const tJobs = await getTranslations("Jobs");
   const format = await getFormatter();
   const date = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium" });
+  const closing = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium", timeZone: CLOSING_TIME_ZONE });
   const isNew = highlighted || isRecent(row.created_at);
   const params = { id: row.id };
   const details = [
     tJobs(`workModeOptions.${row.work_mode}`),
     tJobs(`seniorityOptions.${row.seniority}`),
     row.published_at ? t("dates.published", { date: date(row.published_at) }) : t("dates.created", { date: date(row.created_at) }),
-    row.status === "published" && isExpired(row.valid_through) ? t("dates.expired", { date: date(row.valid_through) }) : t("dates.validThrough", { date: date(row.valid_through) }),
+    !hasClosingDate(row.valid_through)
+      ? t("dates.noClosingDate")
+      : t(row.status === "published" && isExpired(row.valid_through) ? "dates.expired" : "dates.validThrough", { date: closing(row.valid_through) }),
     row.creator_name ? t("createdBy", { name: row.creator_name }) : null,
   ].filter(Boolean);
 

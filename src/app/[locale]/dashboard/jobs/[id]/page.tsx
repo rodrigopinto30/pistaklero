@@ -5,6 +5,7 @@ import { z } from "zod";
 import { SectionCard } from "@/components/section-card";
 import { requireRecruiterPage } from "@/lib/auth/guards";
 import { isExpired } from "@/lib/jobs/format";
+import { CLOSING_TIME_ZONE, hasClosingDate } from "@/lib/jobs/closing-date";
 import { createClient } from "@/lib/supabase/server";
 import type { AppLocale } from "@/i18n/routing";
 import { DailyBars } from "../_components/daily-bars";
@@ -46,7 +47,9 @@ export default async function JobSummaryPage({ params }: PageProps<"/[locale]/da
         {[
           stats.creator_name ? t("summary.createdBy", { name: stats.creator_name }) : null,
           job.published_at ? t("dates.published", { date: date(job.published_at) }) : t("dates.created", { date: date(job.created_at) }),
-          isExpired(job.valid_through) ? t("dates.expired", { date: date(job.valid_through) }) : t("dates.validThrough", { date: date(job.valid_through) }),
+          !hasClosingDate(job.valid_through)
+            ? t("dates.noClosingDate")
+            : t(isExpired(job.valid_through) ? "dates.expired" : "dates.validThrough", { date: format.dateTime(new Date(job.valid_through), { dateStyle: "medium", timeZone: CLOSING_TIME_ZONE }) }),
         ]
           .filter(Boolean)
           .join(" · ")}

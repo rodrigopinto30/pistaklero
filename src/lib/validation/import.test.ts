@@ -18,7 +18,6 @@ const base = {
   salaryCurrency: "",
   salaryPeriod: "",
   salaryBasis: "",
-  validDays: "30",
 };
 const paths = (input: object) => importedJobSchema.safeParse(input).error?.issues.map((i) => i.path.join(".")) ?? [];
 
