@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(16);
+select plan(17);
 
 select tests.create_user('admin@externa.pgtap.test') as admin \gset
 select public.make_admin('admin@externa.pgtap.test');
@@ -80,6 +80,12 @@ select public.notify_job_matches();
 select is(
   (select (data->>'count')::int from public.notifications where user_id = :'cande' and kind = 'job_matches'), 1,
   'el bloqueo a la oficial no alcanza a las externas'
+);
+
+-- La descripción de una importada admite los beneficios completos.
+select lives_ok(
+  $$update public.jobs set summary = repeat('Beneficio. ', 600) where title = 'Puesto externo con nombre'$$,
+  'una descripción larga entra'
 );
 
 select * from finish();

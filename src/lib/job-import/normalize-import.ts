@@ -20,12 +20,13 @@ function companySite(url: string | null) {
   return NOT_A_COMPANY_SITE.test(new URL(site).hostname) ? "" : site;
 }
 
-/** Los posteos traen el contacto de quien publica: el resumen es público, así que se saca. */
+/** Los posteos traen el contacto de quien publica: la descripción es pública, así que se saca. */
 export function withoutContacts(text: string) {
   return text
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "")
-    // Un teléfono: 8 o más dígitos. Un monto con separador de miles ("1.500.000") o un rango de años, no.
-    .replace(/\+?\d[\d\s().-]{7,}\d/g, (match) => {
+    // Un teléfono: 8 o más dígitos en el mismo renglón (dos cifras de una lista no suman). Un monto con
+    // separador de miles ("1.500.000") o un rango de años, no.
+    .replace(/\+?\d(?:[\d().-]|[^\S\r\n]){7,}\d/g, (match) => {
       const digits = match.replace(/\D/g, "").length;
       const amount = /^\d{1,3}([.,]\d{3})+(\s*-\s*\d{1,3}([.,]\d{3})+)?$/.test(match.trim());
       const years = /^(19|20)\d{2}\s*-\s*(19|20)\d{2}$/.test(match.trim());
@@ -77,7 +78,7 @@ export function normalizeImport(posting: ExtractedImport): PostingPrefill[] {
         companyWebsite,
         externalUrl: httpsOrEmpty(position.applyUrl),
         title: clip(withoutContacts(position.title), 100),
-        summary: clip(withoutContacts(position.summary), 600),
+        summary: clip(withoutContacts(position.summary), 8000),
         language: position.language,
         seniority: position.seniority ?? "junior",
         employmentType: position.employmentType ?? "full_time",

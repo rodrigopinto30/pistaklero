@@ -146,6 +146,12 @@ describe("datos que no van", () => {
 });
 
 describe("withoutContacts", () => {
+  it("no junta las cifras de renglones distintos de una lista de beneficios", () => {
+    const text = "**Beneficios**\n- Presupuesto anual en USD: 2000\n- 1500 para cursos\n- Vacaciones: 20\n- 13° sueldo";
+    expect(withoutContacts(text)).toBe(text);
+    expect(withoutContacts("Escribime al +54 9 11 5555-1234.")).not.toContain("5555");
+  });
+
   it("deja montos y años, saca teléfonos", () => {
     expect(withoutContacts("Salario 1.500.000 - 2.000.000 ARS, contrato 2026 - 2027.")).toBe("Salario 1.500.000 - 2.000.000 ARS, contrato 2026 - 2027.");
     expect(withoutContacts("Llamá al 11-5555-1234 o al 1155551234.")).toBe("Llamá al o al .");

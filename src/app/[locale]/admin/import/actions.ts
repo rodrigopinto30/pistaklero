@@ -125,7 +125,8 @@ export async function publishImportedJob(_prev: PublishImportedJobState, formDat
   return { ...successState(), jobs: [{ title: data.title, slug: data.slug }] } as PublishImportedJobState;
 }
 
-const valuesSchema = z.record(z.string(), z.string().max(5000));
+// El campo más largo es la descripción: 8000 visibles, hasta el triple con las etiquetas de formato.
+const valuesSchema = z.record(z.string(), z.string().max(24000));
 /** Una oferta trae pocas posiciones: el tope evita pedidos enormes. */
 const MAX_POSITIONS = 20;
 

@@ -16,6 +16,7 @@ import { jobPostingJsonLd, serializeJsonLd } from "@/lib/jobs/json-ld";
 import { getPublicEnv } from "@/lib/env";
 import { getPathname } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
+import { visibleText } from "@/lib/editor/text";
 import { employerOf } from "@/lib/jobs/employer";
 import { companyLogoUrl } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
@@ -53,7 +54,8 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/jobs/[sl
   const t = await getTranslations("Jobs");
   const href = { pathname: "/jobs/[slug]" as const, params: { slug: job.slug } };
   const locale = (await getLocale()) as AppLocale;
-  const description = (job.summary || job.description).slice(0, 160);
+  // Sin los símbolos de formato: es lo que muestran los buscadores y las vistas previas.
+  const description = visibleText(job.summary || job.description).slice(0, 160);
   return {
     title: `${job.title} · ${employerOf(job, t("confidentialCompany")).name}`,
     description,

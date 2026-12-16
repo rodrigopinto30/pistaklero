@@ -13,9 +13,9 @@ import { parseRequirements, RequirementsEditor } from "@/app/[locale]/dashboard/
 import type { PostingPrefill } from "@/lib/job-import/normalize";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { RichTextarea } from "@/components/editor/rich-textarea";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { Textarea } from "@/components/ui/textarea";
 import { type FieldError, idleState } from "@/lib/forms";
 import { ClosingDateField } from "@/components/forms/closing-date-field";
 import { EMPLOYMENT_TYPES, requirementsFromForm, SENIORITIES, WORK_MODES } from "@/lib/validation/job";
@@ -91,7 +91,7 @@ function ImportFields({ prefix, v, errors, countries }: { prefix: string; v: (na
         {(p) => <Input {...p} maxLength={100} defaultValue={v("title")} />}
       </Field>
       <Field id={id("summary")} name="summary" label={t("summary")} required hint={t("summaryHint")} error={errors.summary}>
-        {(p) => <Textarea {...p} maxLength={600} defaultValue={v("summary")} />}
+        {(p) => <RichTextarea {...p} className="min-h-56" maxLength={8000} defaultValue={v("summary")} />}
       </Field>
       <fieldset className="flex flex-col gap-3 rounded-xl bg-muted/60 p-4">
         <legend className="px-1 font-medium">{tj("sections.requirements")}</legend>
