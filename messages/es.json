@@ -1202,7 +1202,7 @@
   "Import": {
     "metaTitle": "Importar oferta",
     "title": "Importar una oferta",
-    "subtitle": "Para ofertas de otros sitios: se publican con un resumen propio y un enlace al original.",
+    "subtitle": "Para ofertas de otros sitios: se publican con una descripción propia y un enlace al original.",
     "back": "Volver al panel de admin",
     "aiDisabled": "La lectura con IA está apagada: completá los campos a mano.",
     "reviewTitle": "Revisar y publicar",

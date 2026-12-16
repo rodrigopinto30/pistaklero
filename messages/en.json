@@ -1202,7 +1202,7 @@
   "Import": {
     "metaTitle": "Import job",
     "title": "Import a job",
-    "subtitle": "For jobs from other sites: published with our own summary and a link to the original.",
+    "subtitle": "For jobs from other sites: published with our own description and a link to the original.",
     "back": "Back to the admin panel",
     "aiDisabled": "AI reading is off: fill in the fields by hand.",
     "reviewTitle": "Review and publish",

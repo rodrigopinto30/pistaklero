@@ -13,13 +13,14 @@ import { editorExtensions } from "./extensions";
 import { EditorToolbar } from "./editor-toolbar";
 
 /** Los atributos del área editable: su nombre (el rótulo), su ayuda y si tiene error. */
-function editableAttributes({ id, describedBy, invalid, className }: { id?: string; describedBy?: string; invalid: boolean; className?: string }) {
+function editableAttributes({ id, describedBy, invalid, required, className }: { id?: string; describedBy?: string; invalid: boolean; required: boolean; className?: string }) {
   return {
     ...(id ? { id: `${id}-editor`, "aria-labelledby": `${id}-label` } : {}),
     role: "textbox",
     "aria-multiline": "true",
     ...(describedBy ? { "aria-describedby": describedBy } : {}),
     ...(invalid ? { "aria-invalid": "true" } : {}),
+    ...(required ? { "aria-required": "true" } : {}),
     class: cn("prose-editor min-h-32 px-3 py-2.5 text-base outline-none md:text-sm", className),
   };
 }
@@ -34,7 +35,7 @@ function editableAttributes({ id, describedBy, invalid, className }: { id?: stri
  * editor tiene role="textbox" y su nombre es el del rótulo del campo. Cuando aparece el editor, el
  * textarea visible se reemplaza por uno oculto (otro elemento): lo escrito antes pasa al editor.
  */
-export function RichTextarea({ className, defaultValue, id, maxLength, placeholder, "aria-describedby": describedBy, "aria-invalid": invalid, ...props }: ComponentProps<typeof Textarea>) {
+export function RichTextarea({ className, defaultValue, id, maxLength, placeholder, "aria-describedby": describedBy, "aria-invalid": invalid, "aria-required": required, ...props }: ComponentProps<typeof Textarea>) {
   const t = useTranslations("Editor");
   const { gifs } = useFeatures();
   // Antes del editor, el textarea visible; después, uno oculto con lo que se envía.
@@ -54,7 +55,7 @@ export function RichTextarea({ className, defaultValue, id, maxLength, placehold
     content: initial,
     contentType: "markdown",
     editorProps: {
-      attributes: editableAttributes({ id, describedBy, invalid: Boolean(invalid), className }),
+      attributes: editableAttributes({ id, describedBy, invalid: Boolean(invalid), required: Boolean(required), className }),
     },
     // Lo escrito antes de que cargara el editor (con una conexión lenta) no se pierde: pasa al
     // editor, y el foco también.
@@ -90,8 +91,8 @@ export function RichTextarea({ className, defaultValue, id, maxLength, placehold
 
   // Si el servidor marca el campo con error, el editor lo anuncia (y es el que recibe el foco).
   useEffect(() => {
-    editor?.setOptions({ editorProps: { ...editor.options.editorProps, attributes: editableAttributes({ id, describedBy, invalid: Boolean(invalid), className }) } });
-  }, [editor, id, describedBy, invalid, className]);
+    editor?.setOptions({ editorProps: { ...editor.options.editorProps, attributes: editableAttributes({ id, describedBy, invalid: Boolean(invalid), required: Boolean(required), className }) } });
+  }, [editor, id, describedBy, invalid, required, className]);
 
   // Después de guardar, React vuelve el formulario a lo guardado: el editor también.
   useEffect(() => {
@@ -144,6 +145,7 @@ export function RichTextarea({ className, defaultValue, id, maxLength, placehold
           placeholder={placeholder}
           aria-describedby={describedBy}
           aria-invalid={invalid}
+          aria-required={required}
           className={cn("min-h-32 rounded-t-none border-0 bg-transparent focus-visible:outline-none", className)}
           {...props}
         />

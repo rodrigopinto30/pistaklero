@@ -108,7 +108,7 @@ Rules:
 - positions: one entry per distinct role (at most ${MAX_POSITIONS}).
 - Never include people's names, email addresses or phone numbers in any field (the description is public).
 - title: the role's title, without "We're hiring", emojis or hashtags. At most 100 characters.
-- summary: the description the job board will publish, in the posting's own language, written in your own words (do not copy passages), as Markdown: short **bold** section headings and "- " for bullet points, covering what the person will do, what is asked, and every benefit and condition the posting offers (never invent any). At most 4000 characters; much shorter if the posting says little.
+- summary: the description the job board will publish, in the posting's own language, written in your own words (do not copy passages), as Markdown: short **bold** section headings and "- " for bullet points, covering what the person will do, what is asked, and every benefit and condition the posting offers (never invent any). No links or URLs. At most 4000 characters; much shorter if the posting says little.
 - language: "es" if the posting is written in Spanish, otherwise "en".
 - requirements: the key skills, technologies and experience the posting asks for, as short names ("Python", "AWS", "Customer support"), most important first, at most 15. years: the years asked for that item (the minimum of a range), or null. Leave nice-to-haves out.
 - seniority, employmentType and workMode: only if stated or clearly implied; otherwise null. If you only deduce them from indirect hints (a hashtag, years of experience), fill them and add them to inferred.

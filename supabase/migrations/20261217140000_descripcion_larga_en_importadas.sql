@@ -1,10 +1,12 @@
--- La descripción de una oferta importada (`summary`) pasa de 600 a 8000 caracteres, como la de las
--- ofertas de empresas: no entraban los beneficios. Con las etiquetas de formato puede ocupar hasta el
--- triple. Como ahora puede llevar etiquetas (color, subrayado), el buscador se las saca también a ella.
+-- La descripción de una oferta importada (`summary`) pasa de 600 a 8000 caracteres visibles (con las
+-- etiquetas de formato, hasta el triple): no entraban los beneficios. El tope grande es solo para las
+-- importadas: en las propias `summary` no se muestra y una empresa no puede usarlo para llenar el
+-- buscador con texto que nadie ve. Como ahora puede llevar etiquetas (color, subrayado), el buscador se
+-- las saca también a ella.
 
 alter table public.jobs
   drop constraint jobs_summary_check,
-  add constraint jobs_summary_check check (char_length(summary) <= 24000);
+  add constraint jobs_summary_check check (char_length(summary) <= case when source = 'imported' then 24000 else 600 end);
 
 CREATE OR REPLACE FUNCTION public.refresh_job_search_vector(p_job_id uuid)
  RETURNS void

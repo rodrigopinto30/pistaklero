@@ -5,8 +5,8 @@ import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
 import { Bold, Heading2, Heading3, Highlighter, Italic, Link2, List, ListOrdered, Palette, Quote, Strikethrough, Underline } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
-import { Tip } from "@/components/tip";
+import { type KeyboardEvent, type ReactNode, useCallback, useContext, useRef, useState } from "react";
+import { FloatingContainer, Tip } from "@/components/tip";
 import { HIGHLIGHTS, TEXT_COLORS } from "@/lib/editor/palette";
 import type { Gif } from "@/lib/gifs/gifs";
 import { cn } from "@/lib/utils";
@@ -42,6 +42,12 @@ export function EditorToolbar({
 }) {
   const t = useTranslations("Editor");
   const bar = useRef<HTMLDivElement>(null);
+  // En un modal (el asistente de varias posiciones), los selectores se dibujan dentro del diálogo.
+  const [dialog, setDialog] = useState<HTMLElement | undefined>(undefined);
+  const setBar = useCallback((element: HTMLDivElement | null) => {
+    bar.current = element;
+    setDialog(element?.closest("dialog") ?? undefined);
+  }, []);
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -82,60 +88,62 @@ export function EditorToolbar({
   const chain = () => editor.chain().focus();
 
   return (
-    <div
-      ref={bar}
-      role="toolbar"
-      {...(fieldId ? { "aria-labelledby": `${fieldId}-toolbar ${fieldId}-label` } : { "aria-label": t("toolbar") })}
-      onKeyDown={onKeyDown}
-      className="flex min-h-11 flex-wrap items-center gap-0.5 border-b border-input/40 px-1.5 py-1"
-    >
-      {fieldId && (
-        <span id={`${fieldId}-toolbar`} hidden>
-          {t("toolbar")}
+    <FloatingContainer.Provider value={dialog}>
+      <div
+        ref={setBar}
+        role="toolbar"
+        {...(fieldId ? { "aria-labelledby": `${fieldId}-toolbar ${fieldId}-label` } : { "aria-label": t("toolbar") })}
+        onKeyDown={onKeyDown}
+        className="flex min-h-11 flex-wrap items-center gap-0.5 border-b border-input/40 px-1.5 py-1"
+      >
+        {fieldId && (
+          <span id={`${fieldId}-toolbar`} hidden>
+            {t("toolbar")}
+          </span>
+        )}
+        {toggle(t("bold"), state?.bold, () => chain().toggleBold().run(), <Bold aria-hidden="true" />, true)}
+        {toggle(t("italic"), state?.italic, () => chain().toggleItalic().run(), <Italic aria-hidden="true" />)}
+        {toggle(t("underline"), state?.underline, () => chain().toggleUnderline().run(), <Underline aria-hidden="true" />)}
+        {toggle(t("strike"), state?.strike, () => chain().toggleStrike().run(), <Strikethrough aria-hidden="true" />)}
+        <Separator />
+        <ColorPicker
+          label={t("color")}
+          active={state?.color ?? null}
+          options={TEXT_COLORS}
+          noneLabel={t("colorNone")}
+          names={(c) => t(`colors.${c}`)}
+          swatch={(c) => <span aria-hidden="true" data-color={c} className="text-base font-bold">A</span>}
+          onPick={(c) => (c ? chain().setTextColor(c).run() : chain().unsetTextColor().run())}
+          icon={<Palette aria-hidden="true" />}
+        />
+        <ColorPicker
+          label={t("highlight")}
+          active={state?.highlight ?? null}
+          options={HIGHLIGHTS}
+          noneLabel={t("highlightNone")}
+          names={(c) => t(`colors.${c}`)}
+          swatch={(c) => <mark aria-hidden="true" data-highlight={c} className="px-1 text-sm">ab</mark>}
+          onPick={(c) => (c ? chain().setTextHighlight(c).run() : chain().unsetTextHighlight().run())}
+          icon={<Highlighter aria-hidden="true" />}
+        />
+        {!inline && (
+          <>
+            <Separator />
+            {toggle(t("h2"), state?.h2, () => chain().toggleHeading({ level: 2 }).run(), <Heading2 aria-hidden="true" />)}
+            {toggle(t("h3"), state?.h3, () => chain().toggleHeading({ level: 3 }).run(), <Heading3 aria-hidden="true" />)}
+            {toggle(t("bulletList"), state?.bullet, () => chain().toggleBulletList().run(), <List aria-hidden="true" />)}
+            {toggle(t("orderedList"), state?.ordered, () => chain().toggleOrderedList().run(), <ListOrdered aria-hidden="true" />)}
+            {toggle(t("quote"), state?.quote, () => chain().toggleBlockquote().run(), <Quote aria-hidden="true" />)}
+            <LinkEditor editor={editor} active={Boolean(state?.link)} />
+          </>
+        )}
+        <Separator />
+        <span data-toolbar-group className="contents">
+          <EmojiButton onSelect={(emoji) => chain().insertContent(emoji).run()} />
+          {gifs && onGif && <GifButton disabled={gifLimitReached} disabledReason={gifLimitReason} onSelect={onGif} />}
         </span>
-      )}
-      {toggle(t("bold"), state?.bold, () => chain().toggleBold().run(), <Bold aria-hidden="true" />, true)}
-      {toggle(t("italic"), state?.italic, () => chain().toggleItalic().run(), <Italic aria-hidden="true" />)}
-      {toggle(t("underline"), state?.underline, () => chain().toggleUnderline().run(), <Underline aria-hidden="true" />)}
-      {toggle(t("strike"), state?.strike, () => chain().toggleStrike().run(), <Strikethrough aria-hidden="true" />)}
-      <Separator />
-      <ColorPicker
-        label={t("color")}
-        active={state?.color ?? null}
-        options={TEXT_COLORS}
-        noneLabel={t("colorNone")}
-        names={(c) => t(`colors.${c}`)}
-        swatch={(c) => <span aria-hidden="true" data-color={c} className="text-base font-bold">A</span>}
-        onPick={(c) => (c ? chain().setTextColor(c).run() : chain().unsetTextColor().run())}
-        icon={<Palette aria-hidden="true" />}
-      />
-      <ColorPicker
-        label={t("highlight")}
-        active={state?.highlight ?? null}
-        options={HIGHLIGHTS}
-        noneLabel={t("highlightNone")}
-        names={(c) => t(`colors.${c}`)}
-        swatch={(c) => <mark aria-hidden="true" data-highlight={c} className="px-1 text-sm">ab</mark>}
-        onPick={(c) => (c ? chain().setTextHighlight(c).run() : chain().unsetTextHighlight().run())}
-        icon={<Highlighter aria-hidden="true" />}
-      />
-      {!inline && (
-        <>
-          <Separator />
-          {toggle(t("h2"), state?.h2, () => chain().toggleHeading({ level: 2 }).run(), <Heading2 aria-hidden="true" />)}
-          {toggle(t("h3"), state?.h3, () => chain().toggleHeading({ level: 3 }).run(), <Heading3 aria-hidden="true" />)}
-          {toggle(t("bulletList"), state?.bullet, () => chain().toggleBulletList().run(), <List aria-hidden="true" />)}
-          {toggle(t("orderedList"), state?.ordered, () => chain().toggleOrderedList().run(), <ListOrdered aria-hidden="true" />)}
-          {toggle(t("quote"), state?.quote, () => chain().toggleBlockquote().run(), <Quote aria-hidden="true" />)}
-          <LinkEditor editor={editor} active={Boolean(state?.link)} />
-        </>
-      )}
-      <Separator />
-      <span data-toolbar-group className="contents">
-        <EmojiButton onSelect={(emoji) => chain().insertContent(emoji).run()} />
-        {gifs && onGif && <GifButton disabled={gifLimitReached} disabledReason={gifLimitReason} onSelect={onGif} />}
-      </span>
-    </div>
+      </div>
+    </FloatingContainer.Provider>
   );
 }
 
@@ -164,6 +172,7 @@ function ColorPicker<T extends string>({
   icon: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const container = useContext(FloatingContainer);
   const pick = (color: T | null) => {
     onPick(color);
     setOpen(false);
@@ -175,7 +184,7 @@ function ColorPicker<T extends string>({
           {icon}
         </Popover.Trigger>
       </Tip>
-      <Popover.Portal>
+      <Popover.Portal container={container}>
         <Popover.Positioner sideOffset={6} align="start" className="z-50">
           <Popover.Popup aria-label={label} className="flex flex-col gap-1 rounded-xl bg-popover p-2 text-popover-foreground shadow-soft-lg outline-none">
             <div className="grid grid-cols-4 gap-1">
@@ -208,6 +217,7 @@ function LinkEditor({ editor, active }: { editor: Editor; active: boolean }) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
   const [invalid, setInvalid] = useState(false);
+  const container = useContext(FloatingContainer);
 
   const onOpenChange = (next: boolean) => {
     if (next) {
@@ -235,7 +245,7 @@ function LinkEditor({ editor, active }: { editor: Editor; active: boolean }) {
           <Link2 aria-hidden="true" />
         </Popover.Trigger>
       </Tip>
-      <Popover.Portal>
+      <Popover.Portal container={container}>
         <Popover.Positioner sideOffset={6} align="start" className="z-50">
           <Popover.Popup aria-label={t("link")} className="flex w-72 flex-col gap-2 rounded-xl bg-popover p-3 text-popover-foreground shadow-soft-lg outline-none">
             <label htmlFor="editor-link-url" className="text-sm font-medium">

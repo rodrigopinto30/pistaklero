@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeImport, withoutContacts } from "./normalize-import";
+import { normalizeImport, withoutContacts, withoutLinks } from "./normalize-import";
 import type { ExtractedImport } from "./schema";
 import { importedJobSchema } from "@/lib/validation/import";
 
@@ -145,7 +145,18 @@ describe("datos que no van", () => {
   });
 });
 
+describe("withoutLinks", () => {
+  it("deja el texto del enlace y saca las direcciones, sin tocar el resto del formato", () => {
+    const text = '**Beneficios** [Postulate acá](https://phish.example/x) y <a href="https://otro.example">esto</a>.\n- Ver www.otro.example/in/alguien\n- <https://otro.example> Node.js';
+    expect(withoutLinks(text)).toBe("**Beneficios** Postulate acá y esto.\n- Ver \n- Node.js");
+  });
+});
+
 describe("withoutContacts", () => {
+  it("conserva la sangría de las sublistas", () => {
+    expect(withoutContacts("- Salud\n  - Obra  social")).toBe("- Salud\n  - Obra social");
+  });
+
   it("no junta las cifras de renglones distintos de una lista de beneficios", () => {
     const text = "**Beneficios**\n- Presupuesto anual en USD: 2000\n- 1500 para cursos\n- Vacaciones: 20\n- 13° sueldo";
     expect(withoutContacts(text)).toBe(text);

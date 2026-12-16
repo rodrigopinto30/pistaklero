@@ -116,6 +116,21 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(wizard.getByRole("spinbutton", { name: /^Años .*requisito 1/i })).toHaveValue("3");
   await expect(wizard.getByRole("textbox", { name: "Requisito 2", exact: true })).toHaveValue("TypeScript");
 
+  // Los selectores del editor se abren dentro del modal (afuera quedarían detrás, sin responder), y
+  // Escape cierra el selector sin preguntar si se sale del asistente.
+  const color = wizard.getByRole("button", { name: "Color de letra" });
+  await color.click();
+  await wizard.getByRole("button", { name: "Rojo" }).click();
+  await color.click();
+  await expect(wizard.getByRole("button", { name: "Rojo" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(wizard.getByRole("button", { name: "Rojo" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: /¿Salir/ })).toHaveCount(0);
+  await wizard.getByRole("button", { name: "Agregar un emoji" }).click();
+  await wizard.getByRole("searchbox", { name: "Buscar emoji" }).fill("cohete");
+  await wizard.getByRole("gridcell").first().click();
+  await expect(wizard.getByRole("textbox", { name: /^Descripción de la oferta/ })).toContainText("🚀");
+
   // Se valida antes de pasar a la siguiente.
   await wizard.getByLabel(/^Enlace a la oferta o al posteo original/).fill(post);
   await wizard.getByRole("textbox", { name: /^Puesto/ }).fill("");
