@@ -26,6 +26,7 @@ import { ApplyPanel } from "./apply-panel";
 import { SaveJobButton } from "@/components/jobs/save-job-button";
 import { GuestAction } from "@/components/pending/guest-action";
 import { ExternalApplyLink } from "@/components/jobs/external-apply-link";
+import { RequirementChips } from "@/components/jobs/requirement-chips";
 import { CLOSING_TIME_ZONE, hasClosingDate } from "@/lib/jobs/closing-date";
 import { ExternalApplied } from "@/components/jobs/mark-applied-button";
 import { getJobViewer } from "@/lib/jobs/viewer";
@@ -197,6 +198,16 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
           </ul>
         </header>
 
+        {/* Lo que piden, a la vista antes de leer todo (en el costado, "Postularme" lo tapaba al hacer scroll). */}
+        {(requirements ?? []).length > 0 && (
+          <section aria-labelledby="job-skills" className="flex flex-col gap-3 rounded-2xl bg-card shadow-soft p-6">
+            <h2 id="job-skills" className="text-lg font-semibold">
+              {t("detail.skills")}
+            </h2>
+            <RequirementChips items={requirements!} language={job.language} />
+          </section>
+        )}
+
         <section aria-labelledby="job-about" className="flex flex-col gap-3 rounded-2xl bg-card shadow-soft p-6">
           <h2 id="job-about" className="text-lg font-semibold">
             {t("detail.about")}
@@ -237,15 +248,15 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
           {!isOpen ? (
             <p className="text-sm text-muted-foreground">{t(job.status === "ended" ? "detail.ended" : "detail.closed")}</p>
           ) : job.external_url ? (
-            // Pasa por nuestra ruta para contar el interés (la URL de destino sale de la base). Al volver,
-            // a las candidatas se les pregunta si se postularon.
+            // Pasa por nuestra ruta para contar el interés (la URL de destino sale de la base). Al volver
+            // se pregunta si se postuló (menos a empresas y admins).
             <div className="flex flex-col gap-2">
               <ExternalApplyLink
                 jobId={job.id}
                 title={job.title}
                 company={companyName}
                 // Si ya la anotó, no se vuelve a preguntar.
-                track={viewer.mode === "candidate" && !viewer.applied.has(job.id)}
+                track={viewer.mode !== "none" && !viewer.applied.has(job.id)}
                 className={buttonVariants({ variant: "outline-primary", size: "lg", className: "w-full gap-2" })}
               >
                 {t("detail.applyExternal")}
@@ -285,21 +296,6 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
           )}
           {isOpen && (await getCurrentUser()) && <ReportForm jobId={job.id} />}
         </div>
-        {(requirements ?? []).length > 0 && (
-          <section aria-labelledby="job-skills" className="flex flex-col gap-3 rounded-2xl bg-card shadow-soft p-5">
-            <h2 id="job-skills" className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
-              {t("detail.skills")}
-            </h2>
-            <ul className="flex flex-wrap gap-2" lang={job.language}>
-              {requirements!.map((r, i) => (
-                <li key={i} className="rounded-full bg-secondary px-3 py-1 text-sm">
-                  {r.name}
-                  {r.years && <span className="text-muted-foreground"> · {t("requirements.years_count", { years: r.years })}</span>}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
       </aside>
     </div>
   );

@@ -1,4 +1,4 @@
-import { admin, expect, expectNoA11yViolations, expectToast, onboardAsCompany, publishJobFor, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
+import { admin, expect, expectNoA11yViolations, expectToast, onboardAsCandidate, onboardAsCompany, publishJobFor, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
 
 test("una oferta propia puede recibir las postulaciones en otro sitio y la candidata lleva el registro", async ({ page, browser }) => {
   test.slow();
@@ -94,4 +94,36 @@ test("una oferta propia puede recibir las postulaciones en otro sitio y la candi
   // El botón se va y el foco pasa al enlace que lo reemplaza.
   await expect(candidate.getByRole("link", { name: "Ver cómo va" })).toBeFocused();
   await expect(candidate.getByRole("button", { name: "Ya me postulé" })).toHaveCount(0);
+});
+
+test("sin sesión: al volver pregunta, y al crear la cuenta la postulación queda anotada", async ({ page, browser }) => {
+  test.slow();
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const companyName = `Invitada ${run}`;
+  const domain = `invitada-${run}.com`;
+  const title = `Tester externo ${run}`;
+  await signIn(page, uniqueEmail("rrhh", domain));
+  await onboardAsCompany(page, companyName, domain);
+  const job = await publishJobFor(companyName, title);
+  await admin.from("jobs").update({ external_url: `https://${domain}/empleos` }).eq("id", job.id);
+
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(`/es/empleos/${job.slug}`);
+  const [portal] = await Promise.all([visitor.context().waitForEvent("page"), visitor.getByRole("link", { name: /^Postularme \(en otro sitio/ }).click()]);
+  await visitor.waitForTimeout(3200);
+  await portal.close();
+  await visitor.reload();
+  const question = visitor.getByRole("dialog", { name: /¿Te postulaste\?/ });
+  await expect(question).toContainText("creá tu cuenta");
+  await expectNoA11yViolations(visitor);
+  await question.getByRole("button", { name: "Sí, me postulé" }).click();
+  await visitor.waitForURL(/\/es\/ingresar\?/);
+
+  // Crea la cuenta y completa la bienvenida: sin volver a preguntarle, queda en Mis postulaciones.
+  await signIn(visitor, uniqueEmail("nueva"));
+  // Sin el último paso del ayudante (recarga la página), que se llevaría el aviso.
+  await onboardAsCandidate(visitor, "Ana Pérez", { finishSetup: false });
+  await expectToast(visitor, `sumamos «${title}» a Mis postulaciones`);
+  await visitor.goto(`/es/empleos/${job.slug}`);
+  await expect(visitor.getByRole("link", { name: "Ver cómo va" })).toBeVisible();
 });
