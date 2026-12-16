@@ -13,14 +13,17 @@ export type SalaryBounds = { upTo: (amount: string) => string; from: (amount: st
 
 /**
  * "US$ 1.000–1.500" en el formato del idioma. Las importadas pueden traer un solo extremo: "Hasta US$ 7.000"
- * o "Desde US$ 4.000" (con `bounds`). Null si la oferta no informa sueldo.
+ * o "Desde US$ 4.000" (con `bounds`). Null si la oferta no informa sueldo. Con `compact` (tarjetas, un solo
+ * renglón), las cifras grandes van abreviadas: "1,5-2,5 M ARS".
  */
-export function formatSalaryRange(job: Salary, locale: string, bounds: SalaryBounds) {
+export function formatSalaryRange(job: Salary, locale: string, bounds: SalaryBounds, { compact = false } = {}) {
   if (!job.salary_currency || (job.salary_min == null && job.salary_max == null)) return null;
   const format = new Intl.NumberFormat(locale, {
     style: "currency",
     currency: job.salary_currency,
-    maximumFractionDigits: 0,
+    ...(compact && Math.max(job.salary_min ?? 0, job.salary_max ?? 0) >= 100_000
+      ? { notation: "compact" as const, maximumFractionDigits: 2 }
+      : { maximumFractionDigits: 0 }),
   });
   if (job.salary_min == null) return bounds.upTo(format.format(job.salary_max!));
   if (job.salary_max == null) return bounds.from(format.format(job.salary_min));

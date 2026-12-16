@@ -57,7 +57,7 @@ export default async function Home({ searchParams }: PageProps<"/[locale]">) {
           <p role="status">{t("count", { count: total })}</p>
         </div>
         {results.length > 0 ? (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {results.map((job, index) => (
               <li key={job.id}>
                 <JobCard job={job} locale={locale} index={index + 1} viewer={viewer} />
@@ -80,7 +80,7 @@ export default async function Home({ searchParams }: PageProps<"/[locale]">) {
             <h2 id="suggestions-title" className="text-xl font-semibold tracking-tight">
               {t("suggestions")} <Emoji symbol="✨" />
             </h2>
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {suggestions.map((job) => (
                 <li key={job.id}>
                   <JobCard job={job} locale={locale} viewer={viewer} />

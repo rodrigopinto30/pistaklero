@@ -737,7 +737,8 @@
       "remove": "Quitar el requisito {n}",
       "add": "Agregar requisito",
       "full": "Llegaste al máximo de {max} requisitos",
-      "years_count": "{years}+ años"
+      "years_count": "{years}+ años",
+      "more": "y {count, plural, one {# requisito más} other {# requisitos más}}"
     },
     "ownerMenu": {
       "label": "Opciones de «{title}»",
@@ -1408,6 +1409,7 @@
   "ResponseBadge": {
     "new": "Nueva en Pistaklero",
     "fast": "Responde en menos de 48 h",
+    "fastShort": "Responde en 48 h",
     "medium": "Tarda ~1 semana",
     "slow": "Baja tasa de respuesta"
   },

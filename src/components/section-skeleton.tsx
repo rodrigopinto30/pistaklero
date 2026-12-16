@@ -10,7 +10,7 @@ type Skeleton = ComponentProps<typeof PageSkeleton>;
 
 /** Las secciones con tarjetas y la forma de su esqueleto (mismo ancho y disposición que la página). */
 const SECTIONS = {
-  "/": { heading: false, className: "py-6" },
+  "/": { heading: false, className: "py-6", layout: "jobs" },
   "/companies": {},
   "/posts": {},
   "/talent": {},
