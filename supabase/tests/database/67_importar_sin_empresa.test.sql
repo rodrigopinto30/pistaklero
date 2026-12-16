@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(15);
+select plan(16);
 
 select tests.create_user('admin@externa.pgtap.test') as admin \gset
 select public.make_admin('admin@externa.pgtap.test');
@@ -66,6 +66,21 @@ select results_eq(
 select public.admin_set_job_hidden((select id from public.jobs where title = 'Puesto externo con nombre'), true);
 select is((select company_name from public.admin_hidden_jobs() where title = 'Puesto externo con nombre'), 'Externazul SA', 'el panel de admin dice de quién es');
 reset role;
+
+-- Bloquear a Pistaklero no corta los avisos de las ofertas externas que publica.
+select tests.create_profile('cande@externa.pgtap.test', 'candidate') as cande \gset
+insert into public.people (user_id, first_name, last_name) values (:'cande', 'Cande', 'Externa');
+insert into public.candidates (user_id, slug) values (:'cande', 'cande-externa-pgtap');
+-- Una habilidad que solo usa este test: en la base puede haber otras ofertas publicadas.
+insert into public.skills (slug, name_es, name_en, category) select 'externa-pgtap', 'Externamancia', 'Externamancy', category from public.skills limit 1;
+insert into public.candidate_skills (candidate_id, skill_id) select :'cande', id from public.skills where slug = 'externa-pgtap';
+insert into public.candidate_blocked_companies (candidate_id, company_id) values (:'cande', :'oficial');
+insert into public.job_requirements (job_id, position, name) select id, 1, 'Externamancia' from public.jobs where title = 'Puesto externo sin nombre';
+select public.notify_job_matches();
+select is(
+  (select (data->>'count')::int from public.notifications where user_id = :'cande' and kind = 'job_matches'), 1,
+  'el bloqueo a la oficial no alcanza a las externas'
+);
 
 select * from finish();
 rollback;

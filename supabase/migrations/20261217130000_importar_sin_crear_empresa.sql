@@ -606,9 +606,42 @@ begin
 end;
 $function$;
 
+-- Bloquear a Pistaklero no es bloquear a las empresas externas que publica.
+CREATE OR REPLACE FUNCTION public.notify_job_matches()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_row record;
+  v_total int := 0;
+begin
+  for v_row in
+    select cs.candidate_id, count(distinct j.id) as jobs
+    from public.candidate_skills cs
+    join public.skills s on s.id = cs.skill_id
+    join public.job_requirements r
+      on lower(extensions.unaccent(r.name)) in (lower(extensions.unaccent(s.name_es)), lower(extensions.unaccent(s.name_en)))
+    join public.jobs j on j.id = r.job_id
+    join public.profiles p on p.id = cs.candidate_id and p.suspended_at is null
+    where j.status = 'published' and j.valid_through > now() and j.published_at > now() - interval '24 hours'
+      and not exists (select 1 from public.candidate_blocked_companies b where b.candidate_id = cs.candidate_id and b.company_id = j.company_id and not j.external_employer)
+      and not exists (select 1 from public.applications a where a.candidate_id = cs.candidate_id and a.job_id = j.id)
+    group by cs.candidate_id
+  loop
+    perform public.notify(v_row.candidate_id, 'job_matches', jsonb_build_object('count', v_row.jobs),
+      'matches:' || to_char(now(), 'YYYY-MM-DD'));
+    v_total := v_total + 1;
+  end loop;
+  return v_total;
+end;
+$function$;
+
 -- Las empresas que creó la importación manual (y la interna "Empresa confidencial"): sus ofertas pasan a
--- la oficial con el nombre escrito y la ficha se borra. No se toca ninguna con equipo, con tablero
--- sincronizado o con ofertas de otro origen.
+-- la oficial con el nombre escrito y la ficha se borra. No se toca ninguna que tenga o haya tenido dueño,
+-- con tablero sincronizado o con ofertas de otro origen. Una suspendida también pasa: su oferta vuelve a
+-- verse (es la decisión del equipo, que la puede ocultar desde «Mis ofertas»).
 create temporary table importadas on commit drop as
 select c.id,
        case when c.is_confidential then null else c.name end as name,
@@ -618,6 +651,10 @@ where not c.is_official
   and public.official_company_id() is not null
   and not exists (select 1 from public.company_members m where m.company_id = c.id)
   and not exists (select 1 from public.import_sources s where s.company_id = c.id)
+  -- Reclamada o transferida alguna vez (aunque después se haya ido su gente): es de alguien.
+  and c.verified_at is null
+  and not exists (select 1 from public.audit_log l
+                  where l.action in ('company.claimed', 'company.transferred') and l.target_id = c.id::text)
   and (c.is_confidential
        or exists (select 1 from public.audit_log l where l.action = 'company.imported' and l.target_id = c.id::text))
   and not exists (select 1 from public.jobs j
@@ -631,6 +668,10 @@ set company_id = public.official_company_id(),
 from importadas i
 where j.company_id = i.id;
 
-delete from public.companies c using importadas i where c.id = i.id;
+-- Si alguien la había bloqueado, la ficha queda (sin ofertas no se lista): así, si esa empresa se registra
+-- después y la reclama, el bloqueo sigue valiendo.
+delete from public.companies c using importadas i
+where c.id = i.id
+  and not exists (select 1 from public.candidate_blocked_companies b where b.company_id = c.id);
 
 drop function public.admin_confidential_company();
