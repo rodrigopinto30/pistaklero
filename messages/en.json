@@ -659,11 +659,11 @@
         "basedOn": "Based on {count} similar {seniority} jobs from the last 12 months.",
         "disclaimer": "It's our own reference, not what this company offers. Feel free to ask in the interview!"
       },
-      "applyExternal": "Apply on another site",
+      "applyExternal": "Apply",
       "external": "External job",
       "closed": "This job no longer accepts applications.",
       "verified": "Verified company",
-      "newTab": "(opens in a new tab)",
+      "newTab": "(on another site, opens in a new tab)",
       "poster": {
         "title": "Posted by",
         "fallbackRole": "{company} team",
@@ -672,7 +672,6 @@
       "global": "Global",
       "salaryNegotiable": "approximate, negotiable",
       "ended": "The search has ended: this job no longer takes applications.",
-      "viewPost": "See the original post",
       "newTabPost": "(opens in a new tab, it says how to apply)"
     },
     "viewApplicants": "View applicants",
@@ -699,8 +698,7 @@
         "limit_reached": "You reached 500 saved jobs. Remove one to add another.",
         "unknown": "We couldn't save the job. Try again."
       },
-      "applyExternalTo": "Apply on another site: {title} (opens in a new tab)",
-      "viewPostOf": "See the original post for {title}, which says how to apply (opens in a new tab)"
+      "applyExternalTo": "Apply to {title} on another site (opens in a new tab)"
     },
     "verified": "Verified company",
     "applyHint": "On Pistaklero, applications reach your dashboard neatly. If you prefer your own portal, add the link.",
@@ -877,7 +875,6 @@
       "invalid": "Check the file: it must be a PDF of up to 5 MB and 10 pages."
     },
     "success": "Done! Your application was sent. Track it in My applications.",
-    "signInToApply": "Sign in to apply",
     "onlyCandidates": "Only candidate accounts can apply.",
     "alreadyApplied": "You already applied:",
     "viewApplications": "View my applications",
@@ -895,7 +892,7 @@
       "unknown": "We couldn't send the application. Please try again."
     },
     "successToast": "Done! Your application was sent. 🚀",
-    "applyExternal": "Apply on another site",
+    "applyExternal": "Apply",
     "tips": {
       "title": "Tip: complete your profile to boost your chances",
       "intro": "You can apply anyway. But companies reply more to complete profiles. You're missing:",
@@ -904,8 +901,7 @@
       "skills": "Your skills: companies search by them",
       "photo": "A profile photo",
       "bio": "A few lines about you in “About me”"
-    },
-    "viewPost": "See the original post"
+    }
   },
   "Applications": {
     "cvSent": "CV you sent:",
@@ -1208,7 +1204,7 @@
     "companyName": "Company",
     "companyWebsite": "Company website",
     "externalUrl": "Link to the original job or post",
-    "externalUrlHint": "That's where people apply (https). If it's a LinkedIn or other social post, the button says “See the original post”.",
+    "externalUrlHint": "That's where people apply (https): the job or the original post.",
     "summary": "Summary",
     "summaryHint": "In your own words, 20 to 600 characters: the original description isn't copied.",
     "salary": "Salary (if the posting states it)",

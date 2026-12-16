@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText } from "lucide-react";
+import { FileText, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ChangeEvent, useActionState, useEffect, useId, useRef, useState } from "react";
 import { notify } from "@/components/toaster";
@@ -222,7 +222,8 @@ export function ApplyForm({
 
   return (
     <>
-      <button type="button" {...opens} onClick={open} className={buttonVariants({ size: "lg", className: "w-full" })}>
+      <button type="button" {...opens} onClick={open} className={buttonVariants({ size: "lg", className: "w-full gap-2" })}>
+        <Zap aria-hidden="true" className="size-4" />
         {t("apply")}
       </button>
       <dialog

@@ -1,3 +1,4 @@
+import { Zap } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ApplicationStatusBadge } from "@/components/applications/status-badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -26,8 +27,9 @@ export async function ApplyPanel({ jobId, slug, autoOpen = false }: { jobId: str
     // Al volver, el formulario de postulación ya está abierto.
     const next = `${getPathname({ locale, href: { pathname: "/jobs/[slug]", params: { slug } } })}?postular=1`;
     return (
-      <Link href={{ pathname: "/sign-in", query: { next } }} className={buttonVariants({ size: "lg", className: "w-full" })}>
-        {t("signInToApply")}
+      <Link href={{ pathname: "/sign-in", query: { next } }} className={buttonVariants({ size: "lg", className: "w-full gap-2" })}>
+        <Zap aria-hidden="true" className="size-4" />
+        {t("apply")}
       </Link>
     );
   }

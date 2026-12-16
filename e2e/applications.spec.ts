@@ -22,12 +22,12 @@ test("postulación en 1 clic, seguimiento y retiro", async ({ page, browser }) =
   // Sin sesión: invita a ingresar y vuelve a la oferta
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(`/es/empleos/${slug}`);
-  await visitor.getByRole("link", { name: "Ingresá para postularte" }).click();
+  await visitor.getByRole("link", { name: "Postulación rápida" }).click();
   await expect(visitor).toHaveURL(new RegExp(`/es/ingresar\\?next=%2Fes%2Fempleos%2F${slug}`));
 
   await signInAsReadyCandidate(page);
   await page.goto(`/es/empleos/${slug}`);
-  await page.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await page.getByRole("button", { name: "Postulación rápida" }).click();
   await page.getByRole("dialog", { name: "Postularme" }).getByRole("button", { name: "Enviar postulación" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
 
@@ -55,7 +55,7 @@ test("las preguntas filtro se responden en un diálogo accesible", async ({ page
 
   await signInAsReadyCandidate(page);
   await page.goto(`/es/empleos/${slug}`);
-  await page.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await page.getByRole("button", { name: "Postulación rápida" }).click();
   const dialog = page.getByRole("dialog", { name: "Postularme" });
   await expect(dialog).toBeVisible();
   await expectNoA11yViolations(page);
@@ -63,9 +63,9 @@ test("las preguntas filtro se responden en un diálogo accesible", async ({ page
   // Esc cierra y devuelve el foco al botón
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("button", { name: "Postularme rápidamente" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Postulación rápida" })).toBeFocused();
 
-  await page.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await page.getByRole("button", { name: "Postulación rápida" }).click();
   await dialog.getByLabel(/¿Por qué te interesa\?/).fill("Me encanta el producto y quiero aprender.");
   await dialog.getByLabel("Avanzado").check();
   await dialog.getByRole("button", { name: "Enviar postulación" }).click();
@@ -90,7 +90,7 @@ test("con el perfil incompleto igual se postula, y se le recomienda qué complet
   await expectNoA11yViolations(page);
 
   // Y se postula igual.
-  await page.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await page.getByRole("button", { name: "Postulación rápida" }).click();
   await page.getByRole("dialog", { name: "Postularme" }).getByRole("button", { name: "Enviar postulación" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
 });

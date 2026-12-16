@@ -37,7 +37,7 @@ test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona"
   await admin.from("company_response_stats").upsert({ company_id: company!.id, window_applications: 10, median_first_response_hours: 60, responded_within_14d_pct: 0.9, badge: "medium" });
   await candidate.reload();
   await expect(process).toContainText("Según su historial, esta empresa suele responder en ~3 días");
-  await candidate.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await candidate.getByRole("button", { name: "Postulación rápida" }).click();
   await candidate.getByRole("dialog", { name: "Postularme" }).getByRole("button", { name: "Enviar postulación" }).click();
   await expect(candidate.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
 

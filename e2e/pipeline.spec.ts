@@ -34,7 +34,7 @@ test("la empresa gestiona a quien se postuló y la candidata se entera de todo",
   const candidateId = await signInAsReadyCandidate(candidate, "Carla Díaz");
   const candidateEmail = await emailOf(candidateId);
   await candidate.goto(`/es/empleos/${job.slug}`);
-  await candidate.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await candidate.getByRole("button", { name: "Postulación rápida" }).click();
   await candidate.getByRole("dialog", { name: "Postularme" }).getByRole("button", { name: "Enviar postulación" }).click();
   await expect(candidate.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
 
