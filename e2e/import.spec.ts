@@ -33,7 +33,7 @@ test("el admin importa una oferta, se cuentan los clics y la empresa se transfie
   await expect(card.getByText("Oferta externa")).toBeVisible();
   await expect(card.getByText("Salario no informado")).toBeVisible();
   await card.getByRole("link", { name: title, exact: true }).click();
-  const apply = page.getByRole("link", { name: /^Postularme en otro sitio \(se abre/ });
+  const apply = page.getByRole("link", { name: /^Postularme \(en otro sitio/ });
   // Es un resumen de otro lado y lo dice; sin sueldo no afirma que sea "a convenir".
   await expect(page.getByText("Este es un resumen de una oferta publicada en otro sitio")).toBeVisible();
   // (Acotado al detalle: la lista de la que se vino queda oculta en la página.)
@@ -126,7 +126,7 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(page.getByRole("heading", { level: 1, name: `Desarrolladora Frontend ${run}` })).toBeVisible();
   await expect(page.getByText("Argentina, Uruguay y México")).toBeVisible();
 
-  // En Empleos (para quien visita): el botón lleva al posteo y lo dice.
+  // En Empleos (para quien visita): el mismo botón de toda oferta de otro sitio.
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(`/es?q=${encodeURIComponent(`Frontend ${run}`)}`);
   const card = visitor.getByRole("article").filter({ hasText: `Desarrolladora Frontend ${run}` });
@@ -134,7 +134,7 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(card.getByText(/Argentina, Uruguay \+1/)).toBeVisible();
   // El posteo decía "Hasta USD 7K": solo el máximo.
   await expect(card.getByText(/^Hasta\s7\.?000\sUS\$/)).toBeVisible();
-  await expect(card.getByRole("link", { name: /^Ver la publicación original de Desarrolladora Frontend/ })).toBeVisible();
+  await expect(card.getByRole("link", { name: /^Postularme a Desarrolladora Frontend .* en otro sitio/ })).toBeVisible();
 
   // Una captura de un posteo sin empresa: queda como "Empresa confidencial".
   await page.goto("/es/admin/importar");
@@ -169,7 +169,7 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(page.getByRole("heading", { level: 1, name: `Analista de Datos ${run}` })).toBeVisible();
   await expect(page.getByText("Empresa confidencial").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Empresa confidencial" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /^Ver la publicación original/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Postularme \(se abre en una pestaña nueva, ahí dice/ })).toBeVisible();
   await expect(page.getByText("En la publicación original te dicen cómo postularte.")).toBeVisible();
   await expect(page.getByText("Este es un resumen de una oferta publicada en otro sitio")).toBeVisible();
   await expectNoA11yViolations(page);

@@ -60,7 +60,7 @@ test("la empresa descarga solo el CV adjunto a la postulación", async ({ browse
 
   // 1) Se postula con "Mi CV" (viene elegido).
   await candidate.goto(`/es/empleos/${withSaved.slug}`);
-  await candidate.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await candidate.getByRole("button", { name: "Postulación rápida" }).click();
   const dialog = candidate.getByRole("dialog", { name: "Postularme" });
   const cv = dialog.getByRole("group", { name: "CV para esta postulación" });
   await expect(cv.getByRole("radio", { name: "Mi CV: CV Carla 2026.pdf" })).toBeChecked();
@@ -71,7 +71,7 @@ test("la empresa descarga solo el CV adjunto a la postulación", async ({ browse
 
   // 2) Sube otro CV solo para esta oferta.
   await candidate.goto(`/es/empleos/${withUpload.slug}`);
-  await candidate.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await candidate.getByRole("button", { name: "Postulación rápida" }).click();
   await cv.getByRole("radio", { name: "Subir otro CV en PDF" }).check();
   const send = dialog.getByRole("button", { name: "Enviar postulación" });
   await expect(send).toBeDisabled();
@@ -82,7 +82,7 @@ test("la empresa descarga solo el CV adjunto a la postulación", async ({ browse
 
   // 3) Sin CV.
   await candidate.goto(`/es/empleos/${withoutCv.slug}`);
-  await candidate.getByRole("button", { name: "Postularme rápidamente" }).click();
+  await candidate.getByRole("button", { name: "Postulación rápida" }).click();
   await cv.getByRole("radio", { name: "No adjuntar CV" }).check();
   await expect(cv).toHaveAccessibleDescription(/Sin CV, la empresa no va a poder descargarlo/);
   await dialog.getByRole("button", { name: "Enviar postulación" }).click();

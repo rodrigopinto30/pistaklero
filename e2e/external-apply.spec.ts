@@ -23,16 +23,16 @@ test("una oferta propia puede recibir las postulaciones en otro sitio y la candi
   await page.getByRole("button", { name: "Guardar cambios" }).click();
   await expectToast(page, "Oferta guardada.");
 
-  // La candidata ve "Postularme en otro sitio" (afuera) en vez de la postulación rápida.
+  // La candidata ve "Postularme" (afuera) en vez de la postulación rápida.
   const candidate = await (await browser.newContext()).newPage();
   const candidateId = await signInAsReadyCandidate(candidate, "Eli Externa");
   await candidate.goto(`/es?q=${encodeURIComponent(title)}`);
   const card = candidate.getByRole("article").filter({ hasText: title });
-  await expect(card.getByRole("link", { name: `Postularme en otro sitio: ${title} (se abre en una pestaña nueva)` })).toBeVisible();
-  await expect(card.getByRole("button", { name: /Postularme rápidamente/ })).toHaveCount(0);
+  await expect(card.getByRole("link", { name: `Postularme a ${title} en otro sitio (se abre en una pestaña nueva)` })).toBeVisible();
+  await expect(card.getByRole("button", { name: /Postulación rápida/ })).toHaveCount(0);
 
   await card.getByRole("link", { name: title, exact: true }).click();
-  await expect(candidate.getByRole("button", { name: "Postularme rápidamente" })).toHaveCount(0);
+  await expect(candidate.getByRole("button", { name: "Postulación rápida" })).toHaveCount(0);
   await expect(candidate.getByRole("region", { name: "Cómo sigue" })).toContainText("Llevás el seguimiento en Mis postulaciones");
   // La escribió la empresa acá: no lleva el aviso de "es un resumen".
   await expect(candidate.getByText("Este es un resumen de una oferta publicada en otro sitio")).toHaveCount(0);
@@ -40,7 +40,7 @@ test("una oferta propia puede recibir las postulaciones en otro sitio y la candi
   const [portal, portalRequest] = await Promise.all([
     candidate.waitForEvent("popup"),
     candidate.context().waitForEvent("request", (request) => request.url() === `https://${domain}/trabaja-con-nosotros`),
-    candidate.getByRole("link", { name: /^Postularme en otro sitio \(se abre/ }).click(),
+    candidate.getByRole("link", { name: /^Postularme \(en otro sitio/ }).click(),
   ]);
   expect(portalRequest.url()).toBe(`https://${domain}/trabaja-con-nosotros`);
   // Se postula allá y vuelve: "¿Te postulaste?"

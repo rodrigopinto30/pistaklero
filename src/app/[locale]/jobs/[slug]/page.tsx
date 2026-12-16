@@ -245,8 +245,8 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
                 track={viewer.mode === "candidate"}
                 className={buttonVariants({ variant: "outline-primary", size: "lg", className: "w-full gap-2" })}
               >
+                {t("detail.applyExternal")}
                 {/* Un posteo (LinkedIn, X…) dice ahí cómo postularse: no es un formulario. */}
-                {job.external_is_post ? t("detail.viewPost") : t("detail.applyExternal")}
                 <span className="sr-only"> {t(job.external_is_post ? "detail.newTabPost" : "detail.newTab")}</span>
               </ExternalApplyLink>
             </div>

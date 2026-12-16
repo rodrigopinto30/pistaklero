@@ -659,11 +659,11 @@
         "basedOn": "Lo calculamos con {count} ofertas {seniority} parecidas de los últimos 12 meses.",
         "disclaimer": "Es una referencia nuestra, no lo que ofrece esta empresa. ¡Preguntalo en la entrevista!"
       },
-      "applyExternal": "Postularme en otro sitio",
+      "applyExternal": "Postularme",
       "external": "Oferta externa",
       "closed": "Esta oferta ya no recibe postulaciones.",
       "verified": "Empresa verificada",
-      "newTab": "(se abre en una pestaña nueva)",
+      "newTab": "(en otro sitio, se abre en una pestaña nueva)",
       "poster": {
         "title": "Publicada por",
         "fallbackRole": "Equipo de {company}",
@@ -672,7 +672,6 @@
       "global": "Global",
       "salaryNegotiable": "aproximado, a negociar",
       "ended": "La búsqueda finalizó: esta oferta ya no recibe postulaciones.",
-      "viewPost": "Ver la publicación original",
       "newTabPost": "(se abre en una pestaña nueva, ahí dice cómo postularse)"
     },
     "viewApplicants": "Ver postulantes",
@@ -688,7 +687,7 @@
       "savedLabel": "Guardado en tu lista",
       "savedToast": "Empleo guardado. Lo encontrás en Guardados.",
       "unsavedToast": "Lo sacaste de tus guardados.",
-      "applyTo": "Postularme rápidamente a {title}",
+      "applyTo": "Postulación rápida a {title}",
       "applied": "Te postulaste",
       "appliedToast": "¡Listo! Te postulaste a {title}.",
       "needsAnswers": "Esta oferta tiene preguntas: respondelas para postularte.",
@@ -699,8 +698,7 @@
         "limit_reached": "Llegaste a 500 empleos guardados. Sacá alguno para sumar otro.",
         "unknown": "No pudimos guardar el empleo. Probá de nuevo."
       },
-      "applyExternalTo": "Postularme en otro sitio: {title} (se abre en una pestaña nueva)",
-      "viewPostOf": "Ver la publicación original de {title}, que dice cómo postularse (se abre en una pestaña nueva)"
+      "applyExternalTo": "Postularme a {title} en otro sitio (se abre en una pestaña nueva)"
     },
     "verified": "Empresa verificada",
     "applyHint": "En Pistaklero las postulaciones llegan ordenadas a tu panel. Si preferís tu portal, cargá el link.",
@@ -853,7 +851,7 @@
     "removeFilter": "Quitar el filtro {filter}"
   },
   "Apply": {
-    "apply": "Postularme rápidamente",
+    "apply": "Postulación rápida",
     "send": "Enviar postulación",
     "sending": "Enviando…",
     "cancel": "Cancelar",
@@ -877,7 +875,6 @@
       "invalid": "Revisá el archivo: tiene que ser un PDF de hasta 5 MB y 10 páginas."
     },
     "success": "¡Listo! Tu postulación fue enviada. Seguí su estado en Mis postulaciones.",
-    "signInToApply": "Ingresá para postularte",
     "onlyCandidates": "Solo las cuentas de candidato pueden postularse.",
     "alreadyApplied": "Ya te postulaste:",
     "viewApplications": "Ver mis postulaciones",
@@ -895,7 +892,7 @@
       "unknown": "No pudimos enviar la postulación. Probá de nuevo."
     },
     "successToast": "¡Listo! Tu postulación fue enviada. 🚀",
-    "applyExternal": "Postularme en otro sitio",
+    "applyExternal": "Postularme",
     "tips": {
       "title": "Tip: completá tu perfil para tener más chances",
       "intro": "Podés postularte igual. Pero las empresas responden más a los perfiles completos. Te falta:",
@@ -904,8 +901,7 @@
       "skills": "Tus habilidades: las empresas buscan por ellas",
       "photo": "Una foto de perfil",
       "bio": "Unas líneas sobre vos en «Sobre mí»"
-    },
-    "viewPost": "Ver la publicación original"
+    }
   },
   "Applications": {
     "cvSent": "CV que enviaste:",
@@ -1208,7 +1204,7 @@
     "companyName": "Empresa",
     "companyWebsite": "Sitio de la empresa",
     "externalUrl": "Enlace a la oferta o al posteo original",
-    "externalUrlHint": "Ahí se postulan las personas (https). Si es un posteo de LinkedIn u otra red, el botón dice «Ver la publicación original».",
+    "externalUrlHint": "Ahí se postulan las personas (https): puede ser la oferta o el posteo original.",
     "summary": "Resumen",
     "summaryHint": "Con tus palabras, entre 20 y 600 caracteres: no se copia la descripción original.",
     "salary": "Salario (si la oferta lo informa)",

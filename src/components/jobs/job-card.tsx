@@ -1,4 +1,4 @@
-import { Building2, ExternalLink, Laptop, MapPin, Signal } from "lucide-react";
+import { Building2, ExternalLink, Laptop, MapPin, Signal, Zap } from "lucide-react";
 import { JobOwnerMenu } from "./job-owner-menu";
 import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
@@ -33,23 +33,24 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
   const jobHref = { pathname: "/jobs/[slug]" as const, params: { slug: job.slug } };
   const companyName = isConfidentialCompany(job.company_slug) ? (await getTranslations("Jobs"))("confidentialCompany") : job.company_name;
   const applyLink = (href: Parameters<typeof Link>[0]["href"]) => (
-    <Link href={href} aria-label={t("applyTo", { title: job.title })} className={buttonVariants({ className: "relative z-10 w-full rounded-full" })}>
+    <Link href={href} aria-label={t("applyTo", { title: job.title })} className={buttonVariants({ className: "relative z-10 w-full gap-1.5 rounded-full" })}>
+      <Zap aria-hidden="true" className="size-4" />
       {tApply("apply")}
     </Link>
   );
 
-  // Afuera (ofertas importadas o con link propio): con borde, para no confundirlo con la postulación rápida.
+  // Dos botones y nada más: "⚡ Postulación rápida" (acá) y "Postularme ↗" (en otro sitio: importadas,
+  // con link propio o posteos). El de afuera va con borde, para no confundirlos.
   const externalLink = (track: boolean) => (
     <ExternalApplyLink
       jobId={job.id}
       title={job.title}
       company={companyName}
       track={track}
-      ariaLabel={job.external_post ? t("viewPostOf", { title: job.title }) : t("applyExternalTo", { title: job.title })}
+      ariaLabel={t("applyExternalTo", { title: job.title })}
       className={buttonVariants({ variant: "outline-primary", className: "relative z-10 w-full gap-1.5 rounded-full" })}
     >
-      {/* Si el enlace es un posteo (LinkedIn, X…), ahí se ve cómo postularse: no es un formulario. */}
-      {job.external_post ? tApply("viewPost") : tApply("applyExternal")}
+      {tApply("applyExternal")}
     </ExternalApplyLink>
   );
 
@@ -106,8 +107,7 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
           {job.company_verified && !confidential && <VerifiedBadge label={t("verified")} />}
         </span>
         <span className="ml-auto flex items-center gap-2">
-          {/* Con "Ver la publicación original" en el botón, la insignia sobra. */}
-          {job.source === "imported" && !job.external_post && (
+          {job.source === "imported" && (
             <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
               <ExternalLink aria-hidden="true" className="size-3" />
               {t("detail.external")}
