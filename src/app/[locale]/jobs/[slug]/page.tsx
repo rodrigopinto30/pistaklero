@@ -122,7 +122,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
             ) : null}
             {job.external_employer && (
               <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-medium break-words">{companyName}</span>
+                <span className="min-w-0 font-medium wrap-anywhere">{companyName}</span>
                 {job.employer_name && <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{t("detail.externalEmployer")}</span>}
                 {job.employer_website && (
                   <a href={job.employer_website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-6 items-center gap-1 text-sm text-violet underline-offset-4 hover:underline">

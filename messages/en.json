@@ -1274,7 +1274,7 @@
       "view": "View job",
       "another": "Import another job"
     },
-    "companyWebsiteHint": "Optional. Shown as a link on the job."
+    "companyWebsiteHint": "Shown as a link on the job."
   },
   "Settings": {
     "metaTitle": "Settings",

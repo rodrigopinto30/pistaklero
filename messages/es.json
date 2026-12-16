@@ -1274,7 +1274,7 @@
       "view": "Ver oferta",
       "another": "Importar otra oferta"
     },
-    "companyWebsiteHint": "Opcional. Se muestra como enlace en la oferta."
+    "companyWebsiteHint": "Se muestra como enlace en la oferta."
   },
   "Settings": {
     "metaTitle": "Ajustes",
