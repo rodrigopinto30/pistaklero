@@ -1869,10 +1869,13 @@
   "ExternalApply": {
     "title": "¿Te postulaste? 📝",
     "body": "Abriste «{title}» en {company}. Si te postulaste, la sumamos a Mis postulaciones para que lleves el registro.",
+    "guestBody": "Abriste «{title}» en {company}. Si te postulaste, ingresá o creá tu cuenta y la sumamos a Mis postulaciones para que lleves el registro.",
     "yes": "Sí, me postulé",
     "no": "No, todavía no",
     "recorded": "Listo, la sumamos a Mis postulaciones. ✅",
+    "recordedNamed": "Listo, sumamos «{title}» a Mis postulaciones. ✅",
     "error": "No pudimos guardarla. Probá de nuevo desde la oferta.",
+    "errorNamed": "No pudimos guardar «{title}». Probá de nuevo desde la oferta.",
     "mark": "Ya me postulé"
   },
   "Notifications": {

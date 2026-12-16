@@ -8,7 +8,7 @@ import { writePendingExternal } from "@/lib/applications/external";
 /**
  * "Postularme" cuando la postulación es en otro sitio: abre ese sitio en una pestaña nueva (pasando
  * por nuestra ruta, que cuenta el clic) y deja anotado que, al volver, hay que preguntar
- * "¿Te postulaste?" (solo a candidatas: `track`).
+ * "¿Te postulaste?" (a candidatas y a quien no ingresó: `track`).
  */
 export function ExternalApplyLink({
   jobId,
@@ -29,7 +29,7 @@ export function ExternalApplyLink({
 }) {
   const userId = useAccountId();
   const remember = () => {
-    if (track && userId) writePendingExternal({ jobId, title, company, at: Date.now(), userId });
+    if (track) writePendingExternal({ jobId, title, company, at: Date.now(), userId });
   };
   return (
     <a

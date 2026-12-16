@@ -15,6 +15,7 @@ import type { AppLocale } from "@/i18n/routing";
 import { GuestAction } from "@/components/pending/guest-action";
 import { ExternalApplyLink } from "./external-apply-link";
 import { AppliedLink } from "./applied-link";
+import { RequirementChips } from "./requirement-chips";
 import type { JobViewer } from "@/lib/jobs/viewer";
 import { buttonVariants } from "@/components/ui/button";
 import { QuickApplyButton } from "./quick-apply-button";
@@ -73,7 +74,7 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
         </GuestAction>
       );
     }
-    return job.external_apply ? externalLink(false) : applyLink({ pathname: "/sign-in", query: { next: `${jobPath}?postular=1` } });
+    return job.external_apply ? externalLink(true) : applyLink({ pathname: "/sign-in", query: { next: `${jobPath}?postular=1` } });
   }
   if (part === "save") return <SaveJobButton jobId={job.id} title={job.title} saved={viewer.saved.has(job.id)} className="-m-2" />;
   if (!job.external_apply) return <QuickApplyButton jobId={job.id} slug={job.slug} title={job.title} applied={viewer.applied.has(job.id)} />;
@@ -160,16 +161,7 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
           </li>
         )}
       </ul>
-      {requirements.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label={t("detail.skills")} lang={job.language}>
-          {requirements.map((r) => (
-            <li key={r.name} className="rounded-full bg-secondary px-2.5 py-0.5 text-xs">
-              {r.name}
-              {r.years && <span className="text-muted-foreground"> · {t("requirements.years_count", { years: r.years })}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
+      {requirements.length > 0 && <RequirementChips items={requirements} language={job.language} label={t("detail.skills")} compact />}
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         {job.published_at && (
           <p className="text-xs text-muted-foreground">

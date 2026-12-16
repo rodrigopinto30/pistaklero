@@ -91,7 +91,8 @@ export default async function LocaleLayout({
           </main>
           <SiteFooter />
           <BackToTop />
-          {profile?.role === "candidate" && <ExternalApplyCheck />}
+          {/* "¿Te postulaste?": a candidatas y a quien no ingresó (empresas y admins no se postulan). */}
+          {(!profile || profile.role === "candidate") && <ExternalApplyCheck candidate={profile?.role === "candidate"} />}
           {/* El cuestionario, al terminar el alta (el de empresas todavía no se muestra). */}
           {profile?.role === "candidate" && <SurveyPrompt audience="candidate" />}
           {COMPANY_SURVEY_ENABLED && profile && profile.role !== "candidate" && <SurveyPrompt audience="company" />}

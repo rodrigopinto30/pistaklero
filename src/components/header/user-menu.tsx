@@ -5,7 +5,7 @@ import { Bookmark, Briefcase, Building2, ChevronDown, ClipboardList, FileText, L
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { type ComponentProps, useRef } from "react";
-import { writePendingExternal } from "@/lib/applications/external";
+import { forgetExternal } from "@/lib/applications/external";
 import { signOut } from "@/lib/auth/actions";
 import { initialsOf } from "@/components/avatar";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -96,7 +96,7 @@ export function UserMenu({ name, email, photo, entries }: { name: string; email:
               <Menu.Separator className="mx-2 my-1.5 h-px bg-border" />
               <Menu.Item onClick={() => {
                   // Lo que quedó por preguntar ("¿Te postulaste?") no se deja en el navegador.
-                  writePendingExternal(null);
+                  forgetExternal();
                   signOutForm.current?.requestSubmit();
                 }} className={itemClass}>
                 <LogOut aria-hidden="true" />

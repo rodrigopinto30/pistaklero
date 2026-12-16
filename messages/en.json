@@ -1869,10 +1869,13 @@
   "ExternalApply": {
     "title": "Did you apply? 📝",
     "body": "You opened “{title}” at {company}. If you applied, we'll add it to My applications so you can keep track.",
+    "guestBody": "You opened “{title}” at {company}. If you applied, sign in or create your account and we'll add it to My applications so you can keep track.",
     "yes": "Yes, I applied",
     "no": "Not yet",
     "recorded": "Done, it's in My applications. ✅",
+    "recordedNamed": "Done, we added “{title}” to My applications. ✅",
     "error": "We couldn't save it. Try again from the job page.",
+    "errorNamed": "We couldn't save “{title}”. Try again from the job page.",
     "mark": "I already applied"
   },
   "Notifications": {
