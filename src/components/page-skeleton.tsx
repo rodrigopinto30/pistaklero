@@ -47,6 +47,31 @@ function CardSkeleton({ index, list }: { index: number; list: boolean }) {
   );
 }
 
+/** Una tarjeta de empleo: mismos renglones y altos que la de verdad. */
+function JobSkeleton() {
+  return (
+    <li className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-soft">
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-10 shrink-0 rounded-lg" />
+        <Skeleton className="h-3.5 w-1/2" />
+      </div>
+      <div className="flex h-[3.1rem] flex-col justify-center gap-2">
+        <Skeleton className="h-5 w-4/5" />
+      </div>
+      <Skeleton className="h-6 w-1/2" />
+      <Skeleton className="h-5 w-3/5" />
+      <div className="flex h-6 gap-1.5">
+        <Skeleton className="h-6 w-24 rounded-lg" />
+        <Skeleton className="h-6 w-20 rounded-lg" />
+      </div>
+      <Skeleton className="h-6 w-2/5" />
+      <div className="-mx-5 mt-1 border-t border-border px-5 pt-4">
+        <Skeleton className="h-10 w-full rounded-full" />
+      </div>
+    </li>
+  );
+}
+
 /**
  * Lo que se ve mientras llegan las tarjetas de una sección: la forma de la página con bloques que brillan.
  * - Aparece recién a los 150 ms: si la página llega antes, no hay parpadeo.
@@ -62,8 +87,8 @@ export function PageSkeleton({
 }: {
   /** El mismo ancho que la página, para que no salte al llegar. */
   width?: "max-w-3xl" | "max-w-4xl" | "max-w-5xl" | "max-w-6xl";
-  /** grid: tarjetas en columnas; list: filas una debajo de otra. */
-  layout?: "grid" | "list";
+  /** grid: tarjetas en columnas; list: filas una debajo de otra; jobs: tarjetas de empleo, todas iguales. */
+  layout?: "grid" | "list" | "jobs";
   count?: number;
   /** Título y bajada de la página (Empleos no los muestra). */
   heading?: boolean;
@@ -82,10 +107,8 @@ export function PageSkeleton({
       <div aria-hidden="true">
         <Skeleton className="h-4 w-36" />
       </div>
-      <ul aria-hidden="true" className={layout === "list" ? "flex flex-col gap-3" : "columns-1 gap-4 sm:columns-2 lg:columns-3"}>
-        {Array.from({ length: count }, (_, index) => (
-          <CardSkeleton key={index} index={index} list={layout === "list"} />
-        ))}
+      <ul aria-hidden="true" className={{ list: "flex flex-col gap-3", grid: "columns-1 gap-4 sm:columns-2 lg:columns-3", jobs: "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" }[layout]}>
+        {Array.from({ length: count }, (_, index) => (layout === "jobs" ? <JobSkeleton key={index} /> : <CardSkeleton key={index} index={index} list={layout === "list"} />))}
       </ul>
     </div>
   );

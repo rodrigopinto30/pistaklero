@@ -292,7 +292,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
             {openJobs.length === 0 ? (
               <p className="rounded-2xl bg-card p-6 text-muted-foreground shadow-soft">{t("noJobs")}</p>
             ) : (
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {openJobs.map((job) => (
                   <li key={job.id}>
                     <JobCard job={job} locale={locale} viewer={viewer ?? undefined} />

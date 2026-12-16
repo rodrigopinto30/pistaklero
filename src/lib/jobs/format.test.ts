@@ -5,6 +5,12 @@ const job = { salary_min: 1000, salary_max: 1500, salary_currency: "USD", salary
 const bounds = { upTo: (amount: string) => `Hasta ${amount}`, from: (amount: string) => `Desde ${amount}` };
 
 describe("formatSalaryRange", () => {
+  it("en las tarjetas abrevia las cifras grandes sin perder precisión", () => {
+    const big = { ...job, salary_min: 1_250_000, salary_max: 2_500_000, salary_currency: "ARS" };
+    expect(formatSalaryRange(big, "es", bounds, { compact: true })).toMatch(/^1,25.2,5\sM\sARS$/);
+    expect(formatSalaryRange(job, "en", bounds, { compact: true })).toBe("$1,000 – $1,500");
+  });
+
   it("formatea el rango con la moneda y el idioma", () => {
     expect(formatSalaryRange(job, "en", bounds)).toBe("$1,000 – $1,500");
     expect(formatSalaryRange(job, "es", bounds)).toMatch(/1000.*1500|1\.000.*1\.500/);

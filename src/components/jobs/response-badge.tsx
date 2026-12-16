@@ -11,13 +11,14 @@ const STYLE: Record<ResponseBadgeValue, { icon: typeof Zap; className: string }>
 };
 
 /** Velocidad de respuesta de la empresa (anti-ghosting). Ícono + texto, nunca solo color. */
-export async function ResponseBadge({ badge }: { badge: ResponseBadgeValue }) {
+export async function ResponseBadge({ badge, compact }: { badge: ResponseBadgeValue; compact?: boolean }) {
   const t = await getTranslations("ResponseBadge");
   const { icon: Icon, className } = STYLE[badge];
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${className}`}>
       <Icon aria-hidden="true" className="size-3.5" />
-      {t(badge)}
+      {/* En las tarjetas va junto a la fecha: la versión corta entra en un renglón. */}
+      {t(compact && badge === "fast" ? "fastShort" : badge)}
     </span>
   );
 }

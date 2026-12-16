@@ -737,7 +737,8 @@
       "remove": "Remove requirement {n}",
       "add": "Add requirement",
       "full": "You reached the maximum of {max} requirements",
-      "years_count": "{years}+ years"
+      "years_count": "{years}+ years",
+      "more": "and {count, plural, one {# more requirement} other {# more requirements}}"
     },
     "ownerMenu": {
       "label": "Options for “{title}”",
@@ -1408,6 +1409,7 @@
   "ResponseBadge": {
     "new": "New on Pistaklero",
     "fast": "Replies within 48 h",
+    "fastShort": "Replies in 48 h",
     "medium": "Takes ~1 week",
     "slow": "Low response rate"
   },

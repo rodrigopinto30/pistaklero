@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { confirmDialog, expect, expectToast, jobSlug, expectNoA11yViolations, onboardAsCompany, signIn, test, uniqueEmail } from "./support/fixtures";
+import { admin, confirmDialog, expect, expectToast, jobSlug, expectNoA11yViolations, onboardAsCompany, publishJobFor, signIn, test, uniqueEmail } from "./support/fixtures";
 
 async function newCompany(page: Page) {
   const domain = `ofertas-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.com`;
@@ -241,4 +241,46 @@ test("la fecha de cierre es opcional y se elige con el mouse en un calendario", 
   await page.waitForURL(/\/es\/empleos\//);
   await expect(page.getByRole("heading", { level: 1, name: "Analista con fecha" })).toBeVisible();
   await expect(page.getByText(/Vence el/).filter({ visible: true })).toHaveCount(0);
+});
+
+test("las tarjetas de empleo miden todas lo mismo y los requisitos que no entran se cuentan con «+N»", async ({ page, browser }) => {
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const domain = `fichas-${run}.com`;
+  await signIn(page, uniqueEmail("rrhh", domain));
+  await onboardAsCompany(page, `Fichas ${run}`, domain);
+  // Una con de todo y muy largo; la otra, casi vacía.
+  const full = await publishJobFor(`Fichas ${run}`, `Zz${run} Analista de calidad con automatización y pruebas de punta a punta`);
+  await admin.from("jobs").update({ city: "San Fernando del Valle de Catamarca", work_mode: "hybrid", countries: ["AR"], salary_min: 1500000, salary_max: 2500000, salary_currency: "ARS", salary_negotiable: true }).eq("id", full.id);
+  const names = ["Pruebas manuales y exploratorias de punta a punta", "Git", "Postman", "Swagger", "SoapUI", "Jira", "Scrum", "SQL", "Git", "Inglés"];
+  await admin.from("job_requirements").insert(names.map((name, i) => ({ job_id: full.id, position: i + 1, name, years: i === 0 ? 2 : null })));
+  const short = await publishJobFor(`Fichas ${run}`, `Zz${run} QA`);
+  await admin.from("jobs").update({ salary_min: null, salary_max: null, salary_currency: null, salary_period: null, salary_basis: null }).eq("id", short.id);
+
+  for (const viewport of [{ width: 1366, height: 900 }, { width: 1024, height: 768 }, { width: 640, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 700 }]) {
+    const visitor = await (await browser.newContext({ viewport })).newPage();
+    await visitor.goto(`/es?q=Zz${run}`);
+    const cards = visitor.getByRole("article");
+    await expect(cards).toHaveCount(2);
+    // En el celular van una debajo de otra: que midan igual no sale de compartir fila.
+    const heights = await cards.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().height));
+    expect(heights[0]).toBe(heights[1]);
+    const long = cards.filter({ hasText: "automatización" });
+    const chips = long.getByRole("list", { name: "Requisitos" }).getByRole("listitem");
+    await expect(chips).toHaveCount(3);
+    await expect(chips.last()).toContainText("y 8 requisitos más");
+    // El requisito corto no queda aplastado por el largo, y el período del sueldo siempre se ve.
+    const git = chips.nth(1).getByText("Git", { exact: true }).locator("..");
+    expect(await git.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const period = long.getByText("· por mes");
+    const [periodBox, cardBox] = [(await period.boundingBox())!, (await long.boundingBox())!];
+    expect(periodBox.x + periodBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width);
+    // Las tarjetas entran en la pantalla (a 320 px el que todavía no entra es el encabezado).
+    expect(await cards.evaluateAll((items) => items.every((item) => item.getBoundingClientRect().right <= document.documentElement.clientWidth && item.scrollWidth <= item.clientWidth))).toBe(true);
+    await expectNoA11yViolations(visitor);
+    await visitor.screenshot({ path: `test-results/tarjetas-${viewport.width}.png`, fullPage: true });
+    // Toda la tarjeta abre la oferta, no solo el título.
+    await long.getByText("· por mes").click({ force: true });
+    await expect(visitor).toHaveURL(new RegExp(full.slug));
+    await visitor.close();
+  }
 });

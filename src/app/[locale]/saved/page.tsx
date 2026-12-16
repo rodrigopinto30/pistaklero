@@ -95,7 +95,7 @@ export default async function SavedPage() {
               </Link>
             </div>
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {open.map((job) => (
                 <li key={job.id}>
                   <JobCard job={job} locale={locale} viewer={viewer} />
