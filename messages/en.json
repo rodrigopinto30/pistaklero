@@ -2003,6 +2003,7 @@
     "empty": "You haven't posted any jobs yet. Start with the first one!",
     "emptyFiltered": "No jobs match those filters.",
     "more": "Show more",
+    "capped": "Showing {shown} of {total}: use the search or the filters to see the rest.",
     "newBadge": "New",
     "importedBadge": "Imported",
     "createdBy": "by {name}",

@@ -63,9 +63,10 @@ begin
              '{}'::jsonb),
     (select count(*) from public.external_apply_clicks c where c.job_id = b.id),
     count(*) over (),
-    b.source = 'imported',
-    case when b.source = 'imported' then c.name end,
-    b.source = 'imported' and c.is_confidential
+    -- "Importada" es la de otra empresa que ve el admin; la que ya es de quien mira, una más.
+    b.source = 'imported' and b.company_id <> v_company,
+    case when b.source = 'imported' and b.company_id <> v_company then c.name end,
+    b.source = 'imported' and b.company_id <> v_company and c.is_confidential
   from base b
   join public.companies c on c.id = b.company_id
   left join public.people pe on pe.user_id = b.created_by

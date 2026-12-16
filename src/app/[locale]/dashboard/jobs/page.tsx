@@ -176,7 +176,8 @@ export default async function MyJobsPage({ searchParams }: PageProps<"/[locale]/
         clearHref="/dashboard/jobs"
       />
 
-      <p role="status" className="text-sm text-muted-foreground">
+      {/* Recibe el foco cuando la tarjeta que lo tenía sale de la lista. */}
+      <p id="my-jobs-count" tabIndex={-1} role="status" className="scroll-mt-44 text-sm text-muted-foreground">
         {t("count", { count: total })}
       </p>
 
@@ -203,6 +204,8 @@ export default async function MyJobsPage({ searchParams }: PageProps<"/[locale]/
           )}
         </div>
       )}
+
+      {rows.length >= 50 && rows.length < total && <p className="text-center text-sm text-muted-foreground">{t("capped", { shown: rows.length, total })}</p>}
 
       {rows.length < total && page < 10 && rows.length < 50 && (
         <Link href={{ pathname: "/dashboard/jobs", query: { ...filters, page: String(page + 1) } }} className={buttonVariants({ variant: "outline", className: "self-center" })}>
@@ -244,8 +247,9 @@ async function MyJobRow({ row, highlighted, locale, admin }: { row: Row; highlig
       data-highlighted={highlighted || undefined}
       className={cn("flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-soft transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-soft-lg", highlighted && "bg-primary/5 ring-2 ring-primary")}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1.5">
+      {/* Sin flex-wrap: el ⋮ se queda a la derecha (abajo a la izquierda, su menú se salía de la pantalla). */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <JobStatusBadge status={row.status} validThrough={row.valid_through} />
             {row.imported && <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{t("importedBadge")}</span>}
@@ -259,7 +263,7 @@ async function MyJobRow({ row, highlighted, locale, admin }: { row: Row; highlig
           <p className="text-sm text-muted-foreground">{details.join(" · ")}</p>
         </div>
         {/* Todas las acciones van en el menú ⋮, como en el resto de las tarjetas. */}
-        <JobOwnerMenu jobId={row.id} title={row.title} status={row.status} applicants={!row.external} admin={admin ? { imported: row.imported, slug: row.slug } : undefined} className="pr-1" />
+        <JobOwnerMenu jobId={row.id} title={row.title} status={row.status} applicants={!row.external} admin={admin ? { imported: row.imported, slug: row.slug } : undefined} focusFallback="my-jobs-count" className="shrink-0 pr-1" />
       </div>
       <JobStatTiles stats={row} compact />
     </article>

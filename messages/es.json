@@ -2003,6 +2003,7 @@
     "empty": "Todavía no publicaste ofertas. ¡Empezá por la primera!",
     "emptyFiltered": "Ninguna oferta coincide con esos filtros.",
     "more": "Ver más",
+    "capped": "Se muestran {shown} de {total}: usá el buscador o los filtros para ver el resto.",
     "newBadge": "Nueva",
     "importedBadge": "Importada",
     "createdBy": "por {name}",

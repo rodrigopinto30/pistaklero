@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(7);
+select plan(8);
 
 select tests.create_user('admin@importadas.pgtap.test') as admin \gset
 select public.make_admin('admin@importadas.pgtap.test');
@@ -54,6 +54,19 @@ select results_eq(
   $$select title, imported, employer_name from public.company_job_stats(p_include_imported => true)$$,
   $$values ('Ajenazeta propia'::text, false, null::text)$$,
   'las propias siguen igual'
+);
+reset role;
+
+-- Una importada que ya es de una empresa (se la transfirieron) es una oferta más de las suyas.
+select tests.authenticate_as(:'admin');
+insert into public.jobs (company_id, source, external_provider, external_url, title, summary, language, seniority, employment_type, work_mode, status)
+values (:'otra', 'imported', 'manual', 'https://ajena.pgtap.test/9', 'Ajenazeta importada', 'Resumen de la oferta importada.', 'es', 'junior', 'full_time', 'remote', 'published');
+reset role;
+select tests.authenticate_as(:'rrhh');
+select results_eq(
+  $$select imported, employer_name from public.company_job_stats(p_query => 'Ajenazeta importada', p_include_imported => true)$$,
+  $$values (false, null::text)$$,
+  'la dueña la gestiona desde su panel, como las demás'
 );
 reset role;
 

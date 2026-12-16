@@ -2,7 +2,7 @@
 
 import { Copy, Eye, EyeOff, Flag, MoreVertical, Pencil, SquareArrowOutUpRight, Trash2, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { deleteJobFromCard, duplicateJob, endJobSearch, setJobVisibilityFromCard } from "@/app/[locale]/dashboard/jobs/actions";
 import type { JobStatus } from "@/components/jobs/job-status-badge";
 import { EndSearchReasons } from "./end-search-reasons";
@@ -33,6 +33,7 @@ export function JobOwnerMenu({
   duplicate = false,
   leaveOnDelete = false,
   admin,
+  focusFallback,
   className,
 }: {
   jobId: string;
@@ -49,6 +50,8 @@ export function JobOwnerMenu({
   leaveOnDelete?: boolean;
   /** Quien mira es admin. `imported`: la oferta es de otra empresa (la cargó a mano), no se gestiona como propia. */
   admin?: { imported: boolean; slug: string };
+  /** En un listado: adónde va el foco si esta tarjeta sale de la lista (borrada, o ya no coincide con el filtro). */
+  focusFallback?: string;
   className?: string;
 }) {
   const hidden = status === "closed";
@@ -65,6 +68,15 @@ export function JobOwnerMenu({
   const menu = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const wrapper = useRef<HTMLDivElement>(null);
+
+  // Al desmontarse (antes de sacarlo del DOM) todavía se sabe si tenía el foco.
+  useLayoutEffect(() => {
+    const node = wrapper.current;
+    return () => {
+      if (focusFallback && node?.contains(document.activeElement)) document.getElementById(focusFallback)?.focus();
+    };
+  }, [focusFallback]);
 
   useEffect(() => {
     if (!open) return;
@@ -123,7 +135,7 @@ export function JobOwnerMenu({
   const item = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm outline-offset-[-2px] hover:bg-muted focus-visible:bg-muted";
 
   return (
-    <div className={cn("relative z-10", className)}>
+    <div ref={wrapper} className={cn("relative z-10", className)}>
       <button
         ref={button}
         type="button"

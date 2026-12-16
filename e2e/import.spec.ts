@@ -224,7 +224,12 @@ test("el admin ve en «Mis ofertas» las que importó, también ocultas, y las g
 
   // Desde el menú ⋮: volver a publicar, ocultar y borrar, sin salir de la lista.
   const menu = row.getByRole("button", { name: `Opciones de «${title}»` });
+  // En el celular el menú se abre entero dentro de la pantalla.
+  await page.setViewportSize({ width: 390, height: 844 });
   await menu.click();
+  const box = (await page.getByRole("menu").boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
   await expect(page.getByRole("menuitem", { name: "Editar" })).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Volver a publicar" }).click();
   await expect(row.getByText("Publicada", { exact: true })).toBeVisible();
@@ -236,6 +241,8 @@ test("el admin ve en «Mis ofertas» las que importó, también ocultas, y las g
   await page.getByRole("menuitem", { name: "Borrar" }).click();
   await confirmDialog(page, "Sí, borrar");
   await expect(row).toHaveCount(0);
+  // Sin la tarjeta, el foco no queda en la nada: va al total de ofertas.
+  await expect(page.locator("#my-jobs-count")).toBeFocused();
   await expect(page).toHaveURL(new RegExp(`/es/panel/ofertas\\?q=${run}`));
 });
 

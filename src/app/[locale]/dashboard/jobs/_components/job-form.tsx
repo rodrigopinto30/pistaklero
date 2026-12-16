@@ -206,10 +206,10 @@ export function JobFields({
             {t("requirements.hint")}
           </p>
           {errors.requirements && (
-            <p className="text-sm text-destructive">{tForm(`errors.${errors.requirements.code}`, { limit: errors.requirements.limit ?? 0 })}</p>
+            <p id={`${prefix}-requirements-error`} className="text-sm text-destructive">{tForm(`errors.${errors.requirements.code}`, { limit: errors.requirements.limit ?? 0 })}</p>
           )}
           {/* Se vuelve a montar con lo enviado: así, después de un error, cada fila conserva lo escrito. */}
-          <RequirementsEditor key={v("requirements")} initial={parseRequirements(v("requirements"))} invalid={Boolean(errors.requirements)} hintId={`${prefix}-requirements-hint`} />
+          <RequirementsEditor key={v("requirements")} initial={parseRequirements(v("requirements"))} invalid={Boolean(errors.requirements)} hintId={errors.requirements ? `${`${prefix}-requirements-error`} ${`${prefix}-requirements-hint`}` : `${prefix}-requirements-hint`} />
         </Fieldset>
 
         <Fieldset legend={t("sections.apply")} hint={t("applyHint")}>
