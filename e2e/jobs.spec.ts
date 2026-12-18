@@ -207,6 +207,69 @@ test("una oferta puede no tener salario, ser para varios países o global, y mar
   await expect(page.getByRole("banner").or(page.getByRole("main")).getByText("Global", { exact: true }).first()).toBeVisible();
 });
 
+test("una oferta indica su horario y zona horaria, y quien la mira lo ve también en su hora", async ({ page, browser }) => {
+  await newCompany(page);
+  await page.goto("/es/panel/ofertas/nueva");
+  const title = `Soporte en horario ${Date.now().toString(36)}`;
+  const main = page.getByRole("main");
+  await main.getByLabel(/^Puesto/).fill(title);
+  await main.getByRole("combobox", { name: "Área" }).selectOption({ label: "Datos y analítica" });
+  await page.getByRole("textbox", { name: /^Descripción/ }).click();
+  await page.keyboard.type("Vas a dar soporte a clientes de la región en un horario fijo.");
+
+  // Las horas sin zona horaria no dicen nada; una sola hora tampoco.
+  const schedule = main.getByRole("group", { name: "Horario" });
+  await schedule.getByLabel(/^Desde/).fill("09:00");
+  await page.getByRole("button", { name: "Publicar" }).click();
+  await expect(page.getByText("Completá la hora de inicio y la de fin, o dejá las dos vacías.")).toBeVisible();
+  await schedule.getByLabel(/^Hasta/).fill("18:00");
+  await page.getByRole("button", { name: "Publicar" }).click();
+  await expect(page.getByText("Elegí la zona horaria: sin ella, las horas no dicen nada.")).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  // La zona se busca por ciudad o por país, y el horario puede ser flexible.
+  const zone = schedule.getByRole("combobox", { name: /^Zona horaria/ });
+  await zone.fill("buenos aires");
+  await zone.press("Enter");
+  await expect(zone).toHaveValue("Buenos Aires (GMT-3)");
+  await schedule.getByRole("checkbox", { name: /^Horario flexible/ }).check();
+  await page.getByRole("button", { name: "Publicar" }).click();
+  await page.waitForURL(/\/es\/panel\/ofertas\?nueva=/);
+  await page.locator("article[data-highlighted]").getByRole("link", { name: title }).click();
+  await page.getByRole("link", { name: "Ver oferta publicada" }).click();
+  await expect(page.getByText("09:00 – 18:00 · Buenos Aires (GMT-3)")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Horario flexible" })).toBeVisible();
+  const detailUrl = page.url();
+
+  // Quien mira desde otra zona lo ve también en su hora (Kolkata, sin horario de verano: 12:00 UTC es 17:30).
+  const india = await (await browser.newContext({ timezoneId: "Asia/Kolkata" })).newPage();
+  await india.goto(detailUrl);
+  await expect(india.getByText(/En tu zona horaria, Kolkata \(GMT\+5:30\): 17:30\s–\s02:30/)).toBeVisible();
+  await india.close();
+  // Desde la misma zona, lo dice.
+  const sameZone = await (await browser.newContext({ timezoneId: "America/Argentina/Buenos_Aires" })).newPage();
+  await sameZone.goto(detailUrl);
+  await expect(sameZone.getByText("Es la misma hora en tu zona.")).toBeVisible();
+  await expectNoA11yViolations(sameZone);
+  await sameZone.close();
+
+  // Al editar, vuelve lo cargado; se puede dejar solo la zona (sin horas) y sin horario flexible.
+  await page.goBack();
+  await page.getByRole("link", { name: "Editar" }).first().click();
+  const editSchedule = page.getByRole("main").getByRole("group", { name: "Horario" });
+  await expect(editSchedule.getByLabel(/^Desde/)).toHaveValue("09:00");
+  await expect(editSchedule.getByLabel(/^Hasta/)).toHaveValue("18:00");
+  await expect(editSchedule.getByRole("combobox", { name: /^Zona horaria/ })).toHaveValue("Buenos Aires (GMT-3)");
+  await expect(editSchedule.getByRole("checkbox", { name: /^Horario flexible/ })).toBeChecked();
+  await editSchedule.getByLabel(/^Desde/).fill("");
+  await editSchedule.getByLabel(/^Hasta/).fill("");
+  await editSchedule.getByRole("checkbox", { name: /^Horario flexible/ }).uncheck();
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expectToast(page, "Oferta guardada.");
+  await page.goto(detailUrl);
+  await expect(page.getByText("Horario de Buenos Aires (GMT-3)")).toBeVisible();
+});
+
 test("la fecha de cierre es opcional y se elige con el mouse en un calendario", async ({ page }) => {
   await newCompany(page);
   await page.goto("/es/panel/ofertas/nueva");

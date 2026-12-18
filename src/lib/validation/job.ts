@@ -4,6 +4,8 @@ import { z } from "zod";
 import { today } from "@/lib/jobs/closing-date";
 import { REGION_CODES } from "@/lib/regions";
 import { COUNTRY_CODES } from "@/lib/geo";
+import { isClock } from "@/lib/jobs/schedule";
+import { canonicalTimeZone } from "@/lib/timezones";
 import { optionalHttpsUrl } from "./onboarding";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "./profile";
 
@@ -23,6 +25,18 @@ const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 const optionalAmount = z.preprocess(
   emptyToUndefined,
   z.coerce.number({ error: "amount_positive" }).positive({ error: "amount_positive" }).max(1_000_000_000).optional()
+);
+
+/** Una hora "HH:MM" (la del input de hora); vacía = sin horario. */
+const optionalClock = z.preprocess(emptyToUndefined, z.string().refine(isClock, { error: "invalid_time" }).optional());
+/** Una zona horaria de la lista (nombre IANA); vacía = sin zona. */
+const optionalTimeZone = z.preprocess(
+  emptyToUndefined,
+  z
+    .string()
+    .refine((id) => canonicalTimeZone(id) !== null, { error: "invalid_timezone" })
+    .transform((id) => canonicalTimeZone(id) as string)
+    .optional()
 );
 
 /** Fecha de cierre: vacía = sin fecha; si está, de hoy en adelante (sin plazo máximo, hasta el año 2100). */
@@ -81,6 +95,11 @@ export const jobSchema = z
     salaryPeriod: z.enum(SALARY_PERIODS),
     salaryBasis: z.enum(SALARY_BASES),
     validThrough: closingDateSchema,
+    // Horario (todo opcional): de qué hora a qué hora, en qué zona horaria, y si es flexible.
+    workHoursStart: optionalClock,
+    workHoursEnd: optionalClock,
+    workTimezone: optionalTimeZone,
+    flexibleHours: z.boolean(),
     requirements: z.array(requirement).max(MAX_REQUIREMENTS),
     question1: question,
     question2: question,
@@ -102,6 +121,13 @@ export const jobSchema = z
       } else if (job.salaryMax > job.salaryMin * 3) {
         ctx.addIssue({ code: "custom", path: ["salaryMax"], message: "range_too_wide" });
       }
+    }
+    // Horario: las dos horas o ninguna; distintas entre sí (puede cruzar la medianoche); y con zona horaria.
+    if ((job.workHoursStart === undefined) !== (job.workHoursEnd === undefined)) {
+      ctx.addIssue({ code: "custom", path: [job.workHoursStart === undefined ? "workHoursStart" : "workHoursEnd"], message: "hours_both" });
+    } else if (job.workHoursStart !== undefined) {
+      if (job.workHoursStart === job.workHoursEnd) ctx.addIssue({ code: "custom", path: ["workHoursEnd"], message: "hours_same" });
+      if (job.workTimezone === undefined) ctx.addIssue({ code: "custom", path: ["workTimezone"], message: "timezone_required" });
     }
     if (job.applyMode === "external" && !job.externalUrl) {
       ctx.addIssue({ code: "custom", path: ["externalUrl"], message: "required" });
@@ -151,6 +177,10 @@ export function jobInputFromForm(formData: FormData) {
     salaryBasis: text("salaryBasis"),
     salaryNegotiable: formData.get("salaryNegotiable") === "on",
     validThrough: text("validThrough"),
+    workHoursStart: text("workHoursStart"),
+    workHoursEnd: text("workHoursEnd"),
+    workTimezone: text("workTimezone"),
+    flexibleHours: formData.get("flexibleHours") === "on",
     requirements: requirementsFromForm(formData),
     question1: { type: text("question1Type") || "none", prompt: text("question1Prompt"), options: text("question1Options") },
     question2: { type: text("question2Type") || "none", prompt: text("question2Prompt"), options: text("question2Options") },

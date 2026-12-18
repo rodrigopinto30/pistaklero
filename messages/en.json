@@ -146,7 +146,12 @@
       "countries_required": "Choose at least one region or country, or select “Not specified” or “Global”.",
       "salary_both": "Fill in both the minimum and the maximum, or leave both empty.",
       "requirement_name": "Each requirement needs a name: years alone aren't enough.",
-      "salary_amount": "Enter the minimum, the maximum or both."
+      "salary_amount": "Enter the minimum, the maximum or both.",
+      "hours_both": "Set both the start and the end hour, or leave both empty.",
+      "hours_same": "The schedule can’t start and end at the same hour.",
+      "timezone_required": "Pick the time zone: without it the hours mean nothing.",
+      "invalid_time": "Enter a valid time, for example 09:00.",
+      "invalid_timezone": "Pick a time zone from the list."
     },
     "noChanges": "Nothing to save yet"
   },
@@ -564,7 +569,8 @@
       "salary": "Salary",
       "questions": "Screening questions",
       "apply": "Where do people apply?",
-      "requirements": "Requirements"
+      "requirements": "Requirements",
+      "schedule": "Schedule"
     },
     "title": "Role",
     "titleHint": "For example: Junior Frontend (React)",
@@ -676,7 +682,16 @@
       "newTabPost": "(opens in a new tab, it says how to apply)",
       "externalEmployer": "External company",
       "employerWebsite": "Company website",
-      "location": "Location"
+      "location": "Location",
+      "schedule": {
+        "hoursIn": "{hours} · {zone}",
+        "zoneOnly": "Time zone: {zone}",
+        "flexible": "Flexible hours",
+        "inYourZone": "In your time zone, {zone}: {hours}",
+        "sameZone": "That is the same time in your time zone.",
+        "dayBefore": "(previous day)",
+        "dayAfter": "(next day)"
+      }
     },
     "viewApplicants": "View applicants",
     "templates": {
@@ -813,7 +828,15 @@
       "asia": "Asia",
       "africa": "Africa",
       "oceania": "Oceania"
-    }
+    },
+    "scheduleHint": "Optional. If the schedule is fixed, set the start and end times and the time zone: people also see it in their own time.",
+    "workHoursStart": "From",
+    "workHoursEnd": "To",
+    "workTimezone": "Time zone",
+    "workTimezoneHint": "Required if you set the hours. Otherwise the job shows only this zone.",
+    "noTimezone": "No time zone",
+    "flexibleHours": "Flexible hours",
+    "flexibleHoursHint": "People can adjust their own schedule."
   },
   "Search": {
     "submit": "Search",
@@ -2231,6 +2254,15 @@
     "selected": "Chosen languages",
     "remove": "Remove {name}",
     "noResults": "No languages with that name."
+  },
+  "TimezonePicker": {
+    "placeholder": "Search a city or a country",
+    "addPlaceholder": "Search a city or a country",
+    "list": "Time zones",
+    "selected": "Selected time zones",
+    "remove": "Remove {name}",
+    "noResults": "No time zones with that name.",
+    "maxReached": "You picked the maximum."
   },
   "Languages": {
     "levels": {

@@ -24,6 +24,10 @@ export function jobRow(d: JobInput) {
     salary_basis: hasSalary ? d.salaryBasis : null,
     salary_negotiable: hasSalary && d.salaryNegotiable,
     valid_through: toValidThrough(d.validThrough),
+    work_hours_start: d.workHoursStart ?? null,
+    work_hours_end: d.workHoursEnd ?? null,
+    work_timezone: d.workTimezone ?? null,
+    flexible_hours: d.flexibleHours,
     // Con link externo, "Postularme" lleva a ese sitio; sin link, se postula acá (postulación rápida).
     external_url: d.applyMode === "external" ? (d.externalUrl ?? null) : null,
   };

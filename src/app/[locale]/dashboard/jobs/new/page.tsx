@@ -26,7 +26,7 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
   await requireRecruiterPage(locale, "/dashboard/jobs/new");
   const t = await getTranslations("Jobs");
   // Lo que esperan quienes buscan trabajo (totales anónimos; null hasta que haya respuestas suficientes).
-  const [{ countries }, { data: stats }] = await Promise.all([loadJobFormOptions(locale), (await createClient()).rpc("candidate_survey_stats")]);
+  const [{ countries, timezones }, { data: stats }] = await Promise.all([loadJobFormOptions(locale), (await createClient()).rpc("candidate_survey_stats")]);
   const insights = stats ? (stats as unknown as SurveyStats) : null;
   const tInsights = await getTranslations("Surveys.candidate.insights");
   const template = findTemplate((await searchParams).plantilla);
@@ -62,6 +62,7 @@ export default async function NewJobPage({ searchParams }: PageProps<"/[locale]/
           formKey={template?.slug ?? "blank"}
           locale={locale}
           countries={countries}
+          timezones={timezones}
           importEnabled={isJobImportEnabled()}
           saved={{
             language: locale,

@@ -137,6 +137,10 @@ export async function duplicateJob(formData: FormData) {
       salary_period: job.salary_period,
       salary_basis: job.salary_basis,
       salary_negotiable: job.salary_negotiable,
+      work_hours_start: job.work_hours_start,
+      work_hours_end: job.work_hours_end,
+      work_timezone: job.work_timezone,
+      flexible_hours: job.flexible_hours,
       // La copia arranca sin fecha de cierre: se elige al revisarla.
       valid_through: NO_CLOSING_DATE,
       external_url: job.external_url,

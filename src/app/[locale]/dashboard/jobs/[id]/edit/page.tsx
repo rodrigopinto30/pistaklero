@@ -4,6 +4,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { requireRecruiterPage } from "@/lib/auth/guards";
 import { closingDay } from "@/lib/jobs/closing-date";
+import { toClock } from "@/lib/jobs/schedule";
+import { canonicalTimeZone } from "@/lib/timezones";
 import { createClient } from "@/lib/supabase/server";
 import type { AppLocale } from "@/i18n/routing";
 import { loadJobFormOptions } from "../../_components/form-data";
@@ -37,6 +39,7 @@ export default async function EditJobPage({ params }: PageProps<"/[locale]/dashb
       jobId={job.id}
       mode={job.status === "draft" ? "draft" : "live"}
       countries={options.countries}
+      timezones={options.timezones}
       saved={{
         title: job.title,
         description: job.description,
@@ -56,6 +59,10 @@ export default async function EditJobPage({ params }: PageProps<"/[locale]/dashb
         salaryBasis: job.salary_basis ?? "gross",
         salaryNegotiable: job.salary_negotiable ? "on" : "",
         validThrough: closingDay(job.valid_through),
+        workHoursStart: toClock(job.work_hours_start) ?? "",
+        workHoursEnd: toClock(job.work_hours_end) ?? "",
+        workTimezone: canonicalTimeZone(job.work_timezone) ?? "",
+        flexibleHours: job.flexible_hours ? "on" : "",
         requirements: JSON.stringify((requirements ?? []).map((r) => ({ name: r.name, years: r.years ? String(r.years) : "" }))),
         question1Type: question(1)?.type ?? "none",
         question1Prompt: question(1)?.prompt ?? "",

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PostingPrefill } from "@/lib/job-import/normalize";
+import type { Option } from "@/lib/search-options";
 import { JobForm, type JobFormValues } from "./job-form";
 import { JobImport } from "./job-import";
 
@@ -12,13 +13,15 @@ import { JobImport } from "./job-import";
 export function NewJobComposer({
   locale,
   countries,
+  timezones,
   saved,
   formKey,
   importEnabled,
   children,
 }: {
   locale: string;
-  countries: { code: string; name: string }[];
+  countries: Option[];
+  timezones: Option[];
   saved: JobFormValues;
   formKey: string;
   importEnabled: boolean;
@@ -43,7 +46,7 @@ export function NewJobComposer({
 
   return (
     <>
-      {importEnabled && <JobImport key={visit} locale={locale} countries={countries} onFill={onFill} />}
+      {importEnabled && <JobImport key={visit} locale={locale} countries={countries} timezones={timezones} onFill={onFill} />}
       {children}
       <div id="job-form" tabIndex={-1} className="scroll-mt-44 focus:outline-none">
         <JobForm
@@ -51,6 +54,7 @@ export function NewJobComposer({
           locale={locale}
           mode="draft"
           countries={countries}
+          timezones={timezones}
           saved={filled ? { ...saved, ...filled.values } : saved}
         />
       </div>
