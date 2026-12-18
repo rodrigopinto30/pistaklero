@@ -1,4 +1,4 @@
-import { Building2, ExternalLink, Laptop, MapPin, Signal, Zap } from "lucide-react";
+import { Briefcase, Building2, ExternalLink, Laptop, Signal, Zap } from "lucide-react";
 import { JobOwnerMenu } from "./job-owner-menu";
 import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
@@ -20,6 +20,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { QuickApplyButton } from "./quick-apply-button";
 import { SaveJobButton } from "./save-job-button";
 import { ResponseBadge } from "./response-badge";
+import { LocationLine } from "./location-line";
 
 export type JobCardData = Database["public"]["Functions"]["search_jobs"]["Returns"][number];
 
@@ -89,8 +90,6 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
   const logo = companyLogoUrl(job.company_logo_path);
   const requirements = (job.requirements ?? []) as { name: string; years: number | null }[];
   const location = jobLocation(job, locale, { global: t("detail.global"), region: (code) => t(`regions.${code as Region}`) });
-  // "+1" aparte, para que no se pierda si el nombre del lugar no entra.
-  const [, place, extra] = location.short?.match(/^(.*?)( \+\d+)?$/) ?? [];
 
   return (
     // Todas miden lo mismo: cada renglón tiene un alto fijo y lo que no entra se corta (entero en la oferta).
@@ -155,25 +154,13 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
           <Signal aria-hidden="true" className="size-4" />
           {t(`seniorityOptions.${job.seniority}`)}
         </li>
-        {location.short && (
-          <li className="flex min-w-0 items-center gap-1">
-            <MapPin aria-hidden="true" className="size-4 shrink-0" />
-            {/* "+1" a la vista; la lista entera al pasar el mouse y para lectores de pantalla. */}
-            {location.short === location.full ? (
-              <span className="truncate">{location.short}</span>
-            ) : (
-              <>
-                {/* relative: por encima del enlace que cubre la tarjeta, para que el mouse llegue al title. */}
-                <span aria-hidden="true" title={location.full ?? undefined} className="relative flex min-w-0 cursor-help">
-                  <span className="truncate">{place}</span>
-                  <span className="shrink-0 whitespace-pre">{extra}</span>
-                </span>
-                <span className="sr-only">{location.full}</span>
-              </>
-            )}
-          </li>
-        )}
+        <li className="flex min-w-0 items-center gap-1">
+          <Briefcase aria-hidden="true" className="size-4 shrink-0" />
+          <span className="truncate">{t(`employmentShort.${job.employment_type}`)}</span>
+        </li>
       </ul>
+      {/* El lugar, con banderas, en su propio renglón: los que entran, y "+N" con el resto. */}
+      {location.full ? <LocationLine places={location.places} city={location.city} full={location.full} /> : <div aria-hidden="true" className="h-5" />}
       {requirements.length > 0 ? <RequirementChips items={requirements} language={job.language} label={t("detail.skills")} max={2} /> : <div aria-hidden="true" className="h-6" />}
       <div className="mt-auto flex h-6 items-center gap-2 overflow-hidden whitespace-nowrap">
         {job.published_at && (

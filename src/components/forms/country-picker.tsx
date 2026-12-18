@@ -3,28 +3,36 @@
 import { Check, ChevronDown, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
+import { Flag } from "@/components/flag";
 import { cn } from "@/lib/utils";
 import { useKeepOnReset } from "./use-keep-on-reset";
 
 type Option = { code: string; name: string };
 
-/** Bandera como imagen (los emojis de bandera no se ven en Windows). Decorativa: el nombre va al lado. */
-export function Flag({ code, className }: { code: string; className?: string }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- SVG chico y estático, desde public/flags.
-    <img
-      src={`/flags/${code.toLowerCase()}.svg`}
-      alt=""
-      width={20}
-      height={14}
-      loading="lazy"
-      className={cn("inline-block h-3.5 w-5 shrink-0 rounded-[3px] object-cover ring-1 ring-black/10", className)}
-    />
-  );
-}
-
 /** Sin tildes ni mayúsculas: "peru" encuentra "Perú". */
 const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+/**
+ * Las opciones que coinciden con lo escrito. Primero el código exacto ("ar" → Argentina), después los
+ * nombres que empiezan así ("uru" → Uruguay antes que Burundi), después los que tienen una palabra que
+ * empieza así ("unidos" → Estados Unidos) y al final los que lo contienen. Cada grupo, en el orden de la lista.
+ */
+function search(options: Option[], query: string | null) {
+  const q = fold(query?.trim() ?? "");
+  if (!q) return options;
+  const rank = (option: Option) => {
+    const name = fold(option.name);
+    if (option.code.toLowerCase() === q) return 0;
+    if (name.startsWith(q)) return 1;
+    if (name.split(/[\s,()-]+/).some((word) => word.startsWith(q))) return 2;
+    return name.includes(q) ? 3 : null;
+  };
+  return options
+    .map((option, index) => ({ option, index, rank: rank(option) }))
+    .filter((match): match is typeof match & { rank: number } => match.rank !== null)
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((match) => match.option);
+}
 
 /**
  * Selector de país con buscador y banderas (patrón combobox + listbox de WAI-ARIA 1.2).
@@ -64,10 +72,14 @@ export function CountryPicker({
   const tLanguage = useTranslations("LanguagePicker");
   const t = kind === "language" ? tLanguage : tCountry;
   const flags = kind === "country";
-  const initial = (Array.isArray(defaultValue) ? defaultValue : defaultValue ? [defaultValue] : []).filter((code) =>
-    options.some((o) => o.code === code)
+  // Lo elegido va siempre en el orden de la lista (alfabético), no en el orden en que se eligió.
+  const inListOrder = (codes: string[]) => {
+    const rank = new Map(options.map((o, index) => [o.code, index]));
+    return codes.filter((code) => rank.has(code)).sort((a, b) => rank.get(a)! - rank.get(b)!);
+  };
+  const [selected, setSelected] = useState<string[]>(() =>
+    inListOrder(Array.isArray(defaultValue) ? defaultValue : defaultValue ? [defaultValue] : [])
   );
-  const [selected, setSelected] = useState<string[]>(initial);
   const [query, setQuery] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -81,7 +93,7 @@ export function CountryPicker({
   const single = !multiple ? selected[0] : undefined;
   const choices: (Option | null)[] = [
     ...(!multiple && emptyLabel && !query ? [null] : []),
-    ...options.filter((o) => !query || fold(o.name).includes(fold(query)) || o.code.toLowerCase() === query.toLowerCase()),
+    ...search(options, query),
   ];
 
   useEffect(() => {
@@ -109,7 +121,7 @@ export function CountryPicker({
   const pick = (option: Option | null) => {
     changed.current = true;
     if (multiple && option) {
-      setSelected((current) => (current.includes(option.code) ? current.filter((c) => c !== option.code) : [...current, option.code]));
+      setSelected((current) => inListOrder(current.includes(option.code) ? current.filter((c) => c !== option.code) : [...current, option.code]));
       setQuery(null);
       return;
     }

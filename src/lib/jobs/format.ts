@@ -42,19 +42,25 @@ export type LocationLabels = { global: string; region: (code: string) => string 
 
 type LocatedJob = { countries: string[]; regions: string[]; is_global: boolean; city: string | null };
 
+/** Un lugar de la oferta: un país (con su bandera), una región o "Global" (sin bandera: va un globo). */
+export type Place = { key: string; label: string; flag: string | null };
+
 /**
- * Dónde es la oferta. `short` (tarjetas): "Córdoba, Argentina", "Argentina, Uruguay +1", "Global".
- * `full` (detalle y lectores de pantalla): todas, "Argentina, Uruguay y México". Las regiones van
- * primero. Null si no lo dice.
+ * Dónde es la oferta. Siempre en orden alfabético del idioma (las regiones primero), sin importar el
+ * orden en que se eligieron.
+ * - `places`: cada lugar, para mostrarlo con su bandera (en la tarjeta entran los que caben, y el resto va en "+N").
+ * - `full`: todo en una frase para el detalle y los lectores de pantalla ("Córdoba, Argentina, Chile y México").
+ * - `city`: la ciudad, si la hay.
+ * Todo vacío si no lo dice.
  */
 export function jobLocation(job: LocatedJob, locale: string, labels: LocationLabels) {
-  const names = [...job.regions.map(labels.region), ...job.countries.map((code) => countryName(code, locale) ?? code)];
-  const join = (where: string) => [job.city, where].filter(Boolean).join(", ") || null;
-  if (job.is_global) return { short: join(labels.global), full: join(labels.global) };
-  return {
-    short: join(names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ")),
-    full: join(new Intl.ListFormat(locale, { type: "conjunction" }).format(names)),
-  };
+  const collator = new Intl.Collator(locale);
+  const byLabel = (a: Place, b: Place) => collator.compare(a.label, b.label);
+  const regions = job.regions.map((code): Place => ({ key: `region:${code}`, label: labels.region(code), flag: null })).sort(byLabel);
+  const countries = job.countries.map((code): Place => ({ key: code, label: countryName(code, locale) ?? code, flag: code })).sort(byLabel);
+  const places: Place[] = job.is_global ? [{ key: "global", label: labels.global, flag: null }] : [...regions, ...countries];
+  const where = new Intl.ListFormat(locale, { type: "conjunction" }).format(places.map((place) => place.label));
+  return { places, city: job.city, full: [job.city, where].filter(Boolean).join(", ") || null };
 }
 
 /** ¿La oferta está vencida? */

@@ -617,7 +617,14 @@
     "employmentOptions": {
       "full_time": "Tiempo completo",
       "part_time": "Medio tiempo",
-      "contract": "Contrato",
+      "contract": "Contractor",
+      "internship": "Pasantía",
+      "freelance": "Freelance"
+    },
+    "employmentShort": {
+      "full_time": "Full-time",
+      "part_time": "Part-time",
+      "contract": "Contractor",
       "internship": "Pasantía",
       "freelance": "Freelance"
     },

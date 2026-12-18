@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ResponseBadge } from "@/components/jobs/response-badge";
+import { PlaceList } from "@/components/jobs/places";
 import { ApplyProcess } from "@/components/jobs/apply-process";
 import { Markdown } from "@/components/markdown";
 import { buttonVariants } from "@/components/ui/button";
@@ -97,7 +98,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   const logo = companyLogoUrl(company?.logo_path ?? null);
   const salary = formatSalaryRange(job, locale, { upTo: (amount) => t("salaryUpTo", { amount }), from: (amount) => t("salaryFrom", { amount }) });
   // En el detalle, todos los países y regiones ("Argentina, Uruguay y México"), no "+1".
-  const location = jobLocation(job, locale, { global: t("detail.global"), region: (code) => t(`regions.${code as Region}`) }).full;
+  const location = jobLocation(job, locale, { global: t("detail.global"), region: (code) => t(`regions.${code as Region}`) });
   const isOpen = job.status === "published" && !isExpired(job.valid_through);
   const viewer = await getJobViewer([job.id]);
   const url = `${getPublicEnv().NEXT_PUBLIC_SITE_URL}${getPathname({ locale: locale as AppLocale, href: { pathname: "/jobs/[slug]", params: { slug: job.slug } } })}`;
@@ -201,10 +202,10 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
               <Briefcase aria-hidden="true" className="size-4 text-violet" />
               {t(`employmentOptions.${job.employment_type}`)}
             </li>
-            {location && (
+            {location.full && (
               <li className="inline-flex items-start gap-1 rounded-2xl bg-secondary px-3 py-1">
                 <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-violet" />
-                <span>{location}</span>
+                <PlaceList places={location.places} city={location.city} />
               </li>
             )}
           </ul>

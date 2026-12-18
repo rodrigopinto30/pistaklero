@@ -153,11 +153,16 @@ test("una oferta puede no tener salario, ser para varios países o global, y mar
   await expect(reqs.getByRole("textbox", { name: "Requisito 1", exact: true })).toHaveValue("SQL");
   await expect(reqs.getByRole("spinbutton", { name: /requisito 1 / })).toHaveValue("3");
   await expect(page.getByRole("main").getByLabel(/^Puesto/)).toHaveValue(title);
-  await countries.fill("arg");
-  await countries.press("Enter");
-  await countries.fill("uru");
-  await countries.press("Enter");
-  await expect(page.getByRole("list", { name: "Países elegidos" }).getByRole("listitem")).toHaveCount(2);
+  // Se eligen desordenados (y uno que antes no estaba, como Japón): quedan en orden alfabético, con bandera.
+  const chosen = page.getByRole("list", { name: "Países elegidos" }).getByRole("listitem");
+  for (const search of ["uru", "japon", "argent"]) {
+    await countries.fill(search);
+    await countries.press("Enter");
+  }
+  await expect(chosen).toHaveText(["Argentina", "Japón", "Uruguay"]);
+  await expect(chosen.first().locator('img[src="/flags/ar.svg"]')).toBeVisible();
+  await page.getByRole("button", { name: "Quitar Japón" }).click();
+  await expect(chosen).toHaveText(["Argentina", "Uruguay"]);
   await latam.check();
   await expectNoA11yViolations(page);
 
@@ -172,8 +177,9 @@ test("una oferta puede no tener salario, ser para varios países o global, y mar
   await created.getByRole("link", { name: title }).click();
   await page.getByRole("link", { name: "Ver oferta publicada" }).click();
   await expect(page.getByText("Salario a convenir").first()).toBeVisible();
-  // En el detalle, todo (en la tarjeta sería "LATAM, Argentina +1").
-  await expect(page.getByText("LATAM, Argentina y Uruguay")).toBeVisible();
+  // En el detalle, todo en orden alfabético y con bandera (las regiones primero, con un globo).
+  await expect(page.getByRole("article").getByText(/^(LATAM|Argentina|Uruguay)$/)).toHaveText(["LATAM", "Argentina", "Uruguay"]);
+  await expect(page.getByRole("article").locator('img[src="/flags/uy.svg"]')).toBeVisible();
 
   // Quien filtra por Perú la encuentra (está en LATAM); por España, no.
   await page.goto(`/es?q=${encodeURIComponent(title)}&country=PE`);

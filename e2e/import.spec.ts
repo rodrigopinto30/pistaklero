@@ -155,16 +155,19 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(page.getByText("Ya se ve en Empleos. Descartaste 1 posición.")).toBeVisible();
   await expectNoA11yViolations(page);
   await page.getByRole("link", { name: `Ver oferta: Desarrolladora Frontend ${run}` }).click();
-  // En el detalle, los tres países (en la tarjeta, "+1").
+  // En el detalle, los tres países, en orden alfabético y con su bandera.
   await expect(page.getByRole("heading", { level: 1, name: `Desarrolladora Frontend ${run}` })).toBeVisible();
-  await expect(page.getByText("Argentina, Uruguay y México")).toBeVisible();
+  await expect(page.getByRole("article").getByText(/^(Argentina|México|Uruguay)$/)).toHaveText(["Argentina", "México", "Uruguay"]);
 
   // En Empleos (para quien visita): el mismo botón de toda oferta de otro sitio.
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(`/es?q=${encodeURIComponent(`Frontend ${run}`)}`);
   const card = visitor.getByRole("article").filter({ hasText: `Desarrolladora Frontend ${run}` });
   await expect(card.getByText("Nimbo Labs")).toBeVisible();
-  await expect(card.getByText(/Argentina, Uruguay \+1/)).toBeVisible();
+  // Los países, con bandera y en orden alfabético (todos entran; si no, irían con "+N"); el tipo, corto.
+  await expect(card.getByText("Argentina, México y Uruguay")).toHaveCount(1);
+  await expect(card.getByText(/^(Argentina|México|Uruguay)$/)).toHaveText(["Argentina", "México", "Uruguay"]);
+  await expect(card.getByText("Full-time")).toBeVisible();
   await expect(card.getByRole("list", { name: "Requisitos" })).toContainText("React · 3+ años");
   // El posteo decía "Hasta USD 7K": solo el máximo.
   await expect(card.getByText(/^Hasta\s7\.?000\sUS\$/)).toBeVisible();
