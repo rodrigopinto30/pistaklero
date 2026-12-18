@@ -2266,6 +2266,51 @@
     "noResults": "No time zones with that name.",
     "maxReached": "You picked the maximum."
   },
+  "SalaryCalculator": {
+    "open": "Salary calculator",
+    "title": "Salary calculator",
+    "intro": "Tell us three things and we’ll show you what similar jobs pay.",
+    "close": "Close",
+    "area": "What field do you work in, or want to work in?",
+    "areaPlaceholder": "Pick a field",
+    "country": "Where do you want to work?",
+    "optional": "(optional)",
+    "anyCountry": "All countries",
+    "experience": "How much experience do you have?",
+    "levels": {
+      "trainee": "Less than 1 year",
+      "junior": "1 or 2 years",
+      "semi_senior": "3 or 4 years",
+      "senior": "5 years or more",
+      "lead": "You lead teams"
+    },
+    "calculate": "Calculate",
+    "calculating": "Calculating…",
+    "change": "Change answers",
+    "errors": {
+      "area": "Pick a field.",
+      "seniority": "Pick how much experience you have."
+    },
+    "failed": "We couldn’t calculate right now. Try again in a while.",
+    "result": {
+      "title": "What similar jobs pay",
+      "range": "Between {low} and {high}",
+      "around": "Around {median}",
+      "details": "{period} · {basis}",
+      "basis": {
+        "gross": "gross (before taxes)",
+        "net": "net (after taxes)"
+      },
+      "advice": "If you’re unsure, ask for around {median}. If you’re just starting, aim for the lower part of the range; if you have experience or in-demand skills, the upper part.",
+      "note": "Calculated from {count} jobs posted on Pistaklero in the last 12 months. It’s a reference, not a promise of pay: each company decides.",
+      "widened": "There are still few jobs with a salary in {country}, so we used the ones from all countries."
+    },
+    "seeJobs": "See {seniority} jobs",
+    "empty": {
+      "title": "There isn’t enough data yet",
+      "text": "To show you a reliable range we need more jobs with a salary in this field and level. Try another field or another level of experience: the more jobs are posted, the more accurate the calculator gets."
+    }
+  },
   "Languages": {
     "levels": {
       "elementary": "Elementary",

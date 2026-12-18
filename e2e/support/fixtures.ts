@@ -189,6 +189,10 @@ type SeedJob = {
   employment_type?: "full_time" | "part_time" | "contract" | "internship" | "freelance";
   salary_currency?: "USD" | "ARS";
   country?: string | null;
+  /** Los países de la oferta (si no, sale de `work_mode` y `country`). */
+  countries?: string[];
+  /** El área de la oferta; por defecto, tecnología. */
+  area?: string;
   language?: "es" | "en";
   /** [mínimo, máximo]; por defecto 1.000–1.500. */
   salary?: [number, number];
@@ -216,11 +220,11 @@ export async function seedCompanyWithJobs(companyName: string, jobs: SeedJob[]) 
       title: job.title,
       description: "Oferta de prueba para los tests de búsqueda.",
       language: job.language ?? "es",
-      area: "technology",
+      area: job.area ?? "technology",
       seniority: job.seniority ?? "junior",
       employment_type: job.employment_type ?? "full_time",
       work_mode: job.work_mode ?? "remote",
-      countries: job.work_mode && job.work_mode !== "remote" ? [job.country ?? "AR"] : [],
+      countries: job.countries ?? (job.work_mode && job.work_mode !== "remote" ? [job.country ?? "AR"] : []),
       salary_min: job.salary?.[0] ?? 1000,
       salary_max: job.salary?.[1] ?? 1500,
       salary_currency: job.salary_currency ?? "USD",

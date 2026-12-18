@@ -36,10 +36,11 @@ export function LocaleSwitcher() {
       lang={targetLocale}
       hrefLang={targetLocale}
       aria-label={`${short} – ${name}`}
-      className={buttonVariants({ variant: "outline" })}
+      className={buttonVariants({ variant: "outline", className: "max-[380px]:px-0 max-[380px]:size-10" })}
     >
       <Languages aria-hidden="true" />
-      {short}
+      {/* En pantallas muy angostas queda solo el ícono (el nombre accesible no cambia). */}
+      <span className="max-[380px]:sr-only">{short}</span>
     </Link>
   );
 }

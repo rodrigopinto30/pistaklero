@@ -8,6 +8,7 @@ import { SearchBar } from "@/components/header/search-bar";
 import { SectionTabs } from "@/components/header/section-tabs";
 import { NotificationBell } from "@/components/header/notification-bell";
 import { MessagesLink } from "@/components/header/messages-link";
+import { SalaryCalculator } from "@/components/header/salary-calculator";
 import { type MenuEntry, UserMenu } from "@/components/header/user-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -95,7 +96,7 @@ export async function SiteHeader() {
             </span>
           </Link>
           <SectionTabs className="hidden lg:block" showTalent={actsAsCompany} />
-          <div className="ml-auto flex items-center gap-2 justify-self-end">
+          <div className="ml-auto flex items-center gap-1 justify-self-end sm:gap-2">
             {user && !profile && (
               <Link href="/welcome" className={buttonVariants({ className: "rounded-full" })}>
                 {tAuth("completeSignUp")}
@@ -111,6 +112,8 @@ export async function SiteHeader() {
                 </Link>
               </Tip>
             )}
+            {/* Para quien busca trabajo, con o sin cuenta: sin sesión queda a la izquierda del idioma. Las empresas no la ven. */}
+            {!actsAsCompany && <SalaryCalculator />}
             {profile && <MessagesLink initialCount={unreadMessages} />}
             {profile && <NotificationBell initialCount={unreadNotifications} />}
             {user ? (
@@ -123,7 +126,7 @@ export async function SiteHeader() {
             ) : (
               <>
                 <LocaleSwitcher />
-                <Link href="/sign-in" className={buttonVariants({ variant: "ghost", className: "rounded-full" })}>
+                <Link href="/sign-in" className={buttonVariants({ variant: "ghost", className: "rounded-full max-sm:px-3" })}>
                   {tAuth("signIn")}
                 </Link>
                 <Link href="/sign-up" className={cn(buttonVariants(), "hidden sm:inline-flex")}>
