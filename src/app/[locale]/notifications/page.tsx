@@ -29,6 +29,7 @@ const EMOJI = {
   external_stale: "⏳",
   survey_pending: "💬",
   complete_profile: "🧩",
+  feature_announcement: "🆕",
 } as const;
 
 type Data = Record<string, string | number | undefined>;
@@ -75,12 +76,20 @@ export default async function NotificationsPage() {
         return text("audience") === "company"
           ? { text: t("kinds.survey_pending_company"), href: { pathname: "/dashboard/company" as const, query: { cuestionario: "1" } } }
           : { text: t("kinds.survey_pending"), href: { pathname: "/profile" as const, query: { cuestionario: "1" } } };
+      case "feature_announcement":
+        // `feature` dice de qué novedad se trata; una que este código no conoce igual se muestra, sin romper la página.
+        return text("feature") === "job_schedule"
+          ? { text: t("kinds.feature_job_schedule"), href: "/dashboard/jobs" as const }
+          : { text: t("kinds.feature_generic"), href: "/" as const };
       case "complete_profile":
         return text("field") === "industry"
           ? { text: t("kinds.complete_profile_industry"), href: "/dashboard/company" as const }
           : { text: t("kinds.complete_profile_areas"), href: "/profile" as const };
       case "role_changed":
         return { text: t("kinds.role_changed", { role: t(`roles.${text("role") === "owner" ? "owner" : "member"}`), company: text("company") }), href: "/dashboard/team" as const };
+      default:
+        // Un tipo que este código todavía no conoce (de una versión más nueva) se muestra igual, sin romper la página.
+        return { text: t("kinds.feature_generic"), href: "/" as const };
     }
   };
 
@@ -115,7 +124,7 @@ export default async function NotificationsPage() {
                     n.read_at ? "bg-card" : "bg-primary/8 ring-1 ring-primary/30"
                   )}
                 >
-                  <Emoji symbol={EMOJI[n.kind]} className="text-xl leading-6" />
+                  <Emoji symbol={(EMOJI as Record<string, string>)[n.kind] ?? "🔔"} className="text-xl leading-6" />
                   <span className="flex flex-1 flex-col gap-0.5">
                     <span className={cn(!n.read_at && "font-medium")}>{item.text}</span>
                     <span className="text-sm text-muted-foreground">

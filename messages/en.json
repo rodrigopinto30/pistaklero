@@ -1935,7 +1935,9 @@
       "survey_pending": "Tell us what you expect from a company: it's 8 questions and helps make job posts clearer.",
       "survey_pending_company": "Tell job seekers how you bring in people who are starting out: it's 8 questions.",
       "complete_profile_areas": "Complete your profile: choose your work area.",
-      "complete_profile_industry": "Complete the company page: choose its industry."
+      "complete_profile_industry": "Complete the company page: choose its industry.",
+      "feature_job_schedule": "New for your jobs: you can now set the work schedule and time zone (people see it in their own time too), pick from all countries and mark «Contractor». Tap to edit them.",
+      "feature_generic": "There is news on Pistaklero."
     }
   },
   "Editor": {

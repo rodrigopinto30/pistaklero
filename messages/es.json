@@ -1935,7 +1935,9 @@
       "survey_pending": "Contanos qué esperás de una empresa: son 8 preguntas y ayudan a que las ofertas sean más claras.",
       "survey_pending_company": "Cuéntenles a quienes buscan trabajo cómo suman a quien está empezando: son 8 preguntas.",
       "complete_profile_areas": "Completá tu perfil: elegí tu área de trabajo.",
-      "complete_profile_industry": "Completá la página de la empresa: elegí su industria."
+      "complete_profile_industry": "Completá la página de la empresa: elegí su industria.",
+      "feature_job_schedule": "Novedad para tus ofertas: ahora podés indicar el horario y la zona horaria (quien las mira lo ve también en su hora), elegir entre todos los países y marcar «Contractor». Tocá para editarlas.",
+      "feature_generic": "Hay novedades en Pistaklero."
     }
   },
   "Editor": {
