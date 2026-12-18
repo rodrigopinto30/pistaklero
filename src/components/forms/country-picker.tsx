@@ -9,14 +9,15 @@ import { type Option, searchOptions } from "@/lib/search-options";
 import { cn } from "@/lib/utils";
 import { useKeepOnReset } from "./use-keep-on-reset";
 
-const POPULAR: ReadonlySet<string> = new Set(POPULAR_COUNTRY_CODES);
+// Las zonas horarias llevan su `popular` desde el servidor (los nombres canónicos dependen de cada motor de fechas).
+const POPULAR_BY_KIND: Record<string, ReadonlySet<string> | undefined> = { country: new Set(POPULAR_COUNTRY_CODES) };
 
 /**
  * Selector de país con buscador y banderas (patrón combobox + listbox de WAI-ARIA 1.2).
  * - Se escribe para filtrar ("arg" → Argentina); flechas para moverse, Enter para elegir, Esc para cerrar.
  * - Con `multiple`, los elegidos se ven como chips (con su botón para quitarlos) y la lista queda abierta.
  * - El formulario recibe el código (o un campo por país, con `multiple`) en `name`.
- * - Con `kind="language"` elige un idioma: mismo buscador, sin banderas y con sus propios textos.
+ * - Con `kind="language"` elige un idioma, y con `kind="timezone"` una zona horaria: mismo buscador, sin banderas y con sus propios textos.
  */
 export function CountryPicker({
   id,
@@ -43,14 +44,15 @@ export function CountryPicker({
   disabled?: boolean;
   /** Después de elegir: recibe los códigos y el formulario (para enviarlo al toque, como en los filtros). */
   onChange?: (codes: string[], form: HTMLFormElement | null) => void;
-  kind?: "country" | "language";
+  kind?: "country" | "language" | "timezone";
   "aria-invalid"?: true;
   "aria-describedby"?: string;
   "aria-required"?: true;
 }) {
   const tCountry = useTranslations("CountryPicker");
   const tLanguage = useTranslations("LanguagePicker");
-  const t = kind === "language" ? tLanguage : tCountry;
+  const tTimezone = useTranslations("TimezonePicker");
+  const t = kind === "language" ? tLanguage : kind === "timezone" ? tTimezone : tCountry;
   const flags = kind === "country";
   // Lo elegido va siempre en el orden de la lista (alfabético), no en el orden en que se eligió.
   const inListOrder = (codes: string[]) => {
@@ -74,7 +76,7 @@ export function CountryPicker({
   const full = multiple && max !== undefined && selected.length >= max;
   const choices: (Option | null)[] = [
     ...(!multiple && emptyLabel && !query ? [null] : []),
-    ...searchOptions(options, query, kind === "country" ? POPULAR : undefined),
+    ...searchOptions(options, query, POPULAR_BY_KIND[kind]),
   ];
 
   const shown = open ? choices : [];
@@ -181,7 +183,7 @@ export function CountryPicker({
           spellCheck={false}
           disabled={disabled}
           value={display}
-          placeholder={multiple ? t("addPlaceholder") : (emptyLabel ?? t("placeholder"))}
+          placeholder={multiple ? t("addPlaceholder") : kind === "timezone" ? t("placeholder") : (emptyLabel ?? t("placeholder"))}
           onChange={(event) => {
             setQuery(event.target.value);
             setActive(0);

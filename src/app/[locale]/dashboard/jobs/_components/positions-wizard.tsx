@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import type { PostingPrefill } from "@/lib/job-import/normalize";
+import type { Option } from "@/lib/search-options";
 import { requirementsFromForm } from "@/lib/validation/job";
 import { checkJobPosition, type CreateJobsState, createJobsFromPositions } from "../import-actions";
 import { JobFields } from "./job-form";
@@ -21,6 +22,7 @@ function valuesFrom(form: HTMLFormElement, previous: Record<string, string>) {
     ...previous,
     ...values,
     salaryNegotiable: data.get("salaryNegotiable") === "on" ? "on" : "",
+    flexibleHours: data.get("flexibleHours") === "on" ? "on" : "",
     countries: data.getAll("countries").map(String).join(","),
     regions: data.getAll("regions").map(String).join(","),
     requirements: JSON.stringify(requirementsFromForm(data)),
@@ -32,11 +34,13 @@ export function PositionsWizard({
   locale,
   positions,
   countries,
+  timezones,
   onClose,
 }: {
   locale: string;
   positions: PostingPrefill[];
-  countries: { code: string; name: string }[];
+  countries: Option[];
+  timezones: Option[];
   onClose: () => void;
 }) {
   const t = useTranslations("JobImport.wizard");
@@ -45,7 +49,7 @@ export function PositionsWizard({
     <PositionsDialog
       positions={positions}
       intro={t("intro")}
-      fields={({ prefix, values, errors }) => <JobFields prefix={prefix} v={(name) => values[name] ?? ""} errors={errors} countries={countries} />}
+      fields={({ prefix, values, errors }) => <JobFields prefix={prefix} v={(name) => values[name] ?? ""} errors={errors} countries={countries} timezones={timezones} />}
       readValues={valuesFrom}
       check={checkJobPosition}
       summary={(values) => `${tJobs(`seniorityOptions.${values.seniority as "junior"}`)} · ${tJobs(`workModeOptions.${values.workMode as "remote"}`)}`}

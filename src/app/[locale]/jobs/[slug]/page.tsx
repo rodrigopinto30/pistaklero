@@ -1,4 +1,4 @@
-import { Bookmark, Briefcase, CalendarClock, ExternalLink, Info, Laptop, MapPin, Signal } from "lucide-react";
+import { Bookmark, Briefcase, CalendarClock, Clock, ExternalLink, Info, Laptop, MapPin, Shuffle, Signal } from "lucide-react";
 import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
 import type { Metadata } from "next";
@@ -7,6 +7,9 @@ import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ResponseBadge } from "@/components/jobs/response-badge";
 import { PlaceList } from "@/components/jobs/places";
+import { LocalHours } from "@/components/jobs/local-hours";
+import { formatHours, toClock } from "@/lib/jobs/schedule";
+import { canonicalTimeZone, timeZoneLabel } from "@/lib/timezones";
 import { ApplyProcess } from "@/components/jobs/apply-process";
 import { Markdown } from "@/components/markdown";
 import { buttonVariants } from "@/components/ui/button";
@@ -99,6 +102,14 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   const salary = formatSalaryRange(job, locale, { upTo: (amount) => t("salaryUpTo", { amount }), from: (amount) => t("salaryFrom", { amount }) });
   // En el detalle, todos los países y regiones ("Argentina, Uruguay y México"), no "+1".
   const location = jobLocation(job, locale, { global: t("detail.global"), region: (code) => t(`regions.${code as Region}`) });
+  // Horario: "09:00 – 18:00 · Buenos Aires (GMT-3)" o, sin horas, "Horario de Buenos Aires"; "Horario flexible" aparte.
+  const zone = canonicalTimeZone(job.work_timezone);
+  const [hoursStart, hoursEnd] = [toClock(job.work_hours_start), toClock(job.work_hours_end)];
+  const schedule = zone
+    ? hoursStart && hoursEnd
+      ? t("detail.schedule.hoursIn", { hours: formatHours(hoursStart, hoursEnd, locale), zone: timeZoneLabel(zone, locale) })
+      : t("detail.schedule.zoneOnly", { zone: timeZoneLabel(zone, locale) })
+    : null;
   const isOpen = job.status === "published" && !isExpired(job.valid_through);
   const viewer = await getJobViewer([job.id]);
   const url = `${getPublicEnv().NEXT_PUBLIC_SITE_URL}${getPathname({ locale: locale as AppLocale, href: { pathname: "/jobs/[slug]", params: { slug: job.slug } } })}`;
@@ -202,6 +213,18 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
               <Briefcase aria-hidden="true" className="size-4 text-meta-icon" />
               {t(`employmentOptions.${job.employment_type}`)}
             </li>
+            {schedule && (
+              <li className="inline-flex items-start gap-1 rounded-2xl bg-secondary px-3 py-1">
+                <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-meta-icon" />
+                <span>{schedule}</span>
+              </li>
+            )}
+            {job.flexible_hours && (
+              <li className="inline-flex items-start gap-1 rounded-2xl bg-secondary px-3 py-1">
+                <Shuffle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-meta-icon" />
+                <span>{t("detail.schedule.flexible")}</span>
+              </li>
+            )}
             {location.full && (
               <li className="inline-flex items-start gap-1 rounded-2xl bg-secondary px-3 py-1">
                 <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-meta-icon" />
@@ -209,6 +232,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
               </li>
             )}
           </ul>
+          {zone && hoursStart && hoursEnd && <LocalHours start={hoursStart} end={hoursEnd} zone={zone} />}
         </header>
 
         {/* Lo que piden, a la vista antes de leer todo (en el costado, "Postularme" lo tapaba al hacer scroll). */}

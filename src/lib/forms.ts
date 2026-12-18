@@ -22,6 +22,11 @@ const CUSTOM_CODES = [
   "requirement_name",
   "amount_positive",
   "too_many_gifs",
+  "hours_both",
+  "hours_same",
+  "timezone_required",
+  "invalid_time",
+  "invalid_timezone",
 ] as const;
 export type FieldErrorCode = "required" | "too_short" | "too_long" | "invalid" | (typeof CUSTOM_CODES)[number];
 export type FieldError = { code: FieldErrorCode; limit?: number };

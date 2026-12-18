@@ -6,6 +6,7 @@ import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/co
 import type { FieldError } from "@/lib/forms";
 import { Button } from "@/components/ui/button";
 import { useFormChanged } from "@/components/forms/use-form-changed";
+import { CountryPicker } from "@/components/forms/country-picker";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,12 +18,12 @@ import { ClosingDateField } from "@/components/forms/closing-date-field";
 import { RichTextarea } from "@/components/editor/rich-textarea";
 import { Tip } from "@/components/tip";
 import { parseRequirements, RequirementsEditor } from "./requirements-editor";
+import type { Option } from "@/lib/search-options";
 import { CountryScopeFields } from "./country-scope-fields";
 import { AREAS } from "@/lib/areas";
 import { useKeepOnReset } from "@/components/forms/use-keep-on-reset";
 
 export type JobFormValues = Record<string, string>;
-type Option = { code: string; name: string };
 
 function Fieldset({ legend, hint, children }: { legend: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -39,12 +40,14 @@ export function JobForm({
   jobId,
   saved,
   countries,
+  timezones,
   mode,
 }: {
   locale: string;
   jobId?: string;
   saved: JobFormValues;
   countries: Option[];
+  timezones: Option[];
   /** "draft": se puede publicar o guardar como borrador. "live": ya salió; guardar no cambia el estado. */
   mode: "draft" | "live";
 }) {
@@ -62,7 +65,7 @@ export function JobForm({
       <input type="hidden" name="locale" value={locale} />
       {jobId && <input type="hidden" name="jobId" value={jobId} />}
 
-      <JobFields prefix="job" v={v} errors={errors} countries={countries} />
+      <JobFields prefix="job" v={v} errors={errors} countries={countries} timezones={timezones} />
 
       <FormMessage state={state} success="jobSaved" />
       <div className="flex flex-wrap gap-2">
@@ -107,11 +110,13 @@ export function JobFields({
   v,
   errors,
   countries,
+  timezones,
 }: {
   prefix: string;
   v: (name: string) => string;
   errors: Record<string, FieldError>;
   countries: Option[];
+  timezones: Option[];
 }) {
   const t = useTranslations("Jobs");
   const tForm = useTranslations("Form");
@@ -172,6 +177,27 @@ export function JobFields({
             </Field>
             <ClosingDateField id={`${prefix}-validThrough`} defaultValue={v("validThrough")} error={errors.validThrough} />
           </FieldGrid>
+        </Fieldset>
+
+        <Fieldset legend={t("sections.schedule")} hint={t("scheduleHint")}>
+          <FieldGrid className="grid-cols-2">
+            <Field id={`${prefix}-workHoursStart`} name="workHoursStart" label={t("workHoursStart")} error={errors.workHoursStart}>
+              {(p) => <Input {...p} type="time" defaultValue={v("workHoursStart")} />}
+            </Field>
+            <Field id={`${prefix}-workHoursEnd`} name="workHoursEnd" label={t("workHoursEnd")} error={errors.workHoursEnd}>
+              {(p) => <Input {...p} type="time" defaultValue={v("workHoursEnd")} />}
+            </Field>
+          </FieldGrid>
+          <Field id={`${prefix}-workTimezone`} name="workTimezone" label={t("workTimezone")} hint={t("workTimezoneHint")} error={errors.workTimezone}>
+            {(p) => <CountryPicker {...p} kind="timezone" options={timezones} defaultValue={v("workTimezone")} emptyLabel={t("noTimezone")} />}
+          </Field>
+          <label className="inline-flex min-h-10 cursor-pointer items-start gap-3 self-start text-sm">
+            <input type="checkbox" name="flexibleHours" defaultChecked={v("flexibleHours") === "on"} className="mt-0.5 size-4 shrink-0 accent-primary" />
+            <span>
+              <span className="font-medium">{t("flexibleHours")}</span>
+              <span className="block text-muted-foreground">{t("flexibleHoursHint")}</span>
+            </span>
+          </label>
         </Fieldset>
 
         <Fieldset legend={t("sections.salary")} hint={t("salaryHint")}>

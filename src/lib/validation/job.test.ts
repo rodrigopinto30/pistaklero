@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { canonicalTimeZone } from "@/lib/timezones";
 import { jobSchema } from "./job";
 
 const valid = {
@@ -12,6 +13,7 @@ const valid = {
   countryScope: "unspecified",
   countries: [],
   salaryNegotiable: false,
+  flexibleHours: false,
   city: "",
   salaryMin: "1000",
   salaryMax: "1500",
@@ -39,6 +41,30 @@ describe("jobSchema", () => {
     expect(errorPaths({ ...valid, countryScope: "countries" })).toContain("countries");
     expect(jobSchema.parse({ ...valid, countryScope: "countries", countries: ["AR", "UY"] }).countries).toEqual(["AR", "UY"]);
     expect(errorPaths({ ...valid, countryScope: "countries", countries: ["XX"] })).toContain("countries.0");
+  });
+
+  it("el horario es opcional: las dos horas, distintas, y con zona horaria", () => {
+    const hours = { workHoursStart: "09:00", workHoursEnd: "18:00", workTimezone: "Europe/Madrid" };
+    expect(errorPaths({ ...valid, ...hours })).toEqual([]);
+    expect(jobSchema.parse({ ...valid, ...hours })).toMatchObject(hours);
+    // Un nombre con otra forma de la misma zona se guarda con el nombre que usa el motor de fechas.
+    expect(jobSchema.parse({ ...valid, ...hours, workTimezone: "America/Argentina/Buenos_Aires" }).workTimezone).toBe(canonicalTimeZone("America/Argentina/Buenos_Aires"));
+    // Sin nada, o solo la zona o solo «flexible», también vale.
+    expect(errorPaths({ ...valid, workHoursStart: "", workHoursEnd: "", workTimezone: "" })).toEqual([]);
+    expect(errorPaths({ ...valid, workTimezone: "Europe/Madrid", flexibleHours: true })).toEqual([]);
+    // De noche a la mañana (cruza la medianoche) es válido; la misma hora dos veces, no.
+    expect(errorPaths({ ...valid, ...hours, workHoursStart: "22:00", workHoursEnd: "06:00" })).toEqual([]);
+    expect(errorPaths({ ...valid, ...hours, workHoursEnd: "09:00" })).toContain("workHoursEnd");
+    // Una sola hora, o las horas sin zona, no dicen nada.
+    expect(errorPaths({ ...valid, ...hours, workHoursEnd: "" })).toContain("workHoursEnd");
+    expect(errorPaths({ ...valid, ...hours, workHoursStart: "" })).toContain("workHoursStart");
+    expect(errorPaths({ ...valid, ...hours, workTimezone: "" })).toContain("workTimezone");
+  });
+
+  it("rechaza horas y zonas que no existen", () => {
+    const hours = { workHoursStart: "09:00", workHoursEnd: "18:00", workTimezone: "Europe/Madrid" };
+    for (const bad of ["24:00", "9:00", "09:60", "ab:cd", "09:00:00"]) expect(errorPaths({ ...valid, ...hours, workHoursStart: bad })).toContain("workHoursStart");
+    for (const bad of ["Madrid", "Mars/Olympus", "../etc/passwd", "UTC+3", "<script>"]) expect(errorPaths({ ...valid, ...hours, workTimezone: bad })).toContain("workTimezone");
   });
 
   it("el salario es opcional: los dos montos o ninguno", () => {

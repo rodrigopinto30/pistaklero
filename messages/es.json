@@ -146,7 +146,12 @@
       "countries_required": "Elegí al menos una región o un país, o marcá «Sin especificar» o «Global».",
       "salary_both": "Completá el mínimo y el máximo, o dejá los dos vacíos.",
       "requirement_name": "Cada requisito necesita un nombre: los años solos no alcanzan.",
-      "salary_amount": "Cargá el mínimo, el máximo o los dos."
+      "salary_amount": "Cargá el mínimo, el máximo o los dos.",
+      "hours_both": "Completá la hora de inicio y la de fin, o dejá las dos vacías.",
+      "hours_same": "El horario no puede empezar y terminar a la misma hora.",
+      "timezone_required": "Elegí la zona horaria: sin ella, las horas no dicen nada.",
+      "invalid_time": "Escribí una hora válida, por ejemplo 09:00.",
+      "invalid_timezone": "Elegí una zona horaria de la lista."
     },
     "noChanges": "No hay cambios para guardar"
   },
@@ -564,7 +569,8 @@
       "salary": "Salario",
       "questions": "Preguntas filtro",
       "apply": "¿Dónde se postulan?",
-      "requirements": "Requisitos"
+      "requirements": "Requisitos",
+      "schedule": "Horario"
     },
     "title": "Puesto",
     "titleHint": "Por ejemplo: Frontend Junior (React)",
@@ -676,7 +682,16 @@
       "newTabPost": "(se abre en una pestaña nueva, ahí dice cómo postularse)",
       "externalEmployer": "Empresa externa",
       "employerWebsite": "Sitio de la empresa",
-      "location": "Ubicación"
+      "location": "Ubicación",
+      "schedule": {
+        "hoursIn": "{hours} · {zone}",
+        "zoneOnly": "Horario de {zone}",
+        "flexible": "Horario flexible",
+        "inYourZone": "En tu zona horaria, {zone}: {hours}",
+        "sameZone": "Es la misma hora en tu zona.",
+        "dayBefore": "(del día anterior)",
+        "dayAfter": "(del día siguiente)"
+      }
     },
     "viewApplicants": "Ver postulantes",
     "templates": {
@@ -813,7 +828,15 @@
       "asia": "Asia",
       "africa": "África",
       "oceania": "Oceanía"
-    }
+    },
+    "scheduleHint": "Opcional. Si el horario es fijo, indicá de qué hora a qué hora y en qué zona horaria: quien mira la oferta lo ve también en su hora.",
+    "workHoursStart": "Desde",
+    "workHoursEnd": "Hasta",
+    "workTimezone": "Zona horaria",
+    "workTimezoneHint": "Obligatoria si cargás las horas. Si no, la oferta muestra solo esta zona.",
+    "noTimezone": "Sin zona horaria",
+    "flexibleHours": "Horario flexible",
+    "flexibleHoursHint": "La persona puede acomodar su horario."
   },
   "Search": {
     "submit": "Buscar",
@@ -2231,6 +2254,15 @@
     "selected": "Idiomas elegidos",
     "remove": "Quitar {name}",
     "noResults": "No hay idiomas con ese nombre."
+  },
+  "TimezonePicker": {
+    "placeholder": "Buscá una ciudad o un país",
+    "addPlaceholder": "Buscá una ciudad o un país",
+    "list": "Zonas horarias",
+    "selected": "Zonas horarias elegidas",
+    "remove": "Quitar {name}",
+    "noResults": "No hay zonas horarias con ese nombre.",
+    "maxReached": "Elegiste el máximo."
   },
   "Languages": {
     "levels": {

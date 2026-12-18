@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Link } from "@/i18n/navigation";
 import { checkPostingFile, type PostingFileCheck, POSTING_MAX_CHARS, POSTING_MIN_CHARS } from "@/lib/job-import/file";
 import type { PostingPrefill, ReviewItem } from "@/lib/job-import/normalize";
+import type { Option } from "@/lib/search-options";
 import { type ReadPostingState, readPosting } from "../import-actions";
 import { PositionsWizard } from "./positions-wizard";
 
@@ -23,10 +24,12 @@ import { PositionsWizard } from "./positions-wizard";
 export function JobImport({
   locale,
   countries,
+  timezones,
   onFill,
 }: {
   locale: string;
-  countries: { code: string; name: string }[];
+  countries: Option[];
+  timezones: Option[];
   onFill: (prefill: PostingPrefill) => void;
 }) {
   const t = useTranslations("JobImport");
@@ -49,7 +52,7 @@ export function JobImport({
         {t("title")}
       </h2>
       <PostingInputs locale={locale} read={readPosting} onResult={handle} />
-      {multiple && <PositionsWizard key={multiple.attempt} locale={locale} countries={countries} positions={multiple.positions} onClose={() => setMultiple(null)} />}
+      {multiple && <PositionsWizard key={multiple.attempt} locale={locale} countries={countries} timezones={timezones} positions={multiple.positions} onClose={() => setMultiple(null)} />}
     </section>
   );
 }

@@ -33,4 +33,9 @@ describe("buscar un país", () => {
     const options = countryOptions("es");
     expect(searchOptions(options, "  ", popular)).toEqual(options);
   });
+
+  it("sin texto, las opciones marcadas como habituales van primero", () => {
+    const options = [{ code: "a", name: "Alfa" }, { code: "b", name: "Beta", popular: true }, { code: "c", name: "Gama" }, { code: "d", name: "Delta", popular: true }];
+    expect(searchOptions(options, "").map((option) => option.code)).toEqual(["b", "d", "a", "c"]);
+  });
 });
