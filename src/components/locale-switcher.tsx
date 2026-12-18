@@ -17,8 +17,9 @@ const LOCALE_LABELS: Record<AppLocale, { short: string; name: string }> = {
  * Un solo botón que lleva al otro idioma, en la misma página.
  * El nombre accesible empieza con el texto visible (WCAG 2.5.3) y suma el nombre completo:
  * un lector de pantalla anuncia "ENG – English", en inglés por el atributo lang.
+ * Con `compact` (cuando el encabezado suma la calculadora) en pantallas muy angostas queda solo el ícono.
  */
-export function LocaleSwitcher() {
+export function LocaleSwitcher({ compact = false }: { compact?: boolean }) {
   const currentLocale = useLocale();
   const pathname = usePathname();
   const params = useParams();
@@ -36,11 +37,11 @@ export function LocaleSwitcher() {
       lang={targetLocale}
       hrefLang={targetLocale}
       aria-label={`${short} – ${name}`}
-      className={buttonVariants({ variant: "outline", className: "max-[380px]:px-0 max-[380px]:size-10" })}
+      className={buttonVariants({ variant: "outline", className: compact ? "max-[380px]:px-0 max-[380px]:size-10" : undefined })}
     >
       <Languages aria-hidden="true" />
-      {/* En pantallas muy angostas queda solo el ícono (el nombre accesible no cambia). */}
-      <span className="max-[380px]:sr-only">{short}</span>
+      {/* El nombre accesible no cambia aunque el texto quede oculto. */}
+      <span className={compact ? "max-[380px]:sr-only" : undefined}>{short}</span>
     </Link>
   );
 }

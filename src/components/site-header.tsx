@@ -9,6 +9,7 @@ import { SectionTabs } from "@/components/header/section-tabs";
 import { NotificationBell } from "@/components/header/notification-bell";
 import { MessagesLink } from "@/components/header/messages-link";
 import { SalaryCalculator } from "@/components/header/salary-calculator";
+import { SALARY_CALCULATOR_ENABLED } from "@/lib/salary-calculator";
 import { type MenuEntry, UserMenu } from "@/components/header/user-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -42,6 +43,8 @@ export async function SiteHeader() {
   // Accesos de la cuenta (menú) según el rol. La búsqueda rápida (Ctrl+K) suma las secciones.
   // El admin tiene todo lo de una empresa (la oficial, Pistaklero) además del panel de moderación.
   const actsAsCompany = profile?.role === "recruiter" || profile?.role === "admin";
+  // La calculadora es para quien busca trabajo (con o sin cuenta); las empresas no la ven.
+  const showCalculator = SALARY_CALCULATOR_ENABLED && !actsAsCompany;
   const entries: MenuEntry[] = [];
   if (profile?.role === "candidate") {
     entries.push(
@@ -96,7 +99,7 @@ export async function SiteHeader() {
             </span>
           </Link>
           <SectionTabs className="hidden lg:block" showTalent={actsAsCompany} />
-          <div className="ml-auto flex items-center gap-1 justify-self-end sm:gap-2">
+          <div className={cn("ml-auto flex items-center justify-self-end", showCalculator ? "gap-1 sm:gap-2" : "gap-2")}>
             {user && !profile && (
               <Link href="/welcome" className={buttonVariants({ className: "rounded-full" })}>
                 {tAuth("completeSignUp")}
@@ -112,8 +115,8 @@ export async function SiteHeader() {
                 </Link>
               </Tip>
             )}
-            {/* Para quien busca trabajo, con o sin cuenta: sin sesión queda a la izquierda del idioma. Las empresas no la ven. */}
-            {!actsAsCompany && <SalaryCalculator />}
+            {/* Sin sesión queda a la izquierda del idioma. Con la calculadora el encabezado se aprieta un poco en el celular. */}
+            {showCalculator && <SalaryCalculator />}
             {profile && <MessagesLink initialCount={unreadMessages} />}
             {profile && <NotificationBell initialCount={unreadNotifications} />}
             {user ? (
@@ -125,8 +128,8 @@ export async function SiteHeader() {
               />
             ) : (
               <>
-                <LocaleSwitcher />
-                <Link href="/sign-in" className={buttonVariants({ variant: "ghost", className: "rounded-full max-sm:px-3" })}>
+                <LocaleSwitcher compact={showCalculator} />
+                <Link href="/sign-in" className={buttonVariants({ variant: "ghost", className: cn("rounded-full", showCalculator && "max-sm:px-3") })}>
                   {tAuth("signIn")}
                 </Link>
                 <Link href="/sign-up" className={cn(buttonVariants(), "hidden sm:inline-flex")}>

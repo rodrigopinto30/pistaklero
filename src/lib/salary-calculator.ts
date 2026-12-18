@@ -4,6 +4,15 @@ import { COUNTRY_CODES } from "@/lib/geo";
 import { SENIORITIES } from "@/lib/validation/job";
 
 /**
+ * La calculadora está lista pero todavía no se muestra: hace falta tener más ofertas con salario para que el resultado
+ * sirva (hoy casi siempre diría "todavía no hay suficientes ofertas"). Mientras esté en false no aparece el ícono en el
+ * encabezado (ni cambia su espaciado) y la acción del servidor no calcula nada.
+ * Para prenderla: poner true, tener la migración `calculadora_salarial` en producción y correr
+ * e2e/salary-calculator.spec.ts (corre solo cuando está prendida).
+ */
+export const SALARY_CALCULATOR_ENABLED = false;
+
+/**
  * Lo que se pregunta en la calculadora de salario: el área, la experiencia (los mismos niveles que las ofertas) y,
  * si se quiere, el país. Se valida en el servidor, con o sin sesión.
  */
