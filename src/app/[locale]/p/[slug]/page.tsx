@@ -180,7 +180,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
               </span>
               {location && (
                 <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  <MapPin aria-hidden="true" className="size-4" />
+                  <MapPin aria-hidden="true" className="size-4 text-meta-icon" />
                   {location}
                 </span>
               )}

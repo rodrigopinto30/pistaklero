@@ -191,20 +191,20 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
           )}
           <ul className="flex flex-wrap gap-2 text-sm">
             <li className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1">
-              <Laptop aria-hidden="true" className="size-4 text-violet" />
+              <Laptop aria-hidden="true" className="size-4 text-meta-icon" />
               {t(`workModeOptions.${job.work_mode}`)}
             </li>
             <li className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1">
-              <Signal aria-hidden="true" className="size-4 text-violet" />
+              <Signal aria-hidden="true" className="size-4 text-meta-icon" />
               {t(`seniorityOptions.${job.seniority}`)}
             </li>
             <li className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1">
-              <Briefcase aria-hidden="true" className="size-4 text-violet" />
+              <Briefcase aria-hidden="true" className="size-4 text-meta-icon" />
               {t(`employmentOptions.${job.employment_type}`)}
             </li>
             {location.full && (
               <li className="inline-flex items-start gap-1 rounded-2xl bg-secondary px-3 py-1">
-                <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-violet" />
+                <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-meta-icon" />
                 <PlaceList places={location.places} city={location.city} label={t("detail.location")} />
               </li>
             )}
@@ -299,7 +299,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
             <ApplyProcess external={Boolean(job.external_url)} post={Boolean(job.external_is_post)} medianHours={company?.company_response_stats?.median_first_response_hours} />
           )}
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CalendarClock aria-hidden="true" className="size-4" />
+            <CalendarClock aria-hidden="true" className="size-4 text-meta-icon" />
             {job.published_at && t("detail.postedOn", { date: format.dateTime(new Date(job.published_at), { dateStyle: "medium" }) })}
           </p>
           {hasClosingDate(job.valid_through) && (
