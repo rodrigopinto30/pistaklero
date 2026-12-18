@@ -2266,6 +2266,51 @@
     "noResults": "No hay zonas horarias con ese nombre.",
     "maxReached": "Elegiste el máximo."
   },
+  "SalaryCalculator": {
+    "open": "Calculadora de salario",
+    "title": "Calculadora de salario",
+    "intro": "Contanos tres cosas y te mostramos cuánto pagan ofertas parecidas.",
+    "close": "Cerrar",
+    "area": "¿En qué área trabajás o querés trabajar?",
+    "areaPlaceholder": "Elegí un área",
+    "country": "¿Dónde querés trabajar?",
+    "optional": "(opcional)",
+    "anyCountry": "Todos los países",
+    "experience": "¿Cuánta experiencia tenés?",
+    "levels": {
+      "trainee": "Menos de 1 año",
+      "junior": "1 o 2 años",
+      "semi_senior": "3 o 4 años",
+      "senior": "5 años o más",
+      "lead": "Liderás equipos"
+    },
+    "calculate": "Calcular",
+    "calculating": "Calculando…",
+    "change": "Cambiar respuestas",
+    "errors": {
+      "area": "Elegí un área.",
+      "seniority": "Elegí cuánta experiencia tenés."
+    },
+    "failed": "No pudimos calcular ahora. Probá de nuevo en un rato.",
+    "result": {
+      "title": "Lo que pagan ofertas parecidas",
+      "range": "Entre {low} y {high}",
+      "around": "Alrededor de {median}",
+      "details": "{period} · {basis}",
+      "basis": {
+        "gross": "bruto (antes de impuestos)",
+        "net": "neto (después de impuestos)"
+      },
+      "advice": "Si dudás, pedí alrededor de {median}. Si recién empezás, apuntá a la parte baja del rango; si tenés experiencia o habilidades muy pedidas, a la alta.",
+      "note": "Calculado con {count} ofertas publicadas en Pistaklero en los últimos 12 meses. Es una referencia, no una promesa de pago: cada empresa decide.",
+      "widened": "En {country} todavía hay pocas ofertas con salario, así que usamos las de todos los países."
+    },
+    "seeJobs": "Ver empleos de nivel {seniority}",
+    "empty": {
+      "title": "Todavía no hay suficientes datos",
+      "text": "Para mostrarte un rango confiable necesitamos más ofertas con salario de esta área y nivel. Probá con otra área u otra experiencia: a medida que se publican más ofertas, la calculadora gana precisión."
+    }
+  },
   "Languages": {
     "levels": {
       "elementary": "Básico",

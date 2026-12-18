@@ -1657,6 +1657,11 @@ isOneToOne: false
 "round_salary":
 { Args: { "p_value": number }; Returns: number
                            },
+"salary_reference":
+{ Args: { "p_area": string,"p_country"?: string,"p_seniority": Database["public"]['Enums']["seniority"] }; Returns: {
+              "basis": Database["public"]['Enums']["salary_basis"],"currency": Database["public"]['Enums']["currency"],"period": Database["public"]['Enums']["salary_period"],"salary_high": number,"salary_low": number,"salary_median": number,"sample": number,"scope": string
+            }[]
+                           },
 "save_my_candidate_survey":
 { Args: { "p_junior_max": number,"p_junior_min": number,"p_priorities": (string)[],"p_red_flags": (string)[],"p_response_time": string,"p_support": string,"p_take_home": string,"p_trainee_max": number,"p_trainee_min": number,"p_transparency": (string)[] }; Returns: undefined
                            },
