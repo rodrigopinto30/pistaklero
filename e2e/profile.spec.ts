@@ -21,7 +21,7 @@ test.describe("perfil del candidato", () => {
     await basics.getByLabel("Nivel del idioma 2").selectOption({ label: "Profesional completo" });
     // El país, con el teclado: se escribe, se baja con la flecha y se elige con Enter.
     const country = basics.getByRole("combobox", { name: /País/ });
-    await country.fill("uru");
+    await country.fill("urug");
     await country.press("ArrowDown");
     await country.press("Enter");
     await expect(country).toHaveValue("Uruguay");

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { COUNTRY_CODES } from "@/lib/geo";
 import { REGION_CODES } from "@/lib/regions";
-import { COUNTRY_SCOPES, EMPLOYMENT_TYPES, MAX_REQUIREMENTS, SENIORITIES, WORK_MODES, closingDateSchema, requirement } from "./job";
+import { COUNTRY_SCOPES, EMPLOYMENT_TYPES, MAX_COUNTRIES, MAX_REQUIREMENTS, SENIORITIES, WORK_MODES, closingDateSchema, requirement } from "./job";
 import { richText } from "@/lib/editor/text";
 import { optionalHttpsUrl } from "./onboarding";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "./profile";
@@ -41,7 +41,7 @@ export const importedJobSchema = z
     // Dónde: sin especificar, global o uno o varios países (como en las ofertas de las empresas). Los
     // países llegan como un campo por país o separados por comas (el asistente de varias posiciones).
     countryScope: z.enum(COUNTRY_SCOPES),
-    countries: z.preprocess(list, z.array(z.enum(COUNTRY_CODES)).max(30)),
+    countries: z.preprocess(list, z.array(z.enum(COUNTRY_CODES)).max(MAX_COUNTRIES)),
     regions: z.preprocess(list, z.array(z.enum(REGION_CODES)).max(REGION_CODES.length)),
     city: z.string().trim().max(80),
     salaryMin: optionalNumber,

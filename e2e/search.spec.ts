@@ -125,7 +125,7 @@ test("los filtros quedan abiertos mientras se usan y se repliegan al tocar afuer
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   // El país se busca escribiendo y se elige con Enter; cada opción tiene su bandera.
   const country = page.getByRole("search").getByRole("combobox", { name: "País" });
-  await country.fill("arg");
+  await country.fill("argent");
   const options = page.getByRole("listbox", { name: "Países" });
   await expect(options.getByRole("option")).toHaveCount(1);
   await expect(options.getByRole("option", { name: "Argentina" }).locator("img[src='/flags/ar.svg']")).toBeVisible();

@@ -6,7 +6,7 @@ import { CountryPicker } from "@/components/forms/country-picker";
 import { Field } from "@/components/forms/field";
 import type { FieldError } from "@/lib/forms";
 import { REGION_CODES } from "@/lib/regions";
-import { COUNTRY_SCOPES } from "@/lib/validation/job";
+import { COUNTRY_SCOPES, MAX_COUNTRIES } from "@/lib/validation/job";
 
 /**
  * "¿Dónde?" de una oferta: sin especificar, global, o regiones y países (por ejemplo, remota desde LATAM,
@@ -77,6 +77,7 @@ export function CountryScopeFields({
           <CountryPicker
             {...p}
             multiple
+            max={MAX_COUNTRIES}
             options={countries}
             defaultValue={v("countries").split(",").filter(Boolean)}
             disabled={!choosing}

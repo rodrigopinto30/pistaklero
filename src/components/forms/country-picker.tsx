@@ -3,28 +3,13 @@
 import { Check, ChevronDown, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
+import { Flag } from "@/components/flag";
+import { POPULAR_COUNTRY_CODES } from "@/lib/geo";
+import { type Option, searchOptions } from "@/lib/search-options";
 import { cn } from "@/lib/utils";
 import { useKeepOnReset } from "./use-keep-on-reset";
 
-type Option = { code: string; name: string };
-
-/** Bandera como imagen (los emojis de bandera no se ven en Windows). Decorativa: el nombre va al lado. */
-export function Flag({ code, className }: { code: string; className?: string }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- SVG chico y estático, desde public/flags.
-    <img
-      src={`/flags/${code.toLowerCase()}.svg`}
-      alt=""
-      width={20}
-      height={14}
-      loading="lazy"
-      className={cn("inline-block h-3.5 w-5 shrink-0 rounded-[3px] object-cover ring-1 ring-black/10", className)}
-    />
-  );
-}
-
-/** Sin tildes ni mayúsculas: "peru" encuentra "Perú". */
-const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const POPULAR: ReadonlySet<string> = new Set(POPULAR_COUNTRY_CODES);
 
 /**
  * Selector de país con buscador y banderas (patrón combobox + listbox de WAI-ARIA 1.2).
@@ -39,6 +24,7 @@ export function CountryPicker({
   options,
   defaultValue,
   multiple = false,
+  max,
   emptyLabel,
   disabled,
   onChange,
@@ -50,6 +36,8 @@ export function CountryPicker({
   options: Option[];
   defaultValue?: string | string[];
   multiple?: boolean;
+  /** Con `multiple`: cuántos se pueden elegir como máximo (de ahí en adelante solo se pueden quitar). */
+  max?: number;
   /** La opción "sin país" ("Cualquiera", "Sin especificar"); solo para un país. */
   emptyLabel?: string;
   disabled?: boolean;
@@ -64,10 +52,14 @@ export function CountryPicker({
   const tLanguage = useTranslations("LanguagePicker");
   const t = kind === "language" ? tLanguage : tCountry;
   const flags = kind === "country";
-  const initial = (Array.isArray(defaultValue) ? defaultValue : defaultValue ? [defaultValue] : []).filter((code) =>
-    options.some((o) => o.code === code)
+  // Lo elegido va siempre en el orden de la lista (alfabético), no en el orden en que se eligió.
+  const inListOrder = (codes: string[]) => {
+    const rank = new Map(options.map((o, index) => [o.code, index]));
+    return codes.filter((code) => rank.has(code)).sort((a, b) => rank.get(a)! - rank.get(b)!);
+  };
+  const [selected, setSelected] = useState<string[]>(() =>
+    inListOrder(Array.isArray(defaultValue) ? defaultValue : defaultValue ? [defaultValue] : [])
   );
-  const [selected, setSelected] = useState<string[]>(initial);
   const [query, setQuery] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -79,10 +71,13 @@ export function CountryPicker({
 
   const nameOf = (code: string) => options.find((o) => o.code === code)?.name ?? code;
   const single = !multiple ? selected[0] : undefined;
+  const full = multiple && max !== undefined && selected.length >= max;
   const choices: (Option | null)[] = [
     ...(!multiple && emptyLabel && !query ? [null] : []),
-    ...options.filter((o) => !query || fold(o.name).includes(fold(query)) || o.code.toLowerCase() === query.toLowerCase()),
+    ...searchOptions(options, query, kind === "country" ? POPULAR : undefined),
   ];
+
+  const shown = open ? choices : [];
 
   useEffect(() => {
     if (!changed.current) return;
@@ -107,9 +102,11 @@ export function CountryPicker({
   }, [active, open]);
 
   const pick = (option: Option | null) => {
+    // En el tope solo se pueden quitar: elegir otro no hace nada.
+    if (multiple && option && full && !selected.includes(option.code)) return;
     changed.current = true;
     if (multiple && option) {
-      setSelected((current) => (current.includes(option.code) ? current.filter((c) => c !== option.code) : [...current, option.code]));
+      setSelected((current) => inListOrder(current.includes(option.code) ? current.filter((c) => c !== option.code) : [...current, option.code]));
       setQuery(null);
       return;
     }
@@ -207,6 +204,11 @@ export function CountryPicker({
         />
         <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
       </div>
+      {full && (
+        <p role="status" className="mt-1.5 text-sm text-muted-foreground">
+          {t("maxReached", { max: max! })}
+        </p>
+      )}
       {selected.length === 0 && !multiple && <input type="hidden" name={name} value="" disabled={disabled} />}
       {selected.map((code) => (
         <input key={code} type="hidden" name={name} value={code} disabled={disabled} />
@@ -221,8 +223,9 @@ export function CountryPicker({
         hidden={!open}
         className="absolute top-full right-0 left-0 z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-border bg-card p-1 text-foreground shadow-soft-lg"
       >
-        {choices.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">{t("noResults")}</li>}
-        {choices.map((option, index) => {
+        {open && choices.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">{t("noResults")}</li>}
+        {/* Con la lista cerrada no se dibujan: son más de 200 opciones con su bandera, en cada página con filtros. */}
+        {shown.map((option, index) => {
           const isSelected = option ? selected.includes(option.code) : selected.length === 0;
           return (
             <li
@@ -231,6 +234,7 @@ export function CountryPicker({
               data-index={index}
               role="option"
               aria-selected={isSelected}
+              aria-disabled={(full && !isSelected) || undefined}
               // El foco queda en el campo: se elige con el mouse sin perderlo.
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => pick(option)}
@@ -238,7 +242,8 @@ export function CountryPicker({
               className={cn(
                 "flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm",
                 index === active && "bg-muted",
-                isSelected && "font-medium"
+                isSelected && "font-medium",
+                full && !isSelected && "cursor-not-allowed opacity-50"
               )}
             >
               {flags && (option ? <Flag code={option.code} /> : <span className="w-5" aria-hidden="true" />)}

@@ -15,6 +15,8 @@ export const QUESTION_TYPES = ["none", "short_text", "single_choice"] as const;
 export const APPLY_MODES = ["pistaklero", "external"] as const;
 /** Dónde: sin especificar, abierta a cualquier país (global) o en uno o varios países. */
 export const COUNTRY_SCOPES = ["unspecified", "global", "countries"] as const;
+/** Cuántos países se pueden elegir (para más, una región o «Global»). Es el tope de la base de datos. */
+export const MAX_COUNTRIES = 30;
 
 const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 /** El salario es opcional: vacío = "a convenir". */
@@ -68,7 +70,7 @@ export const jobSchema = z
     employmentType: z.enum(EMPLOYMENT_TYPES),
     workMode: z.enum(WORK_MODES),
     countryScope: z.enum(COUNTRY_SCOPES),
-    countries: z.array(z.enum(COUNTRY_CODES)).max(30),
+    countries: z.array(z.enum(COUNTRY_CODES)).max(MAX_COUNTRIES),
     // Regiones (LATAM, Europa…): se eligen con los países, en "Elegir regiones o países".
     regions: z.array(z.enum(REGION_CODES)).max(REGION_CODES.length).default([]),
     city: z.string().trim().max(80),

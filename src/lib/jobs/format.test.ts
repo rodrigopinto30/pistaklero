@@ -31,18 +31,26 @@ describe("formatSalaryRange", () => {
 });
 
 describe("jobLocation", () => {
-  const labels = { global: "Global", region: (code: string) => (code === "latam" ? "LATAM" : code) };
-  const job = { countries: ["AR", "UY", "MX"], regions: [], is_global: false, city: null };
+  const labels = { global: "Global", region: (code: string) => (code === "latam" ? "LATAM" : code === "europe" ? "Europa" : code) };
+  const job = { countries: ["UY", "MX", "AR"], regions: [], is_global: false, city: null };
 
-  it("en la tarjeta resume con +N; en el detalle, todos", () => {
-    expect(jobLocation(job, "es", labels)).toEqual({ short: "Argentina, Uruguay +1", full: "Argentina, Uruguay y México" });
-    expect(jobLocation(job, "en", labels).full).toBe("Argentina, Uruguay, and Mexico");
+  it("ordena los países alfabéticamente en el idioma, sin importar cómo se eligieron", () => {
+    const es = jobLocation(job, "es", labels);
+    expect(es.places.map((place) => place.flag)).toEqual(["AR", "MX", "UY"]);
+    expect(es.full).toBe("Argentina, México y Uruguay");
+    expect(jobLocation(job, "en", labels).full).toBe("Argentina, Mexico, and Uruguay");
+    // En inglés "Germany" va antes que "Spain"; en español, "Alemania" antes que "España".
+    expect(jobLocation({ ...job, countries: ["ES", "DE"] }, "en", labels).places.map((place) => place.flag)).toEqual(["DE", "ES"]);
   });
 
-  it("regiones primero, ciudad adelante, global y sin especificar", () => {
-    expect(jobLocation({ ...job, countries: ["ES"], regions: ["latam"] }, "es", labels).full).toBe("LATAM y España");
-    expect(jobLocation({ ...job, countries: ["AR"], city: "Córdoba" }, "es", labels)).toEqual({ short: "Córdoba, Argentina", full: "Córdoba, Argentina" });
-    expect(jobLocation({ ...job, is_global: true }, "es", labels).full).toBe("Global");
-    expect(jobLocation({ ...job, countries: [] }, "es", labels)).toEqual({ short: null, full: null });
+  it("regiones primero (sin bandera), ciudad adelante, global y sin especificar", () => {
+    expect(jobLocation({ ...job, countries: ["ES"], regions: ["latam"] }, "es", labels)).toMatchObject({
+      places: [{ label: "LATAM", flag: null }, { label: "España", flag: "ES" }],
+      full: "LATAM y España",
+    });
+    expect(jobLocation({ ...job, countries: ["AR"], city: "Córdoba" }, "es", labels)).toMatchObject({ city: "Córdoba", full: "Córdoba, Argentina" });
+    expect(jobLocation({ ...job, regions: ["latam", "europe"], countries: [] }, "es", labels).places.map((place) => place.label)).toEqual(["Europa", "LATAM"]);
+    expect(jobLocation({ ...job, is_global: true }, "es", labels)).toMatchObject({ places: [{ label: "Global", flag: null }], full: "Global" });
+    expect(jobLocation({ ...job, countries: [] }, "es", labels)).toEqual({ places: [], city: null, full: null });
   });
 });
