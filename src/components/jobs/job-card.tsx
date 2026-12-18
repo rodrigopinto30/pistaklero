@@ -176,9 +176,9 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
           </span>
         )}
       </div>
-      {/* Postularse abajo, a todo el ancho y separado de la info por una línea. */}
+      {/* Postularse abajo, a todo el ancho y sin línea que lo separe de la info. */}
       {viewer && viewer.mode !== "none" && (
-        <div className="-mx-5 mt-1 border-t border-border px-5 pt-4">
+        <div className="mt-1 pt-2">
           <JobCardAction part="apply" job={job} locale={locale} viewer={viewer} />
         </div>
       )}

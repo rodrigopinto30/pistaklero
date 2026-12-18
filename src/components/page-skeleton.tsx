@@ -65,7 +65,7 @@ function JobSkeleton() {
         <Skeleton className="h-6 w-20 rounded-lg" />
       </div>
       <Skeleton className="h-6 w-2/5" />
-      <div className="-mx-5 mt-1 border-t border-border px-5 pt-4">
+      <div className="mt-1 pt-2">
         <Skeleton className="h-10 w-full rounded-full" />
       </div>
     </li>
