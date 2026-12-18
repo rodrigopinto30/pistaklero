@@ -1,6 +1,6 @@
 "use server";
 
-import { calculatorSchema, type SalaryReference, toReference } from "@/lib/salary-calculator";
+import { calculatorSchema, SALARY_CALCULATOR_ENABLED, type SalaryReference, toReference } from "@/lib/salary-calculator";
 import { createClient } from "@/lib/supabase/server";
 
 /** Lo que muestra la calculadora después de calcular. */
@@ -18,6 +18,7 @@ export type CalculatorState =
  * cualquiera, con o sin sesión: la base solo devuelve números agregados (mínimo 5 ofertas de 3 empleadores).
  */
 export async function calculateSalary(_previous: CalculatorState, formData: FormData): Promise<CalculatorState> {
+  if (!SALARY_CALCULATOR_ENABLED) return { status: "error" };
   const parsed = calculatorSchema.safeParse({
     area: formData.get("area"),
     seniority: formData.get("seniority"),

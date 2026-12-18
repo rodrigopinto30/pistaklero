@@ -1,7 +1,13 @@
+import { readFileSync } from "node:fs";
 import { admin, emailOf, expect, expectNoA11yViolations, seedCandidate, seedCompanyWithJobs, signIn, test, uniqueEmail, waitForHydration } from "./support/fixtures";
 
 // Calculadora de salario: un ícono en el encabezado, para cualquiera (con o sin cuenta), que abre una ventana con tres
 // preguntas y muestra cuánto pagan ofertas parecidas de Pistaklero (mínimo 5 ofertas de 3 empresas).
+// Está lista pero oculta (SALARY_CALCULATOR_ENABLED en src/lib/salary-calculator.ts): los tests de uso corren cuando se
+// prenda, y mientras esté oculta corre uno que comprueba que no se ve.
+const enabled = /SALARY_CALCULATOR_ENABLED = true/.test(readFileSync("src/lib/salary-calculator.ts", "utf8"));
+const whenOn = enabled ? test : test.skip;
+const whenOff = enabled ? test.skip : test;
 
 /**
  * Cinco ofertas de tres empresas en una combinación que nadie más usa (salud, nivel lead, Islandia): puntos medios
@@ -21,7 +27,7 @@ async function seedHealthLeadOffers() {
   await seedCompanyWithJobs(`Clínica Tres ${run}`, [{ title: "Jefe de farmacia", salary: [2700, 2900], ...base }]);
 }
 
-test("cualquiera ve la calculadora a la izquierda del idioma y la abre y la cierra con teclado", async ({ page }) => {
+whenOn("cualquiera ve la calculadora a la izquierda del idioma y la abre y la cierra con teclado", async ({ page }) => {
   await page.goto("/es");
   await waitForHydration(page);
   const open = page.getByRole("button", { name: "Calculadora de salario" });
@@ -50,7 +56,7 @@ test("cualquiera ve la calculadora a la izquierda del idioma y la abre y la cier
   await expect(dialog.getByRole("combobox", { name: "¿En qué área trabajás o querés trabajar?" })).toBeFocused();
 });
 
-test("en el celular el ícono entra en el encabezado sin tapar nada ni agrandar la página", async ({ page }) => {
+whenOn("en el celular el ícono entra en el encabezado sin tapar nada ni agrandar la página", async ({ page }) => {
   for (const width of [390, 375, 360]) {
     await page.setViewportSize({ width, height: 740 });
     await page.goto("/es");
@@ -84,7 +90,7 @@ test("en el celular el ícono entra en el encabezado sin tapar nada ni agrandar 
   }
 });
 
-test("con sesión en un celular angosto el ícono tampoco desborda el encabezado", async ({ page }) => {
+whenOn("con sesión en un celular angosto el ícono tampoco desborda el encabezado", async ({ page }) => {
   const email = uniqueEmail("calculadora-celu");
   await seedCandidate(email, "Cande Celular");
   await page.setViewportSize({ width: 360, height: 740 });
@@ -104,7 +110,7 @@ test("con sesión en un celular angosto el ícono tampoco desborda el encabezado
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no hay scroll horizontal").toBe(true);
 });
 
-test("pide lo que falta antes de calcular", async ({ page }) => {
+whenOn("pide lo que falta antes de calcular", async ({ page }) => {
   await page.goto("/es");
   await waitForHydration(page);
   await page.getByRole("button", { name: "Calculadora de salario" }).click();
@@ -122,7 +128,7 @@ test("pide lo que falta antes de calcular", async ({ page }) => {
   await expect(dialog.getByRole("heading", { name: "Lo que pagan ofertas parecidas" })).toHaveCount(0);
 });
 
-test("sin sesión calcula el rango con ofertas parecidas, en el país y ampliado a todos", async ({ page }) => {
+whenOn("sin sesión calcula el rango con ofertas parecidas, en el país y ampliado a todos", async ({ page }) => {
   await seedHealthLeadOffers();
   await page.goto("/es");
   await waitForHydration(page);
@@ -180,7 +186,7 @@ test("sin sesión calcula el rango con ofertas parecidas, en el país y ampliado
   await expect(result).toContainText("Salud · Senior · Todos los países");
 });
 
-test("con pocas ofertas lo dice con honestidad y ofrece ver empleos", async ({ page }) => {
+whenOn("con pocas ofertas lo dice con honestidad y ofrece ver empleos", async ({ page }) => {
   // Telecomunicaciones + trainee: ninguna oferta de los tests usa esa combinación.
   await page.goto("/es");
   await waitForHydration(page);
@@ -200,7 +206,7 @@ test("con pocas ofertas lo dice con honestidad y ofrece ver empleos", async ({ p
   await expect(dialog).toBeHidden();
 });
 
-test("quien busca trabajo la ve con su cuenta y las empresas no", async ({ page }) => {
+whenOn("quien busca trabajo la ve con su cuenta y las empresas no", async ({ page }) => {
   const email = uniqueEmail("calculadora");
   await seedCandidate(email, "Cande Calculadora");
   await signIn(page, email, "/es");
@@ -216,4 +222,15 @@ test("quien busca trabajo la ve con su cuenta y las empresas no", async ({ page 
   await signIn(page, await emailOf(member!.user_id), "/es");
   await expect(page.getByRole("button", { name: /^(Menú de tu cuenta|Your account menu)/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Calculadora de salario" })).toHaveCount(0);
+});
+
+whenOff("mientras está oculta, nadie ve la calculadora y el encabezado queda como antes", async ({ page }) => {
+  await page.goto("/es");
+  await waitForHydration(page);
+  await expect(page.getByRole("link", { name: "ENG – English" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Calculadora de salario" })).toHaveCount(0);
+  // Sin la calculadora el idioma conserva su texto en pantallas angostas.
+  await page.setViewportSize({ width: 360, height: 740 });
+  const box = await page.getByRole("link", { name: "ENG – English" }).boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThan(56);
 });
