@@ -285,6 +285,10 @@ test("las tarjetas de empleo miden todas lo mismo y los requisitos que no entran
     expect(await cards.evaluateAll((items) => items.every((item) => item.getBoundingClientRect().right <= document.documentElement.clientWidth && item.scrollWidth <= item.clientWidth))).toBe(true);
     await expectNoA11yViolations(visitor);
     await visitor.screenshot({ path: `test-results/tarjetas-${viewport.width}.png`, fullPage: true });
+    // Los íconos de los datos (modalidad, seniority, tipo, lugar) llevan el mismo verde en toda la plataforma.
+    for (const icon of ["laptop", "signal", "briefcase", "map-pin"]) {
+      expect(await long.locator(`svg.lucide-${icon}`).first().evaluate((el) => getComputedStyle(el).color)).toBe("rgb(90, 143, 28)");
+    }
     // Los países con su bandera: la ciudad larga se acorta y el país se ve; en la otra, «+N» con el resto (y su lista completa).
     await expect(long.locator('img[src="/flags/ar.svg"]')).toBeVisible();
     const more = cards.filter({ hasText: `Zz${run} QA` }).getByText(/^\+\d$/);

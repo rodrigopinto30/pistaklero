@@ -147,15 +147,15 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
       )}
       <ul className="flex h-5 gap-x-2.5 text-sm whitespace-nowrap text-muted-foreground">
         <li className="inline-flex shrink-0 items-center gap-1">
-          <Laptop aria-hidden="true" className="size-4" />
+          <Laptop aria-hidden="true" className="size-4 text-meta-icon" />
           {t(`workModeOptions.${job.work_mode}`)}
         </li>
         <li className="inline-flex shrink-0 items-center gap-1">
-          <Signal aria-hidden="true" className="size-4" />
+          <Signal aria-hidden="true" className="size-4 text-meta-icon" />
           {t(`seniorityOptions.${job.seniority}`)}
         </li>
         <li className="flex min-w-0 items-center gap-1">
-          <Briefcase aria-hidden="true" className="size-4 shrink-0" />
+          <Briefcase aria-hidden="true" className="size-4 shrink-0 text-meta-icon" />
           <span className="truncate">{t(`employmentOptions.${job.employment_type}`)}</span>
         </li>
       </ul>

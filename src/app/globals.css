@@ -36,6 +36,7 @@
 
   /* Colores propios de Pistaklero */
   --color-violet: var(--violet);
+  --color-meta-icon: var(--meta-icon);
   --color-info: var(--info);
   --color-warn: var(--warn);
   --color-verified: var(--verified);
@@ -107,6 +108,7 @@
   --ring: #3d6b0a; /* 5.9:1 */
 
   --violet: #5847cc; /* 6.1:1 */
+  --meta-icon: #5a8f1c; /* verde suave de los íconos de los datos (lugar, modalidad, seniority, tipo): 3.9:1 sobre card, 3.3:1 sobre secondary */
   --info: #1d4ed8; /* 6.7:1; 5.8:1 sobre su fondo suave */
   --warn: #875200; /* 6.0:1 */
   --verified: #166534; /* tilde de empresa verificada: 7.1:1 sobre card, 6:1 sobre su fondo suave */
@@ -149,6 +151,7 @@
   --ring: #c5f25e; /* foco: 15.2:1 sobre background */
 
   --violet: #a99bff; /* secundario: estado "Entrevista", enlaces */
+  --meta-icon: #a3d14f; /* el lima de la marca, más suave: 9:1 sobre card */
   --info: #8fb4ff; /* estado "Recibida" */
   --warn: #f5c451; /* avisos y badge "Tarda ~1 semana" */
   --verified: #4ade80;

@@ -237,7 +237,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
                     {facts.map((fact) => (
                       <div key={fact.label} className="flex flex-col gap-0.5">
                         <dt className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <fact.icon aria-hidden="true" className="size-4 shrink-0" />
+                          <fact.icon aria-hidden="true" className="size-4 shrink-0 text-meta-icon" />
                           {fact.label}
                         </dt>
                         <dd className="pl-6 text-sm">{fact.value}</dd>

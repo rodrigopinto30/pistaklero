@@ -59,7 +59,7 @@ export function LocationLine({ places, city, full }: { places: Place[]; city: st
 
   return (
     <div className="flex h-5 min-w-0 items-center gap-1 text-sm text-muted-foreground">
-      {!globeFirst && <MapPin aria-hidden="true" className="size-4 shrink-0" />}
+      {!globeFirst && <MapPin aria-hidden="true" className="size-4 shrink-0 text-meta-icon" />}
       {/* Sin eventos del mouse: que un clic en este renglón abra la oferta (el enlace cubre la tarjeta). */}
       <div className="pointer-events-none relative h-5 min-w-0 flex-1 overflow-hidden">
         <ul ref={list} aria-hidden="true" className="flex flex-wrap gap-x-2.5">

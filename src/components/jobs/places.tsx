@@ -6,7 +6,7 @@ import type { Place } from "@/lib/jobs/format";
 export function PlaceLabel({ place }: { place: Place }) {
   return (
     <>
-      {place.flag ? <Flag code={place.flag} /> : <Globe aria-hidden="true" className="size-4 shrink-0" />}
+      {place.flag ? <Flag code={place.flag} /> : <Globe aria-hidden="true" className="size-4 shrink-0 text-meta-icon" />}
       <span className="min-w-0 truncate">{place.label}</span>
     </>
   );

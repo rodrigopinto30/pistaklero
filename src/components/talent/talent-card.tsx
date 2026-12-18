@@ -86,7 +86,7 @@ export async function TalentCard({ person, locale, saved, note, headingLevel = 2
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           {location && (
             <span className="inline-flex items-center gap-1">
-              <MapPin aria-hidden="true" className="size-4" />
+              <MapPin aria-hidden="true" className="size-4 text-meta-icon" />
               {location}
             </span>
           )}
