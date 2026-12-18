@@ -621,13 +621,6 @@
       "internship": "Internship",
       "freelance": "Freelance"
     },
-    "employmentShort": {
-      "full_time": "Full-time",
-      "part_time": "Part-time",
-      "contract": "Contractor",
-      "internship": "Internship",
-      "freelance": "Freelance"
-    },
     "workModeOptions": {
       "remote": "Remote",
       "hybrid": "Hybrid",
@@ -682,7 +675,8 @@
       "ended": "The search has ended: this job no longer takes applications.",
       "newTabPost": "(opens in a new tab, it says how to apply)",
       "externalEmployer": "External company",
-      "employerWebsite": "Company website"
+      "employerWebsite": "Company website",
+      "location": "Location"
     },
     "viewApplicants": "View applicants",
     "templates": {
@@ -2227,7 +2221,8 @@
     "list": "Countries",
     "selected": "Selected countries",
     "remove": "Remove {name}",
-    "noResults": "No countries match that name."
+    "noResults": "No countries match that name.",
+    "maxReached": "You picked the maximum: {max} countries. For more, choose a region or “Global”."
   },
   "LanguagePicker": {
     "placeholder": "Search a language",

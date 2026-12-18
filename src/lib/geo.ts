@@ -20,6 +20,15 @@ export const COUNTRY_CODES = [
   "VC", "VE", "VI", "VN", "VU", "WS", "YE", "ZA", "ZM", "ZW",
 ] as const;
 
+/**
+ * Los países con los que más se trabaja (América Latina, EE. UU., España y los que ya estaban antes de ampliar
+ * la lista): el buscador los pone primero ("arg" → Argentina y no Argelia).
+ */
+export const POPULAR_COUNTRY_CODES = [
+  "AR", "BO", "BR", "CA", "CL", "CO", "CR", "CU", "DE", "DO", "EC", "ES", "FR", "GB", "GT", "HN",
+  "IE", "IT", "MX", "NI", "NL", "PA", "PE", "PR", "PT", "PY", "SV", "US", "UY", "VE",
+] as const;
+
 /** Idiomas que se pueden elegir: los de ISO 639-1, sin las lenguas antiguas ni las inventadas (Volapük, Ido…). */
 export const LANGUAGE_CODES = [
   "aa", "ab", "af", "ak", "am", "an", "ar", "as", "av", "ay", "az", "ba", "be", "bg", "bi", "bm", "bn", "bo", "br", "bs",

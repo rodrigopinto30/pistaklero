@@ -615,13 +615,6 @@
       "lead": "Lead"
     },
     "employmentOptions": {
-      "full_time": "Tiempo completo",
-      "part_time": "Medio tiempo",
-      "contract": "Contractor",
-      "internship": "Pasantía",
-      "freelance": "Freelance"
-    },
-    "employmentShort": {
       "full_time": "Full-time",
       "part_time": "Part-time",
       "contract": "Contractor",
@@ -682,7 +675,8 @@
       "ended": "La búsqueda finalizó: esta oferta ya no recibe postulaciones.",
       "newTabPost": "(se abre en una pestaña nueva, ahí dice cómo postularse)",
       "externalEmployer": "Empresa externa",
-      "employerWebsite": "Sitio de la empresa"
+      "employerWebsite": "Sitio de la empresa",
+      "location": "Ubicación"
     },
     "viewApplicants": "Ver postulantes",
     "templates": {
@@ -2227,7 +2221,8 @@
     "list": "Países",
     "selected": "Países elegidos",
     "remove": "Quitar {name}",
-    "noResults": "No hay países con ese nombre."
+    "noResults": "No hay países con ese nombre.",
+    "maxReached": "Elegiste el máximo: {max} países. Para más, elegí una región o «Global»."
   },
   "LanguagePicker": {
     "placeholder": "Buscá un idioma",

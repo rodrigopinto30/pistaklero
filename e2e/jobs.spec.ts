@@ -155,7 +155,7 @@ test("una oferta puede no tener salario, ser para varios países o global, y mar
   await expect(page.getByRole("main").getByLabel(/^Puesto/)).toHaveValue(title);
   // Se eligen desordenados (y uno que antes no estaba, como Japón): quedan en orden alfabético, con bandera.
   const chosen = page.getByRole("list", { name: "Países elegidos" }).getByRole("listitem");
-  for (const search of ["uru", "japon", "argent"]) {
+  for (const search of ["uru", "japon", "arg"]) {
     await countries.fill(search);
     await countries.press("Enter");
   }
@@ -260,7 +260,8 @@ test("las tarjetas de empleo miden todas lo mismo y los requisitos que no entran
   const names = ["Pruebas manuales y exploratorias de punta a punta", "Git", "Postman", "Swagger", "SoapUI", "Jira", "Scrum", "SQL", "Git", "Inglés"];
   await admin.from("job_requirements").insert(names.map((name, i) => ({ job_id: full.id, position: i + 1, name, years: i === 0 ? 2 : null })));
   const short = await publishJobFor(`Fichas ${run}`, `Zz${run} QA`);
-  await admin.from("jobs").update({ salary_min: null, salary_max: null, salary_currency: null, salary_period: null, salary_basis: null }).eq("id", short.id);
+  // La corta, con más países de los que entran en el renglón: los que caben y «+N» con el resto.
+  await admin.from("jobs").update({ salary_min: null, salary_max: null, salary_currency: null, salary_period: null, salary_basis: null, countries: ["AR", "BO", "BR", "CL", "CO", "MX", "PE", "UY"] }).eq("id", short.id);
 
   for (const viewport of [{ width: 1366, height: 900 }, { width: 1024, height: 768 }, { width: 640, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 700 }]) {
     const visitor = await (await browser.newContext({ viewport })).newPage();
@@ -284,8 +285,13 @@ test("las tarjetas de empleo miden todas lo mismo y los requisitos que no entran
     expect(await cards.evaluateAll((items) => items.every((item) => item.getBoundingClientRect().right <= document.documentElement.clientWidth && item.scrollWidth <= item.clientWidth))).toBe(true);
     await expectNoA11yViolations(visitor);
     await visitor.screenshot({ path: `test-results/tarjetas-${viewport.width}.png`, fullPage: true });
-    // Toda la tarjeta abre la oferta, no solo el título.
-    await long.getByText("· por mes").click({ force: true });
+    // Los países con su bandera: la ciudad larga se acorta y el país se ve; en la otra, «+N» con el resto (y su lista completa).
+    await expect(long.locator('img[src="/flags/ar.svg"]')).toBeVisible();
+    const more = cards.filter({ hasText: `Zz${run} QA` }).getByText(/^\+\d$/);
+    await expect(more).toBeVisible();
+    await expect(more).toHaveAttribute("title", /Argentina, Bolivia, Brasil/);
+    // Toda la tarjeta abre la oferta, no solo el título: tampoco el renglón del lugar (donde la bandera).
+    await long.locator('img[src="/flags/ar.svg"]').click({ force: true });
     await expect(visitor).toHaveURL(new RegExp(full.slug));
     await visitor.close();
   }

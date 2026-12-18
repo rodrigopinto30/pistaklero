@@ -205,7 +205,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
             {location.full && (
               <li className="inline-flex items-start gap-1 rounded-2xl bg-secondary px-3 py-1">
                 <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-violet" />
-                <PlaceList places={location.places} city={location.city} />
+                <PlaceList places={location.places} city={location.city} label={t("detail.location")} />
               </li>
             )}
           </ul>

@@ -4,35 +4,12 @@ import { Check, ChevronDown, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { Flag } from "@/components/flag";
+import { POPULAR_COUNTRY_CODES } from "@/lib/geo";
+import { type Option, searchOptions } from "@/lib/search-options";
 import { cn } from "@/lib/utils";
 import { useKeepOnReset } from "./use-keep-on-reset";
 
-type Option = { code: string; name: string };
-
-/** Sin tildes ni mayúsculas: "peru" encuentra "Perú". */
-const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-
-/**
- * Las opciones que coinciden con lo escrito. Primero el código exacto ("ar" → Argentina), después los
- * nombres que empiezan así ("uru" → Uruguay antes que Burundi), después los que tienen una palabra que
- * empieza así ("unidos" → Estados Unidos) y al final los que lo contienen. Cada grupo, en el orden de la lista.
- */
-function search(options: Option[], query: string | null) {
-  const q = fold(query?.trim() ?? "");
-  if (!q) return options;
-  const rank = (option: Option) => {
-    const name = fold(option.name);
-    if (option.code.toLowerCase() === q) return 0;
-    if (name.startsWith(q)) return 1;
-    if (name.split(/[\s,()-]+/).some((word) => word.startsWith(q))) return 2;
-    return name.includes(q) ? 3 : null;
-  };
-  return options
-    .map((option, index) => ({ option, index, rank: rank(option) }))
-    .filter((match): match is typeof match & { rank: number } => match.rank !== null)
-    .sort((a, b) => a.rank - b.rank || a.index - b.index)
-    .map((match) => match.option);
-}
+const POPULAR: ReadonlySet<string> = new Set(POPULAR_COUNTRY_CODES);
 
 /**
  * Selector de país con buscador y banderas (patrón combobox + listbox de WAI-ARIA 1.2).
@@ -47,6 +24,7 @@ export function CountryPicker({
   options,
   defaultValue,
   multiple = false,
+  max,
   emptyLabel,
   disabled,
   onChange,
@@ -58,6 +36,8 @@ export function CountryPicker({
   options: Option[];
   defaultValue?: string | string[];
   multiple?: boolean;
+  /** Con `multiple`: cuántos se pueden elegir como máximo (de ahí en adelante solo se pueden quitar). */
+  max?: number;
   /** La opción "sin país" ("Cualquiera", "Sin especificar"); solo para un país. */
   emptyLabel?: string;
   disabled?: boolean;
@@ -91,10 +71,13 @@ export function CountryPicker({
 
   const nameOf = (code: string) => options.find((o) => o.code === code)?.name ?? code;
   const single = !multiple ? selected[0] : undefined;
+  const full = multiple && max !== undefined && selected.length >= max;
   const choices: (Option | null)[] = [
     ...(!multiple && emptyLabel && !query ? [null] : []),
-    ...search(options, query),
+    ...searchOptions(options, query, kind === "country" ? POPULAR : undefined),
   ];
+
+  const shown = open ? choices : [];
 
   useEffect(() => {
     if (!changed.current) return;
@@ -119,6 +102,8 @@ export function CountryPicker({
   }, [active, open]);
 
   const pick = (option: Option | null) => {
+    // En el tope solo se pueden quitar: elegir otro no hace nada.
+    if (multiple && option && full && !selected.includes(option.code)) return;
     changed.current = true;
     if (multiple && option) {
       setSelected((current) => inListOrder(current.includes(option.code) ? current.filter((c) => c !== option.code) : [...current, option.code]));
@@ -219,6 +204,11 @@ export function CountryPicker({
         />
         <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
       </div>
+      {full && (
+        <p role="status" className="mt-1.5 text-sm text-muted-foreground">
+          {t("maxReached", { max: max! })}
+        </p>
+      )}
       {selected.length === 0 && !multiple && <input type="hidden" name={name} value="" disabled={disabled} />}
       {selected.map((code) => (
         <input key={code} type="hidden" name={name} value={code} disabled={disabled} />
@@ -233,8 +223,9 @@ export function CountryPicker({
         hidden={!open}
         className="absolute top-full right-0 left-0 z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-border bg-card p-1 text-foreground shadow-soft-lg"
       >
-        {choices.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">{t("noResults")}</li>}
-        {choices.map((option, index) => {
+        {open && choices.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">{t("noResults")}</li>}
+        {/* Con la lista cerrada no se dibujan: son más de 200 opciones con su bandera, en cada página con filtros. */}
+        {shown.map((option, index) => {
           const isSelected = option ? selected.includes(option.code) : selected.length === 0;
           return (
             <li
@@ -243,6 +234,7 @@ export function CountryPicker({
               data-index={index}
               role="option"
               aria-selected={isSelected}
+              aria-disabled={(full && !isSelected) || undefined}
               // El foco queda en el campo: se elige con el mouse sin perderlo.
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => pick(option)}
@@ -250,7 +242,8 @@ export function CountryPicker({
               className={cn(
                 "flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm",
                 index === active && "bg-muted",
-                isSelected && "font-medium"
+                isSelected && "font-medium",
+                full && !isSelected && "cursor-not-allowed opacity-50"
               )}
             >
               {flags && (option ? <Flag code={option.code} /> : <span className="w-5" aria-hidden="true" />)}

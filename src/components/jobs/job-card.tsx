@@ -145,7 +145,7 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
           {t(job.source === "imported" ? "detail.salaryNotReported" : "detail.salaryNotInformed")}
         </p>
       )}
-      <ul className="flex h-5 gap-x-3 text-sm whitespace-nowrap text-muted-foreground">
+      <ul className="flex h-5 gap-x-2.5 text-sm whitespace-nowrap text-muted-foreground">
         <li className="inline-flex shrink-0 items-center gap-1">
           <Laptop aria-hidden="true" className="size-4" />
           {t(`workModeOptions.${job.work_mode}`)}
@@ -156,7 +156,7 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
         </li>
         <li className="flex min-w-0 items-center gap-1">
           <Briefcase aria-hidden="true" className="size-4 shrink-0" />
-          <span className="truncate">{t(`employmentShort.${job.employment_type}`)}</span>
+          <span className="truncate">{t(`employmentOptions.${job.employment_type}`)}</span>
         </li>
       </ul>
       {/* El lugar, con banderas, en su propio renglón: los que entran, y "+N" con el resto. */}

@@ -13,9 +13,9 @@ export function PlaceLabel({ place }: { place: Place }) {
 }
 
 /** Todos los lugares de la oferta, con bandera y en varios renglones si hace falta (el detalle). */
-export function PlaceList({ places, city }: { places: Place[]; city: string | null }) {
+export function PlaceList({ places, city, label }: { places: Place[]; city: string | null; label: string }) {
   return (
-    <ul className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <ul aria-label={label} className="flex flex-wrap items-center gap-x-3 gap-y-1">
       {city && <li>{places.length > 0 ? `${city},` : city}</li>}
       {places.map((place) => (
         <li key={place.key} className="inline-flex items-center gap-1.5">
