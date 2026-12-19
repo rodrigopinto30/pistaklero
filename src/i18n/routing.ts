@@ -30,6 +30,7 @@ export const routing = defineRouting({
     "/my-applications": { es: "/mis-postulaciones", en: "/my-applications" },
     "/saved": { es: "/guardados", en: "/saved" },
     "/notifications": { es: "/notificaciones", en: "/notifications" },
+    "/calendar": { es: "/calendario", en: "/calendar" },
     "/messages": { es: "/mensajes", en: "/messages" },
     "/messages/new": { es: "/mensajes/nuevo", en: "/messages/new" },
     "/messages/[id]": { es: "/mensajes/[id]", en: "/messages/[id]" },

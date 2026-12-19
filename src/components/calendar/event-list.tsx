@@ -1,0 +1,140 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { formatDay, type DayKey } from "@/lib/calendar/dates";
+import type { CalendarEvent } from "@/lib/calendar/events";
+import { cn } from "@/lib/utils";
+import { formatSpan, formatTime } from "./format";
+import { KIND_STYLES } from "./kinds";
+
+/** Un evento en una celda del mes o de la grilla: una línea con su hora y su título, del color de su tipo. */
+export function EventChip({ event, onOpen, className }: { event: CalendarEvent; onOpen: (event: CalendarEvent) => void; className?: string }) {
+  const t = useTranslations("Calendar");
+  const locale = useLocale();
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(event)}
+      className={cn("flex h-6 w-full min-w-0 items-center gap-1 rounded-md border-l-4 px-1.5 text-left text-xs font-medium hover:brightness-95", KIND_STYLES[event.kind].chip, className)}
+    >
+      <span className="sr-only">{t(`kinds.${event.kind}`)}: </span>
+      {!event.allDay && <span className="shrink-0 tabular-nums">{formatTime(event.startsAt, locale)}</span>}
+      <span className="truncate">{event.title}</span>
+    </button>
+  );
+}
+
+/** Un evento como fila de una lista (el día elegido en el celular y la agenda): ícono de su tipo, título, hora y lugar. */
+export function EventRow({ event, onOpen }: { event: CalendarEvent; onOpen: (event: CalendarEvent) => void }) {
+  const t = useTranslations("Calendar");
+  const locale = useLocale();
+  const { icon: Icon, chip } = KIND_STYLES[event.kind];
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(event)}
+      className="flex w-full items-start gap-3 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:bg-muted/60"
+    >
+      <span aria-hidden="true" className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full", chip)}>
+        <Icon className="size-4" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-medium break-words">{event.title}</span>
+        <span className="text-sm text-muted-foreground">
+          <span className="sr-only">{t(`kinds.${event.kind}`)}. </span>
+          {formatSpan(event, locale, t("allDay"))}
+          {event.location && ` · ${event.location}`}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** Los eventos de un solo día, con un mensaje y un atajo para crear si no hay ninguno. */
+export function DayEvents({
+  day,
+  events,
+  onOpen,
+  onCreate,
+}: {
+  day: DayKey;
+  events: CalendarEvent[] | undefined;
+  onOpen: (event: CalendarEvent) => void;
+  onCreate: () => void;
+}) {
+  const t = useTranslations("Calendar");
+  const locale = useLocale();
+  return (
+    <section aria-labelledby={`day-${day}`} className="flex flex-col gap-3">
+      <h3 id={`day-${day}`} className="text-base font-semibold first-letter:uppercase">
+        {formatDay(day, locale, { weekday: "long", day: "numeric", month: "long" })}
+      </h3>
+      {events && events.length > 0 ? (
+        <ul className="flex flex-col gap-2">
+          {events.map((event) => (
+            <li key={event.id}>
+              <EventRow event={event} onOpen={onOpen} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+          <p>{t("emptyDay")}</p>
+          <Button type="button" variant="outline" size="sm" onClick={onCreate}>
+            {t("createOnDay")}
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** La agenda: los próximos días con eventos, uno debajo del otro. */
+export function AgendaList({
+  days,
+  byDay,
+  today,
+  onOpen,
+  onCreate,
+}: {
+  days: DayKey[];
+  byDay: Map<DayKey, CalendarEvent[]> | null;
+  today: DayKey | null;
+  onOpen: (event: CalendarEvent) => void;
+  onCreate: () => void;
+}) {
+  const t = useTranslations("Calendar");
+  const locale = useLocale();
+  if (!byDay) return <p className="py-8 text-center text-sm text-muted-foreground">{t("loading")}</p>;
+  const withEvents = days.filter((day) => byDay.has(day));
+  if (withEvents.length === 0) {
+    return (
+      <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-border bg-card p-6 text-sm text-muted-foreground">
+        <p>{t("emptyAgenda")}</p>
+        <Button type="button" variant="outline" size="sm" onClick={onCreate}>
+          {t("createOnDay")}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-6">
+      {withEvents.map((day) => (
+        <section key={day} aria-labelledby={`agenda-${day}`} className="flex flex-col gap-2">
+          <h3 id={`agenda-${day}`} className="text-base font-semibold first-letter:uppercase">
+            {formatDay(day, locale, { weekday: "long", day: "numeric", month: "long" })}
+            {day === today && <span className="ml-2 rounded-full bg-primary px-2 py-0.5 align-middle text-xs font-medium text-primary-foreground normal-case">{t("today")}</span>}
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {byDay.get(day)?.map((event) => (
+              <li key={event.id}>
+                <EventRow event={event} onOpen={onOpen} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

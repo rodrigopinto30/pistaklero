@@ -8,6 +8,7 @@ import { SearchBar } from "@/components/header/search-bar";
 import { SectionTabs } from "@/components/header/section-tabs";
 import { NotificationBell } from "@/components/header/notification-bell";
 import { MessagesLink } from "@/components/header/messages-link";
+import { CalendarButton } from "@/components/header/calendar-button";
 import { SalaryCalculator } from "@/components/header/salary-calculator";
 import { SALARY_CALCULATOR_ENABLED } from "@/lib/salary-calculator";
 import { type MenuEntry, UserMenu } from "@/components/header/user-menu";
@@ -94,7 +95,8 @@ export async function SiteHeader() {
         <div className="flex min-h-16 items-center gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
           <Link href="/" data-home-link aria-label={t("homeLink")} className="flex items-center gap-2 justify-self-start rounded-md text-xl font-semibold tracking-tight">
             <BrandMark />
-            <span>
+            {/* En un celular angosto, las empresas (que tienen además el botón de publicar) ven solo la marca: si no, el calendario no entra. */}
+            <span className={cn(actsAsCompany && "max-[430px]:sr-only")}>
               Pista<span className="text-primary">klero</span>
             </span>
           </Link>
@@ -116,6 +118,7 @@ export async function SiteHeader() {
               </Tip>
             )}
             {/* Sin sesión queda a la izquierda del idioma. Con la calculadora el encabezado se aprieta un poco en el celular. */}
+            {profile && <CalendarButton />}
             {showCalculator && <SalaryCalculator />}
             {profile && <MessagesLink initialCount={unreadMessages} />}
             {profile && <NotificationBell initialCount={unreadNotifications} />}

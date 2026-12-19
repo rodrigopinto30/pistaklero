@@ -1,0 +1,13 @@
+import { Bell, Cake, CalendarDays, type LucideIcon, Users } from "lucide-react";
+import type { EventKind } from "@/lib/calendar/events";
+
+/*
+ * Cómo se ve cada tipo de evento. Colores de la marca (verde, azul, violeta y gris) con texto oscuro sobre fondo suave:
+ * el tipo se reconoce también por el ícono y por su nombre, nunca solo por el color (WCAG 1.4.1).
+ */
+export const KIND_STYLES: Record<EventKind, { icon: LucideIcon; chip: string; dot: string }> = {
+  meeting: { icon: Users, chip: "border-primary bg-action text-action-foreground", dot: "bg-primary" },
+  reminder: { icon: Bell, chip: "border-info bg-info/10 text-info", dot: "bg-info" },
+  birthday: { icon: Cake, chip: "border-violet bg-violet/10 text-violet", dot: "bg-violet" },
+  other: { icon: CalendarDays, chip: "border-muted-foreground bg-muted text-foreground", dot: "bg-muted-foreground" },
+};

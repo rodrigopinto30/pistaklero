@@ -2311,6 +2311,89 @@
       "text": "To show you a reliable range we need more jobs with a salary in this field and level. Try another field or another level of experience: the more jobs are posted, the more accurate the calculator gets."
     }
   },
+  "Calendar": {
+    "metaTitle": "Calendar",
+    "title": "Calendar",
+    "today": "Today",
+    "previous": {
+      "month": "Previous month",
+      "week": "Previous week",
+      "day": "Previous day",
+      "agenda": "Previous days"
+    },
+    "next": {
+      "month": "Next month",
+      "week": "Next week",
+      "day": "Next day",
+      "agenda": "Next days"
+    },
+    "viewLabel": "Calendar view",
+    "views": {
+      "month": "Month",
+      "week": "Week",
+      "day": "Day",
+      "agenda": "Agenda"
+    },
+    "create": "Create",
+    "since": "From",
+    "allDay": "All day",
+    "eventCount": "{count, plural, one {1 event} other {# events}}",
+    "more": "+{count} more",
+    "monthGrid": "Days of the month",
+    "emptyDay": "No events this day.",
+    "emptyAgenda": "No events in the next 30 days.",
+    "createOnDay": "Create an event",
+    "loading": "Loading your events…",
+    "kinds": {
+      "meeting": "Meeting",
+      "reminder": "Reminder",
+      "birthday": "Birthday",
+      "other": "Other"
+    },
+    "form": {
+      "newTitle": "New event",
+      "editTitle": "Edit event",
+      "title": "Title",
+      "kind": "Type",
+      "allDay": "All day",
+      "startDate": "Start date",
+      "startTime": "Start time",
+      "endDate": "End date",
+      "endTime": "End time",
+      "location": "Location",
+      "meetingUrl": "Meeting link",
+      "meetingUrlHint": "Paste the Meet, Zoom or other video call link. Pistaklero doesn't host calls.",
+      "description": "Notes",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "close": "Close",
+      "saved": "Event saved.",
+      "deleted": "Event deleted."
+    },
+    "detail": {
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Delete this event? This can't be undone.",
+      "confirmYes": "Yes, delete",
+      "deleting": "Deleting…",
+      "join": "Join the meeting",
+      "when": "When",
+      "where": "Location",
+      "link": "Link",
+      "notes": "Notes"
+    },
+    "peek": {
+      "open": "Calendar",
+      "title": "Your agenda",
+      "today": "Today",
+      "loading": "Loading…",
+      "empty": "You have no events today or in the coming days.",
+      "error": "We couldn't load your events. Try again.",
+      "openCalendar": "Open calendar",
+      "newEvent": "Create event"
+    }
+  },
   "Languages": {
     "levels": {
       "elementary": "Elementary",
