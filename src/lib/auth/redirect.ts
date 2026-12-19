@@ -13,7 +13,10 @@ export function safeNextPath(value: unknown, fallback: string): string {
   try {
     const url = new URL(value, PLACEHOLDER_ORIGIN);
     if (url.origin !== PLACEHOLDER_ORIGIN) return fallback;
-    return `${url.pathname}${url.search}${url.hash}`;
+    const safe = `${url.pathname}${url.search}${url.hash}`;
+    // Al normalizar se resuelven los segmentos de punto ("/.//host" queda "//host"): se vuelve a mirar lo que sale.
+    if (safe.startsWith("//") || safe.startsWith("/\\")) return fallback;
+    return safe;
   } catch {
     return fallback;
   }
