@@ -36,6 +36,11 @@
     "metaTitle": "Sign in",
     "title": "Sign in to Pistaklero",
     "subtitle": "Sign in with your email and password.",
+    "gated": {
+      "job": "Sign in or create an account to see this job.",
+      "company": "Sign in or create an account to see this company.",
+      "post": "Sign in or create an account to see this post."
+    },
     "continueWith": "Continue with {provider}",
     "or": "or with your email",
     "emailLabel": "Email",

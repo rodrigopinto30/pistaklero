@@ -19,11 +19,11 @@ test("postulación en 1 clic, seguimiento y retiro", async ({ page, browser }) =
   await seedCompanyWithJobs("Postulaciones SA", [{ title }]);
   const slug = await jobSlug(title);
 
-  // Sin sesión: invita a ingresar y vuelve a la oferta
+  // Sin sesión no se abre la oferta (ni se puede postular): pide ingresar y vuelve a la oferta
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(`/es/empleos/${slug}`);
-  await visitor.getByRole("link", { name: "Postulación rápida" }).click();
-  await expect(visitor).toHaveURL(new RegExp(`/es/ingresar\\?next=%2Fes%2Fempleos%2F${slug}`));
+  await expect(visitor).toHaveURL(new RegExp(`/es/ingresar\\?next=%2Fes%2Fempleos%2F${slug}&motivo=job`));
+  await expect(visitor.getByRole("link", { name: "Postulación rápida" })).toHaveCount(0);
 
   await signInAsReadyCandidate(page);
   await page.goto(`/es/empleos/${slug}`);

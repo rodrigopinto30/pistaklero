@@ -36,6 +36,11 @@
     "metaTitle": "Ingresar",
     "title": "Entrá a Pistaklero",
     "subtitle": "Ingresá con tu email y tu contraseña.",
+    "gated": {
+      "job": "Ingresá o creá tu cuenta para ver este empleo.",
+      "company": "Ingresá o creá tu cuenta para ver esta empresa.",
+      "post": "Ingresá o creá tu cuenta para ver esta publicación."
+    },
     "continueWith": "Continuar con {provider}",
     "or": "o con tu email",
     "emailLabel": "Email",

@@ -18,20 +18,16 @@ function entry(base: string, href: Href, lastModified?: string): MetadataRoute.S
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Las ofertas cambian todo el tiempo: se arma en cada pedido. Con el tope de 5000 por tipo,
+  // Los perfiles públicos cambian todo el tiempo: se arma en cada pedido. Con el tope de 5000,
   // primero lo más reciente (lo que más necesita que los buscadores lo encuentren).
   await connection();
   const base = getPublicEnv().NEXT_PUBLIC_SITE_URL;
   const supabase = createPublicClient();
 
-  const [{ data: jobs }, { data: companies }, { data: profiles }, { data: posts }] = await Promise.all([
-    // Solo ofertas nativas: las importadas no se indexan (contenido de terceros).
-    supabase.from("jobs").select("slug, updated_at").eq("source", "native").eq("status", "published").gt("valid_through", new Date().toISOString()).order("updated_at", { ascending: false }).limit(5000),
-    supabase.from("companies").select("slug, updated_at").eq("status", "active").order("updated_at", { ascending: false }).limit(5000),
-    // RLS devuelve solo los perfiles públicos a un visitante anónimo.
-    supabase.from("candidates").select("slug, updated_at").eq("visibility", "public").order("updated_at", { ascending: false }).limit(5000),
-    supabase.from("posts").select("slug, updated_at").eq("status", "published").order("updated_at", { ascending: false }).limit(5000),
-  ]);
+  // Los detalles de empleos, empresas y publicaciones son solo con sesión: no van al mapa del sitio (un buscador solo
+  // vería el ingreso). Quedan las listas y los perfiles que cada persona eligió mostrar.
+  // RLS devuelve solo los perfiles públicos a un visitante anónimo.
+  const { data: profiles } = await supabase.from("candidates").select("slug, updated_at").eq("visibility", "public").order("updated_at", { ascending: false }).limit(5000);
 
   return [
     ...entry(base, "/"),
@@ -40,9 +36,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...entry(base, "/accessibility"),
     ...entry(base, "/companies"),
     ...entry(base, "/posts"),
-    ...(jobs ?? []).flatMap((j) => entry(base, { pathname: "/jobs/[slug]", params: { slug: j.slug } }, j.updated_at)),
-    ...(companies ?? []).flatMap((c) => entry(base, { pathname: "/companies/[slug]", params: { slug: c.slug } }, c.updated_at)),
     ...(profiles ?? []).flatMap((p) => entry(base, { pathname: "/p/[slug]", params: { slug: p.slug } }, p.updated_at)),
-    ...(posts ?? []).flatMap((p) => entry(base, { pathname: "/posts/[slug]", params: { slug: p.slug } }, p.updated_at)),
   ];
 }

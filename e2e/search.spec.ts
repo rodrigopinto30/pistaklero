@@ -38,9 +38,9 @@ test("buscar y filtrar ofertas desde el inicio", async ({ page }) => {
   await expect(page.getByRole("heading", { name: `${word} Backend Go` })).toBeVisible();
   await expect(page.getByRole("link", { name: "Quitar el filtro Presencial" })).toBeVisible();
 
-  // La tarjeta lleva al detalle
+  // La tarjeta lleva al detalle, que es solo con sesión: un visitante pasa por ingresar.
   await page.getByRole("link", { name: `${word} Backend Go`, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: `${word} Backend Go` })).toBeVisible();
+  await expect(page).toHaveURL(/\/es\/ingresar\?next=.*motivo=job/);
 });
 
 test("la búsqueda funciona sin JavaScript y en inglés", async ({ browser }) => {

@@ -31,6 +31,17 @@ export async function signIn(page: Page, email: string, next = "/es") {
   return data.user.id;
 }
 
+/**
+ * Una candidata con sesión abierta en `page`. Los detalles de empleos, empresas y publicaciones son solo con sesión:
+ * los tests que los miran entran así (un visitante anónimo solo ve el ingreso).
+ */
+export async function signInAsReader(page: Page, next = "/es") {
+  const email = uniqueEmail("lectora");
+  const userId = await seedCandidate(email);
+  await signIn(page, email, next);
+  return userId;
+}
+
 /** El id de la cuenta con la que está ingresada la página (a partir de su email en Supabase Auth). */
 export async function userIdOf(page: Page) {
   // La sesión de Supabase va en una cookie (a veces partida en "…auth-token.0", "…auth-token.1").

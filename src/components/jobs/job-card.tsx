@@ -1,4 +1,4 @@
-import { Briefcase, Building2, ExternalLink, Laptop, Signal, Zap } from "lucide-react";
+import { Briefcase, Building2, ExternalLink, Laptop, Signal } from "lucide-react";
 import { JobOwnerMenu } from "./job-owner-menu";
 import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
@@ -32,15 +32,7 @@ export type JobCardData = Database["public"]["Functions"]["search_jobs"]["Return
 async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "apply"; job: JobCardData; locale: string; viewer: JobViewer }) {
   const t = await getTranslations("Jobs.actions");
   const tApply = await getTranslations("Apply");
-  const jobHref = { pathname: "/jobs/[slug]" as const, params: { slug: job.slug } };
   const companyName = job.company_name || (await getTranslations("Jobs"))("confidentialCompany");
-  const applyLink = (href: Parameters<typeof Link>[0]["href"]) => (
-    <Link href={href} aria-label={t("applyTo", { title: job.title })} className={buttonVariants({ className: "relative z-10 w-full gap-1.5 rounded-full" })}>
-      <Zap aria-hidden="true" className="size-4" />
-      {tApply("apply")}
-    </Link>
-  );
-
   // Dos botones y nada más: "⚡ Postulación rápida" (acá) y "Postularme ↗" (en otro sitio: importadas,
   // con link propio o posteos). El de afuera va con borde, para no confundirlos.
   const externalLink = (track: boolean) => (
@@ -58,9 +50,7 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
 
   if (viewer.mode === "none") return null;
   if (viewer.mode === "guest") {
-    // Guardar queda pendiente y se hace solo al ingresar; postularse acá lleva a la oferta con el
-    // formulario abierto (postularse se confirma siempre a mano). Afuera, se va directo.
-    const jobPath = getPathname({ locale: locale as AppLocale, href: jobHref });
+    // Guardar queda pendiente y se hace solo al ingresar.
     if (part === "save") {
       return (
         <GuestAction
@@ -74,7 +64,8 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
         </GuestAction>
       );
     }
-    return job.external_apply ? externalLink(true) : applyLink({ pathname: "/sign-in", query: { next: `${jobPath}?postular=1` } });
+    // Postularse no se ve sin sesión: el visitante mira la tarjeta y, al tocarla, va a ingresar.
+    return null;
   }
   if (part === "save") return <SaveJobButton jobId={job.id} title={job.title} saved={viewer.saved.has(job.id)} className="-m-2" />;
   if (!job.external_apply) return <QuickApplyButton jobId={job.id} slug={job.slug} title={job.title} applied={viewer.applied.has(job.id)} />;
@@ -177,7 +168,7 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
         )}
       </div>
       {/* Postularse abajo, a todo el ancho y sin línea que lo separe de la info. */}
-      {viewer && viewer.mode !== "none" && (
+      {viewer && viewer.mode === "candidate" && (
         <div className="mt-1 pt-2">
           <JobCardAction part="apply" job={job} locale={locale} viewer={viewer} />
         </div>

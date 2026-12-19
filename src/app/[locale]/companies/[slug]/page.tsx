@@ -11,6 +11,7 @@ import { ResponseBadge } from "@/components/jobs/response-badge";
 import { Markdown } from "@/components/markdown";
 import { Masonry } from "@/components/masonry";
 import { PostCard } from "@/components/posts/post-card";
+import { requireProfilePage } from "@/lib/auth/guards";
 import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { CompanyModeration } from "./company-moderation";
 import { countryName } from "@/lib/geo";
@@ -36,6 +37,8 @@ async function loadCompany(slug: string) {
 }
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/companies/[slug]">): Promise<Metadata> {
+  // El detalle es solo con sesión: a un visitante no se le adelanta nada y los buscadores no lo indexan.
+  if (!(await getCurrentUser())) return { robots: { index: false } };
   const company = await loadCompany((await params).slug);
   if (!company) return {};
   return { title: company.name, description: company.description.slice(0, 160) || undefined };
@@ -62,12 +65,13 @@ function Card({ id, title, className, children }: { id: string; title: string; c
 
 export default async function CompanyPage({ params, searchParams }: PageProps<"/[locale]/companies/[slug]">) {
   const { slug } = await params;
-  const company = await loadCompany(slug);
-  if (!company) notFound();
-
   const requested = (await searchParams).tab;
   const tab: Tab = TABS.find((t) => t === requested) ?? "about";
-  const locale = await getLocale();
+  const locale = (await getLocale()) as AppLocale;
+  // La página de una empresa es solo con sesión: un visitante va a ingresar y vuelve acá (a la misma pestaña).
+  await requireProfilePage(locale, { pathname: "/companies/[slug]", params: { slug }, ...(tab !== "about" && { query: { tab } }) }, "company");
+  const company = await loadCompany(slug);
+  if (!company) notFound();
   const t = await getTranslations("CompanyPage");
   const tImages = await getTranslations("Images");
   const td = await getTranslations("Company.details");

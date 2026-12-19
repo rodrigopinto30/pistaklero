@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { redirect as redirectTo } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
+import { GATED_KINDS } from "@/lib/auth/gated";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { Link, redirect } from "@/i18n/navigation";
@@ -21,12 +23,20 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
   const params = await searchParams;
   const user = await getCurrentUser();
   if (user) {
-    redirect({ href: (await getCurrentProfile()) ? "/" : "/welcome", locale });
+    const profile = await getCurrentProfile();
+    // Con la sesión ya abierta, "ingresar" lleva adonde se quería ir (el navegador puede haber guardado el salto de un
+    // visitante a esta pantalla: el detalle de un empleo, antes de ingresar), o al inicio.
+    // Solo páginas: nunca una ruta /api/ (aceptar una invitación o salir, por ejemplo, no se dispara desde un enlace de ingreso).
+    const back = profile ? safeNextPath(params.next, "") : "";
+    if (back && !back.startsWith("/api/")) redirectTo(back);
+    redirect({ href: profile ? "/" : "/welcome", locale });
   }
 
   const t = await getTranslations("Auth");
   const next = safeNextPath(params.next, `/${locale}`);
   const error = CALLBACK_ERRORS.find((code) => code === params.error);
+  // Si venía de un empleo, una empresa o una publicación (solo se ven con sesión), se le dice por qué está acá.
+  const gated = GATED_KINDS.find((kind) => kind === params.motivo);
 
   return (
     <FitScreen className="flex flex-1 flex-col px-4 pt-8 pb-8">
@@ -39,6 +49,12 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
           <h1 className="text-2xl font-semibold tracking-tight">{t("title")} <Emoji symbol="👋" /></h1>
           <p className="text-muted-foreground">{t("subtitle")}</p>
         </div>
+
+        {gated && (
+          <p role="status" className="rounded-xl bg-info/10 p-3 text-center text-sm text-info">
+            {t(`gated.${gated}`)}
+          </p>
+        )}
 
         {error && (
           <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">

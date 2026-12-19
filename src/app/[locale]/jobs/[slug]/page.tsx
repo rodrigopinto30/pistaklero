@@ -25,6 +25,7 @@ import { employerOf } from "@/lib/jobs/employer";
 import { companyLogoUrl } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { Link } from "@/i18n/navigation";
+import { requireProfilePage } from "@/lib/auth/guards";
 import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { JobModeration } from "./job-moderation";
 import { ApplyPanel } from "./apply-panel";
@@ -53,6 +54,8 @@ async function loadJob(slug: string) {
 }
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/jobs/[slug]">): Promise<Metadata> {
+  // El detalle es solo con sesión: a un visitante no se le adelanta nada (ni el título) y los buscadores no lo indexan.
+  if (!(await getCurrentUser())) return { robots: { index: false } };
   const job = await loadJob((await params).slug);
   if (!job) return {};
   const t = await getTranslations("Jobs");
@@ -77,10 +80,14 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/jobs/[sl
 export default async function JobPage({ params, searchParams }: PageProps<"/[locale]/jobs/[slug]">) {
   // Si la oferta sigue abierta depende del momento del pedido.
   await connection();
-  const job = await loadJob((await params).slug);
+  const { slug } = await params;
+  const locale = (await getLocale()) as AppLocale;
+  // El detalle de una oferta es solo con sesión: un visitante va a ingresar y vuelve acá.
+  const postular = (await searchParams).postular === "1";
+  await requireProfilePage(locale, { pathname: "/jobs/[slug]", params: { slug }, ...(postular && { query: { postular: "1" } }) }, "job");
+  const job = await loadJob(slug);
   if (!job) notFound();
 
-  const locale = await getLocale();
   const t = await getTranslations("Jobs");
   const tActions = await getTranslations("Jobs.actions");
   const tImages = await getTranslations("Images");
@@ -303,7 +310,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
               {viewer.mode === "candidate" && <ExternalApplied jobId={job.id} applied={viewer.applied.has(job.id)} />}
             </div>
           ) : (
-            <ApplyPanel jobId={job.id} slug={job.slug} autoOpen={(await searchParams).postular === "1"} />
+            <ApplyPanel jobId={job.id} slug={job.slug} autoOpen={postular} />
           )}
           {viewer.mode === "candidate" && isOpen && <SaveJobButton jobId={job.id} title={job.title} saved={viewer.saved.has(job.id)} variant="full" />}
           {viewer.mode === "guest" && isOpen && (
