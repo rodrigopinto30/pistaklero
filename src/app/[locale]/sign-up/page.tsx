@@ -92,7 +92,9 @@ export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/
   }
 
   // Después de Google/GitHub, la bienvenida ya sabe qué eligió (con contraseña, lo lleva el formulario).
-  const next = returnTo?.startsWith("/api/team/accept?") ? returnTo : `${getPathname({ locale, href: "/welcome" })}?${new URLSearchParams({ role })}`;
+  const next = returnTo?.startsWith("/api/team/accept?")
+    ? returnTo
+    : `${getPathname({ locale, href: "/welcome" })}?${new URLSearchParams(returnTo ? { role, next: returnTo } : { role })}`;
 
   return (
     <FitScreen className="flex flex-1 flex-col px-4 pt-8 pb-8">

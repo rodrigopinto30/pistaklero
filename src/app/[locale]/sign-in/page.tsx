@@ -5,6 +5,7 @@ import { GatedNotice } from "@/components/auth/gated-notice";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { parseGatedKind } from "@/lib/auth/gated";
 import { safeNextPath } from "@/lib/auth/redirect";
+import { withoutAttempt } from "@/lib/pending/attempt";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { Link, redirect } from "@/i18n/navigation";
 import { SignInForm } from "@/components/auth/auth-forms";
@@ -28,7 +29,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
     // Con la sesión ya abierta, "ingresar" lleva adonde se quería ir (el navegador puede haber guardado el salto de un
     // visitante a esta pantalla: el detalle de un empleo, antes de ingresar), o al inicio.
     // Solo páginas: nunca una ruta /api/ (aceptar una invitación o salir, por ejemplo, no se dispara desde un enlace de ingreso).
-    const back = profile ? safeNextPath(params.next, "") : "";
+    const back = profile ? withoutAttempt(safeNextPath(params.next, "")) : "";
     if (back && !back.startsWith("/api/")) redirectTo(back);
     redirect({ href: profile ? "/" : "/welcome", locale });
   }

@@ -440,6 +440,11 @@ const TRICKY_NEXTS = [
   "/\t/evil.example.com",
   "/\n/evil.example.com",
   "/%09/evil.example.com",
+  // Segmentos de punto: al normalizar quedaban "//evil.example.com".
+  "/.//evil.example.com",
+  "/es/..//evil.example.com",
+  "/%2e//evil.example.com",
+  "/es/%2e%2e//evil.example.com",
 ];
 
 /** Un destino seguro: una ruta de este sitio ("/algo"), nunca "//host" ni "/\host". */
