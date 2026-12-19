@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { redirect as redirectTo } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { GatedNotice } from "@/components/auth/gated-notice";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
-import { GATED_KINDS } from "@/lib/auth/gated";
+import { parseGatedKind } from "@/lib/auth/gated";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { Link, redirect } from "@/i18n/navigation";
@@ -36,7 +37,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
   const next = safeNextPath(params.next, `/${locale}`);
   const error = CALLBACK_ERRORS.find((code) => code === params.error);
   // Si venía de un empleo, una empresa o una publicación (solo se ven con sesión), se le dice por qué está acá.
-  const gated = GATED_KINDS.find((kind) => kind === params.motivo);
+  const gated = parseGatedKind(params.motivo);
 
   return (
     <FitScreen className="flex flex-1 flex-col px-4 pt-8 pb-8">
@@ -50,11 +51,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
           <p className="text-muted-foreground">{t("subtitle")}</p>
         </div>
 
-        {gated && (
-          <p role="status" className="rounded-xl bg-info/10 p-3 text-center text-sm text-info">
-            {t(`gated.${gated}`)}
-          </p>
-        )}
+        {gated && <GatedNotice kind={gated} />}
 
         {error && (
           <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
@@ -68,8 +65,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
 
         <p className="text-center text-sm">
           {t("noAccount")}{" "}
-          {/* Si venía de algún lado (una invitación, una acción pendiente), el registro vuelve ahí. */}
-          <Link href={{ pathname: "/sign-up", query: params.next ? { next } : {} }} className="font-medium text-primary underline underline-offset-4">
+          {/* Si venía de algún lado (una invitación, una acción pendiente, un detalle cerrado), el registro vuelve ahí y sabe por qué. */}
+          <Link href={{ pathname: "/sign-up", query: { ...(params.next && { next }), ...(gated && { motivo: gated }) } }} className="font-medium text-primary underline underline-offset-4">
             {t("signUp")}
           </Link>
         </p>

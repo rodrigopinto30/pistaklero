@@ -13,6 +13,7 @@ import {
   seedCompanyWithJobs,
   signIn,
   signInAsAdmin,
+  signInAsReader,
   signInAsReadyCandidate,
   test,
   uniqueEmail,
@@ -405,17 +406,22 @@ test("10) las rutas internas no aceptan claves inventadas", async ({ request }) 
   }
 });
 
-test("11) inyección donde va un identificador: nunca un error del servidor ni una espera", async ({ request }) => {
+test("11) inyección donde va un identificador: nunca un error del servidor ni una espera", async ({ request, browser }) => {
+  // Sin sesión las páginas de detalle cortan en el salto a ingresar; con sesión llegan a la consulta: se prueban las dos.
+  const reader = await (await browser.newContext()).newPage();
+  await signInAsReader(reader);
   const payloads = ["' or '1'='1", '{"$ne":null}', "1;select pg_sleep(5)--", "../../etc/passwd", "%00", "<script>alert(1)</script>", "a".repeat(3000)];
   const routes = ["/es/empleos/", "/es/empresas/", "/en/jobs/", "/api/jobs/{}/apply", "/api/jobs/{}/view", "/api/applications/{}/cv", "/api/me/messages/{}", "/api/emojibase/{}/data.json"];
   for (const payload of payloads) {
     const id = encodeURIComponent(payload);
     for (const route of routes) {
       const url = route.includes("{}") ? route.replace("{}", id) : `${route}${id}`;
-      const started = Date.now();
-      const response = await call(request, url.includes("/view") ? "POST" : "GET", url);
-      expect(response.status(), `${url}`).toBeLessThan(500);
-      expect(Date.now() - started, `${url} tardó`).toBeLessThan(4_000);
+      for (const client of [request, reader.request]) {
+        const started = Date.now();
+        const response = await call(client, url.includes("/view") ? "POST" : "GET", url);
+        expect(response.status(), `${url}`).toBeLessThan(500);
+        expect(Date.now() - started, `${url} tardó`).toBeLessThan(4_000);
+      }
     }
   }
 });

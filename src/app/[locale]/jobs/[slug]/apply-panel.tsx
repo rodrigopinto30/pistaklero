@@ -1,11 +1,9 @@
-import { Zap } from "lucide-react";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { ApplicationStatusBadge } from "@/components/applications/status-badge";
 import { buttonVariants } from "@/components/ui/button";
-import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
+import { getCurrentProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { getPathname, Link } from "@/i18n/navigation";
-import type { AppLocale } from "@/i18n/routing";
+import { Link } from "@/i18n/navigation";
 import { Emoji } from "@/components/emoji";
 import { ApplyForm } from "./apply-form";
 
@@ -19,21 +17,10 @@ const SUGGESTIONS = [
 ] as const;
 
 /** Lo que ve cada persona en el lugar del botón "Postularme". */
-export async function ApplyPanel({ jobId, slug, autoOpen = false }: { jobId: string; slug: string; autoOpen?: boolean }) {
-  const locale = (await getLocale()) as AppLocale;
+export async function ApplyPanel({ jobId, autoOpen = false }: { jobId: string; autoOpen?: boolean }) {
   const t = await getTranslations("Apply");
 
-  if (!(await getCurrentUser())) {
-    // Al volver, el formulario de postulación ya está abierto.
-    const next = `${getPathname({ locale, href: { pathname: "/jobs/[slug]", params: { slug } } })}?postular=1`;
-    return (
-      <Link href={{ pathname: "/sign-in", query: { next } }} className={buttonVariants({ size: "lg", className: "w-full gap-2" })}>
-        <Zap aria-hidden="true" className="size-4" />
-        {t("apply")}
-      </Link>
-    );
-  }
-
+  // El detalle es solo con sesión (ver requireProfilePage en la página): acá siempre hay alguien ingresado.
   const profile = await getCurrentProfile();
   if (profile?.role !== "candidate") return <p className="text-sm text-muted-foreground">{t("onlyCandidates")}</p>;
 

@@ -1,4 +1,4 @@
-import { Bookmark, Briefcase, CalendarClock, Clock, ExternalLink, Info, Laptop, MapPin, Shuffle, Signal } from "lucide-react";
+import { Briefcase, CalendarClock, Clock, ExternalLink, Info, Laptop, MapPin, Shuffle, Signal } from "lucide-react";
 import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
 import type { Metadata } from "next";
@@ -30,7 +30,6 @@ import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { JobModeration } from "./job-moderation";
 import { ApplyPanel } from "./apply-panel";
 import { SaveJobButton } from "@/components/jobs/save-job-button";
-import { GuestAction } from "@/components/pending/guest-action";
 import { ExternalApplyLink } from "@/components/jobs/external-apply-link";
 import { RequirementChips } from "@/components/jobs/requirement-chips";
 import { CLOSING_TIME_ZONE, hasClosingDate } from "@/lib/jobs/closing-date";
@@ -89,7 +88,6 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   if (!job) notFound();
 
   const t = await getTranslations("Jobs");
-  const tActions = await getTranslations("Jobs.actions");
   const tImages = await getTranslations("Images");
   const format = await getFormatter();
   const supabase = await createClient();
@@ -310,22 +308,9 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
               {viewer.mode === "candidate" && <ExternalApplied jobId={job.id} applied={viewer.applied.has(job.id)} />}
             </div>
           ) : (
-            <ApplyPanel jobId={job.id} slug={job.slug} autoOpen={postular} />
+            <ApplyPanel jobId={job.id} autoOpen={postular} />
           )}
           {viewer.mode === "candidate" && isOpen && <SaveJobButton jobId={job.id} title={job.title} saved={viewer.saved.has(job.id)} variant="full" />}
-          {viewer.mode === "guest" && isOpen && (
-            <GuestAction
-              kind="save-job"
-              id={job.id}
-              returnTo={getPathname({ locale: locale as AppLocale, href: { pathname: "/jobs/[slug]", params: { slug: job.slug } } })}
-              label={tActions("signInToSave", { title: job.title })}
-              labelIsVisible
-              className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-full bg-action px-4 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover"
-            >
-              <Bookmark aria-hidden="true" className="size-5" />
-              {tActions("saveLabel")}
-            </GuestAction>
-          )}
           {isOpen && (job.external_url || job.source === "native") && (
             <ApplyProcess external={Boolean(job.external_url)} post={Boolean(job.external_is_post)} medianHours={company?.company_response_stats?.median_first_response_hours} />
           )}

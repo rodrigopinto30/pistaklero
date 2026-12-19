@@ -6,6 +6,7 @@ import {
   seedCandidateWithPassword,
   seedCompanyWithJobs,
   signIn,
+  signInAsReader,
   signInWithPassword,
   test,
   uniqueEmail,
@@ -77,6 +78,12 @@ test("el enlace directo a un empleo, una empresa o una publicación pide ingresa
     expect(location, path).toContain(`next=${encodeURIComponent(path)}`);
     expect(await response.text(), path).not.toContain(secret);
   }
+  // Exista o no, la respuesta es la misma (307 a ingresar): un 404 solo para lo que no existe dejaría enumerar contenido.
+  for (const [prefix, motivo] of [["empleos", "job"], ["empresas", "company"], ["publicaciones", "post"]] as const) {
+    const missing = await request.get(`/es/${prefix}/no-existe-${token()}`, { maxRedirects: 0 });
+    expect(missing.status(), prefix).toBe(307);
+    expect(missing.headers()["location"] ?? "", prefix).toContain(`motivo=${motivo}`);
+  }
   // También en inglés.
   const english = await request.get(`/en/jobs/${await jobSlug(title)}`, { maxRedirects: 0 });
   expect(english.status()).toBe(307);
@@ -114,16 +121,10 @@ test("empresas y publicaciones: las tarjetas se ven, tocarlas lleva a ingresar y
   await expect(page.getByText("Ingresá o creá tu cuenta para ver esta publicación.")).toBeVisible();
 });
 
-test("con sesión, la tarjeta sí tiene postularse y el detalle se abre; postularse en el sitio original sin sesión no sale", async ({ page, request }) => {
+test("con sesión, la tarjeta sí tiene postularse y el detalle se abre", async ({ page }) => {
   const title = `Abierto ${token()}`;
   await seedCompanyWithJobs("Abierta SA", [{ title }]);
   const slug = await jobSlug(title);
-  const { data: job } = await admin.from("jobs").select("id").eq("slug", slug).single();
-
-  // Sin sesión, la ruta de "Postularme en el sitio original" no cuenta clics ni manda afuera: vuelve al inicio.
-  const out = await request.get(`/api/jobs/${job!.id}/apply`, { maxRedirects: 0 });
-  expect(out.status()).toBe(303);
-  expect(out.headers()["location"] ?? "").not.toMatch(/^https:\/\/(?!127\.0\.0\.1)/);
 
   const candidate = uniqueEmail("candidata");
   await seedCandidate(candidate);
@@ -159,4 +160,56 @@ test("con la sesión abierta, 'ingresar' vuelve a la página pedida, pero nunca 
   await expect(page).toHaveURL(/\/es$/);
   await page.goto("/es/ingresar?next=https%3A%2F%2Fexample.com");
   await expect(page).toHaveURL(/\/es$/);
+});
+
+test("quien no ingresó no suma vistas ni clics de «Postularme» en el sitio original; quien sí, sí", async ({ page, request }) => {
+  const title = `Con enlace ${token()}`;
+  const destination = `https://ejemplo.test/empleos/${token()}`;
+  await seedCompanyWithJobs("Enlace SA", [{ title }]);
+  const { data: job } = await admin.from("jobs").select("id").eq("slug", await jobSlug(title)).single();
+  // Una oferta de otro sitio: sin este enlace, la ruta mandaría al inicio con o sin sesión y el test no probaría nada.
+  await admin.from("jobs").update({ external_url: destination }).eq("id", job!.id);
+  // Un navegador común (los pedidos de robots no cuentan ni con sesión).
+  const headers = { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36" };
+  const views = async () => {
+    const { data } = await admin.from("job_view_days").select("views").eq("job_id", job!.id);
+    return (data ?? []).reduce((total, day) => total + day.views, 0);
+  };
+  const clicks = async () => (await admin.from("external_apply_clicks").select("id", { count: "exact", head: true }).eq("job_id", job!.id)).count;
+
+  // Sin sesión: la vista no se cuenta y la ruta de postularse vuelve al inicio, sin clic ni salida.
+  expect((await request.post(`/api/jobs/${job!.id}/view`, { headers })).status()).toBe(204);
+  const out = await request.get(`/api/jobs/${job!.id}/apply`, { headers, maxRedirects: 0 });
+  expect(out.status()).toBe(303);
+  expect(new URL(out.headers()["location"] ?? "", "http://x").pathname).toBe("/");
+  expect(out.headers()["location"]).not.toContain("ejemplo.test");
+  expect(await views()).toBe(0);
+  expect(await clicks()).toBe(0);
+
+  // Con sesión (control: si esto no cuenta, lo de arriba no probaría nada).
+  await signInAsReader(page);
+  expect((await page.request.post(`/api/jobs/${job!.id}/view`, { headers })).status()).toBe(204);
+  const inside = await page.request.get(`/api/jobs/${job!.id}/apply`, { headers, maxRedirects: 0 });
+  expect(inside.status()).toBe(303);
+  expect(inside.headers()["location"]).toBe(destination);
+  expect(await views()).toBe(1);
+  expect(await clicks()).toBe(1);
+});
+
+test("«Creá tu cuenta» desde el aviso mantiene el motivo en los dos pasos del registro", async ({ page }) => {
+  await page.goto("/es/ingresar?next=%2Fes%2Fempleos%2Fejemplo&motivo=job");
+  await expect(page.getByText("Ingresá o creá tu cuenta para ver este empleo.")).toBeVisible();
+  await page.getByRole("link", { name: "Creá tu cuenta" }).click();
+  await expect(page).toHaveURL(/\/es\/registro\?.*motivo=job/);
+  // Por rol (no por texto): la pantalla anterior queda guardada oculta, con su propio aviso.
+  await expect(page.getByRole("status").filter({ hasText: "Ingresá o creá tu cuenta para ver este empleo." })).toBeVisible();
+
+  await page.getByRole("link", { name: /Busco trabajo/ }).click();
+  await expect(page).toHaveURL(/role=candidate/);
+  await expect(page).toHaveURL(/motivo=job/);
+  // Por rol (no por texto): la pantalla anterior queda guardada oculta, con su propio aviso.
+  await expect(page.getByRole("status").filter({ hasText: "Ingresá o creá tu cuenta para ver este empleo." })).toBeVisible();
+  // Cambiar el rol no pierde el motivo.
+  await page.getByRole("link", { name: "Cambiar" }).click();
+  await expect(page).toHaveURL(/motivo=job/);
 });

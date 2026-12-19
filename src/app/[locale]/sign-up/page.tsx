@@ -1,10 +1,12 @@
 import { Briefcase, Search } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { GatedNotice } from "@/components/auth/gated-notice";
 import { SignUpSteps } from "@/components/auth/sign-up-steps";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { getEnabledOAuthProviders, OAUTH_PROVIDER_NAMES } from "@/lib/auth/providers";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
+import { parseGatedKind } from "@/lib/auth/gated";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { parseSignUpRole } from "@/lib/auth/sign-up";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
@@ -36,6 +38,8 @@ export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/
   const role = parseSignUpRole(params.role);
   // Adónde volver después del registro (por ejemplo, aceptar una invitación). Solo rutas propias.
   const returnTo = params.next ? safeNextPath(params.next, "") || undefined : undefined;
+  // Si venía de un detalle cerrado (empleo, empresa o publicación), se le dice por qué tiene que crear la cuenta.
+  const gated = parseGatedKind(params.motivo);
 
   if (!role) {
     // Google (o GitHub) aparece en el paso 2, con el rol ya elegido: acá solo se avisa que viene.
@@ -57,11 +61,12 @@ export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/
             <h1 className="text-2xl font-semibold tracking-tight">{t("chooseTitle")} <Emoji symbol="🧭" /></h1>
             <p className="text-muted-foreground">{t("chooseSubtitle")}</p>
           </div>
+          {gated && <GatedNotice kind={gated} />}
           <ul className="grid gap-3 sm:grid-cols-2">
             {options.map((option) => (
               <li key={option.role}>
                 <Link
-                  href={{ pathname: "/sign-up", query: returnTo ? { role: option.role, next: returnTo } : { role: option.role } }}
+                  href={{ pathname: "/sign-up", query: { role: option.role, ...(returnTo && { next: returnTo }), ...(gated && { motivo: gated }) } }}
                   className="flex h-full flex-col gap-3 rounded-2xl bg-card p-5 shadow-soft transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-soft-lg"
                 >
                   <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -100,11 +105,13 @@ export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/
           <h1 className="text-2xl font-semibold tracking-tight">{t("emailTitle")} <Emoji symbol="🔐" /></h1>
           <p className="text-muted-foreground">
             {t("chosen", { role: t(role) })}{" "}
-            <Link href="/sign-up" className="font-medium text-primary underline underline-offset-4">
+            <Link href={{ pathname: "/sign-up", query: { ...(returnTo && { next: returnTo }), ...(gated && { motivo: gated }) } }} className="font-medium text-primary underline underline-offset-4">
               {t("change")}
             </Link>
           </p>
         </div>
+
+        {gated && <GatedNotice kind={gated} />}
 
         <OAuthButtons next={next} namespace="SignUp" />
 

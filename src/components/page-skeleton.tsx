@@ -47,7 +47,7 @@ function CardSkeleton({ index, list }: { index: number; list: boolean }) {
   );
 }
 
-/** Una tarjeta de empleo: mismos renglones y altos que la de verdad. */
+/** Una tarjeta de empleo: mismos renglones y altos que la de verdad (sin el botón de abajo: casi nadie lo ve, ver job-card.tsx). */
 function JobSkeleton() {
   return (
     <li className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-soft">
@@ -65,9 +65,6 @@ function JobSkeleton() {
         <Skeleton className="h-6 w-20 rounded-lg" />
       </div>
       <Skeleton className="h-6 w-2/5" />
-      <div className="mt-1 pt-2">
-        <Skeleton className="h-10 w-full rounded-full" />
-      </div>
     </li>
   );
 }
