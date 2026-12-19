@@ -18,6 +18,7 @@ const SECTIONS = {
   "/dashboard/jobs": { width: "max-w-5xl", layout: "list", count: 4 },
   "/my-applications": { width: "max-w-4xl", layout: "list", count: 4 },
   "/notifications": { width: "max-w-3xl", layout: "list", count: 5 },
+  "/calendar": { width: "max-w-6xl", layout: "list", count: 3 },
 } satisfies Record<string, Skeleton>;
 type Section = keyof typeof SECTIONS;
 

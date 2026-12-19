@@ -2311,6 +2311,91 @@
       "text": "Para mostrarte un rango confiable necesitamos más ofertas con salario de esta área y nivel. Probá con otra área u otra experiencia: a medida que se publican más ofertas, la calculadora gana precisión."
     }
   },
+  "Calendar": {
+    "metaTitle": "Calendario",
+    "title": "Calendario",
+    "today": "Hoy",
+    "previous": {
+      "month": "Mes anterior",
+      "week": "Semana anterior",
+      "day": "Día anterior",
+      "agenda": "Días anteriores"
+    },
+    "next": {
+      "month": "Mes siguiente",
+      "week": "Semana siguiente",
+      "day": "Día siguiente",
+      "agenda": "Días siguientes"
+    },
+    "viewLabel": "Vista del calendario",
+    "views": {
+      "month": "Mes",
+      "week": "Semana",
+      "day": "Día",
+      "agenda": "Agenda"
+    },
+    "create": "Crear",
+    "since": "Desde el",
+    "allDay": "Todo el día",
+    "eventCount": "{count, plural, one {1 evento} other {# eventos}}",
+    "more": "+{count} más",
+    "timeGrid": "Horas del día",
+    "emptyDay": "No hay eventos este día.",
+    "emptyAgenda": "No hay eventos en los próximos 30 días.",
+    "createOnDay": "Crear un evento",
+    "loading": "Cargando tus eventos…",
+    "loadError": "No pudimos cargar tus eventos. Recargá la página para volver a intentar.",
+    "kinds": {
+      "meeting": "Reunión",
+      "reminder": "Recordatorio",
+      "birthday": "Cumpleaños",
+      "other": "Otro"
+    },
+    "form": {
+      "newTitle": "Nuevo evento",
+      "editTitle": "Editar evento",
+      "title": "Título",
+      "kind": "Tipo",
+      "allDay": "Todo el día",
+      "startDate": "Fecha de inicio",
+      "startTime": "Hora de inicio",
+      "endDate": "Fecha de fin",
+      "endTime": "Hora de fin",
+      "location": "Lugar",
+      "meetingUrl": "Enlace de la reunión",
+      "meetingUrlHint": "Pegá el enlace de Meet, Zoom u otra videollamada. Pistaklero no hace llamadas.",
+      "description": "Notas",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "saved": "Evento guardado.",
+      "deleted": "Evento eliminado."
+    },
+    "detail": {
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "confirmDelete": "¿Eliminar este evento? No se puede deshacer.",
+      "confirmYes": "Sí, eliminar",
+      "deleting": "Eliminando…",
+      "join": "Unirse a la reunión",
+      "when": "Cuándo",
+      "where": "Lugar",
+      "link": "Enlace",
+      "notes": "Notas",
+      "newTab": "(se abre en otra pestaña)"
+    },
+    "peek": {
+      "open": "Calendario",
+      "title": "Tu agenda",
+      "today": "Hoy",
+      "loading": "Cargando…",
+      "empty": "No tenés eventos hoy ni en los próximos días.",
+      "error": "No pudimos cargar tus eventos. Probá de nuevo.",
+      "openCalendar": "Abrir calendario",
+      "newEvent": "Crear evento"
+    }
+  },
   "Languages": {
     "levels": {
       "elementary": "Básico",
