@@ -1,6 +1,7 @@
 import "server-only";
 import { getPathname, redirect } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
+import type { GatedKind } from "./gated";
 import { getCurrentRecruiter } from "./recruiter";
 import { getCurrentProfile, getCurrentUser } from "./session";
 
@@ -21,11 +22,17 @@ export async function requireRecruiterPage(locale: AppLocale, href: Href) {
   return recruiter!;
 }
 
-/** Páginas de cualquier cuenta con perfil (por ejemplo, Mensajes). Sin sesión, al ingreso y de vuelta. */
-export async function requireProfilePage(locale: AppLocale, href: Href) {
+/**
+ * Páginas de cualquier cuenta con perfil (por ejemplo, Mensajes). Sin sesión, al ingreso y de vuelta.
+ * Con `gated`, el ingreso además explica qué se quería ver (empleos, empresas y publicaciones: el detalle es solo con sesión).
+ */
+export async function requireProfilePage(locale: AppLocale, href: Href, gated?: GatedKind) {
   const user = await getCurrentUser();
   if (!user) {
-    redirect({ href: { pathname: "/sign-in", query: { next: getPathname({ locale, href }) } }, locale });
+    // Una dirección larguísima (nunca la de una página real) no viaja en `next`: el ingreso igual la rechazaría y la
+    // respuesta se pasaría del tamaño que aceptan los navegadores y los servidores.
+    const next = getPathname({ locale, href });
+    redirect({ href: { pathname: "/sign-in", query: { ...(next.length <= 512 && { next }), ...(gated && { motivo: gated }) } }, locale });
   }
   const profile = await getCurrentProfile();
   if (!profile) redirect({ href: "/welcome", locale });

@@ -1,4 +1,4 @@
-import { admin, expect, expectNoA11yViolations, seedCompanyWithJobs, test } from "./support/fixtures";
+import { admin, expect, expectNoA11yViolations, seedCompanyWithJobs, signInAsReader, test } from "./support/fixtures";
 
 // Si una oferta no publica el salario, se muestra una referencia de Pistaklero con ofertas parecidas.
 test("una oferta sin salario muestra la referencia de ofertas parecidas", async ({ page }) => {
@@ -29,7 +29,7 @@ test("una oferta sin salario muestra la referencia de ofertas parecidas", async 
   if (error) throw error;
 
   // Con 4 parecidas de 2 empresas todavía no alcanza.
-  await page.goto(`/es/empleos/${job.slug}`);
+  await signInAsReader(page, `/es/empleos/${job.slug}`);
   await expect(page.getByText("Salario a convenir")).toBeVisible();
   await expect(page.getByRole("region", { name: "Referencia Pistaklero" })).toHaveCount(0);
 

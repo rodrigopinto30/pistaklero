@@ -11,6 +11,7 @@ import { PostActions } from "@/components/posts/post-actions";
 import { ReportPostForm } from "@/components/posts/report-post-form";
 import { PostTags } from "@/components/posts/post-tags";
 import { buttonVariants } from "@/components/ui/button";
+import { requireProfilePage } from "@/lib/auth/guards";
 import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { deletePost } from "@/lib/posts/actions";
 import { plainInline } from "@/lib/editor/text";
@@ -32,6 +33,8 @@ const loadPost = cache(async (slug: string) => {
 });
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/posts/[slug]">): Promise<Metadata> {
+  // El detalle es solo con sesión: a un visitante no se le adelanta nada y los buscadores no lo indexan.
+  if (!(await getCurrentUser())) return { robots: { index: false } };
   const loaded = await loadPost((await params).slug);
   if (!loaded) return {};
   return { title: plainInline(loaded.post.title), description: loaded.card?.excerpt.slice(0, 160), robots: { index: loaded.post.status === "published" } };
@@ -39,11 +42,13 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/posts/[s
 
 export default async function PostPage({ params }: PageProps<"/[locale]/posts/[slug]">) {
   const { slug } = await params;
+  const locale = (await getLocale()) as AppLocale;
+  // La publicación es solo con sesión: un visitante va a ingresar y vuelve acá.
+  await requireProfilePage(locale, { pathname: "/posts/[slug]", params: { slug } }, "post");
   const loaded = await loadPost(slug);
   if (!loaded) notFound();
   const { post, card } = loaded;
 
-  const locale = (await getLocale()) as AppLocale;
   const t = await getTranslations("Posts");
   const tConfirm = await getTranslations("Confirm");
   const format = await getFormatter();

@@ -1,10 +1,19 @@
-import type { Page } from "@playwright/test";
-import { admin, confirmDialog, expect, expectToast, jobSlug, expectNoA11yViolations, onboardAsCompany, publishJobFor, signIn, test, uniqueEmail } from "./support/fixtures";
+import type { Browser, Page } from "@playwright/test";
+import { admin, confirmDialog, expect, expectToast, jobSlug, expectNoA11yViolations, onboardAsCompany, publishJobFor, seedCandidate, signIn, test, uniqueEmail } from "./support/fixtures";
 
 async function newCompany(page: Page) {
   const domain = `ofertas-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.com`;
   await signIn(page, uniqueEmail("rrhh", domain));
   await onboardAsCompany(page, "Ofertas SA", domain);
+}
+
+/** Una candidata con sesión en otra ventana (el detalle de una oferta es solo con sesión), con la zona horaria que se pida. */
+async function readerPage(browser: Browser, { timezoneId, next }: { timezoneId?: string; next: string }) {
+  const reader = await (await browser.newContext(timezoneId ? { timezoneId } : {})).newPage();
+  const email = uniqueEmail("lectora");
+  await seedCandidate(email);
+  await signIn(reader, email, next);
+  return reader;
 }
 
 async function fillJob(page: Page, title: string, { min = "1000", max = "1500" } = {}) {
@@ -69,15 +78,18 @@ test("una empresa publica una oferta y se ve en público, con Markdown seguro", 
   await created.getByRole("link", { name: "Desarrolladora Frontend Junior" }).click();
   await expect(page.getByText("Publicada", { exact: true }).filter({ visible: true })).toBeVisible();
 
-  // Detalle público, visto por un visitante anónimo
+  // El detalle es solo con sesión: un visitante anónimo va a ingresar; una candidata con sesión lo lee.
   const publicHref = await page.getByRole("link", { name: "Ver oferta publicada" }).getAttribute("href");
-  const visitor = await (await browser.newContext()).newPage();
+  const anonymous = await (await browser.newContext()).newPage();
+  await anonymous.goto(publicHref!);
+  await expect(anonymous).toHaveURL(/\/es\/ingresar\?next=.*motivo=job/);
+  await anonymous.close();
+  const visitor = await readerPage(browser, { next: publicHref! });
   const dialogs: string[] = [];
   visitor.on("dialog", (d) => {
     dialogs.push(d.message());
     void d.dismiss();
   });
-  await visitor.goto(publicHref!);
   await expect(visitor.getByRole("heading", { level: 1, name: "Desarrolladora Frontend Junior" })).toBeVisible();
   // En español, Intl no agrupa los miles por debajo de 10.000: "1000", no "1.000".
   await expect(visitor.getByText(/1[.,]?000/).first()).toBeVisible();
@@ -242,13 +254,11 @@ test("una oferta indica su horario y zona horaria, y quien la mira lo ve tambié
   const detailUrl = page.url();
 
   // Quien mira desde otra zona lo ve también en su hora (Kolkata, sin horario de verano: 12:00 UTC es 17:30).
-  const india = await (await browser.newContext({ timezoneId: "Asia/Kolkata" })).newPage();
-  await india.goto(detailUrl);
+  const india = await readerPage(browser, { timezoneId: "Asia/Kolkata", next: new URL(detailUrl).pathname });
   await expect(india.getByText(/En tu zona horaria, Kolkata \(GMT\+5:30\): 17:30\s–\s02:30/)).toBeVisible();
   await india.close();
   // Desde la misma zona, lo dice.
-  const sameZone = await (await browser.newContext({ timezoneId: "America/Argentina/Buenos_Aires" })).newPage();
-  await sameZone.goto(detailUrl);
+  const sameZone = await readerPage(browser, { timezoneId: "America/Argentina/Buenos_Aires", next: new URL(detailUrl).pathname });
   await expect(sameZone.getByText("Es la misma hora en tu zona.")).toBeVisible();
   await expectNoA11yViolations(sameZone);
   await sameZone.close();

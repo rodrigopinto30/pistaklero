@@ -1,4 +1,4 @@
-import { Bookmark, Briefcase, CalendarClock, Clock, ExternalLink, Info, Laptop, MapPin, Shuffle, Signal } from "lucide-react";
+import { Briefcase, CalendarClock, Clock, ExternalLink, Info, Laptop, MapPin, Shuffle, Signal } from "lucide-react";
 import { ImageTooltip } from "@/components/image-tooltip";
 import { VerifiedBadge } from "@/components/verified-badge";
 import type { Metadata } from "next";
@@ -25,11 +25,11 @@ import { employerOf } from "@/lib/jobs/employer";
 import { companyLogoUrl } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { Link } from "@/i18n/navigation";
+import { requireProfilePage } from "@/lib/auth/guards";
 import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import { JobModeration } from "./job-moderation";
 import { ApplyPanel } from "./apply-panel";
 import { SaveJobButton } from "@/components/jobs/save-job-button";
-import { GuestAction } from "@/components/pending/guest-action";
 import { ExternalApplyLink } from "@/components/jobs/external-apply-link";
 import { RequirementChips } from "@/components/jobs/requirement-chips";
 import { CLOSING_TIME_ZONE, hasClosingDate } from "@/lib/jobs/closing-date";
@@ -53,6 +53,8 @@ async function loadJob(slug: string) {
 }
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/jobs/[slug]">): Promise<Metadata> {
+  // El detalle es solo con sesión: a un visitante no se le adelanta nada (ni el título) y los buscadores no lo indexan.
+  if (!(await getCurrentUser())) return { robots: { index: false } };
   const job = await loadJob((await params).slug);
   if (!job) return {};
   const t = await getTranslations("Jobs");
@@ -77,12 +79,15 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/jobs/[sl
 export default async function JobPage({ params, searchParams }: PageProps<"/[locale]/jobs/[slug]">) {
   // Si la oferta sigue abierta depende del momento del pedido.
   await connection();
-  const job = await loadJob((await params).slug);
+  const { slug } = await params;
+  const locale = (await getLocale()) as AppLocale;
+  // El detalle de una oferta es solo con sesión: un visitante va a ingresar y vuelve acá.
+  const postular = (await searchParams).postular === "1";
+  await requireProfilePage(locale, { pathname: "/jobs/[slug]", params: { slug }, ...(postular && { query: { postular: "1" } }) }, "job");
+  const job = await loadJob(slug);
   if (!job) notFound();
 
-  const locale = await getLocale();
   const t = await getTranslations("Jobs");
-  const tActions = await getTranslations("Jobs.actions");
   const tImages = await getTranslations("Images");
   const format = await getFormatter();
   const supabase = await createClient();
@@ -303,22 +308,9 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
               {viewer.mode === "candidate" && <ExternalApplied jobId={job.id} applied={viewer.applied.has(job.id)} />}
             </div>
           ) : (
-            <ApplyPanel jobId={job.id} slug={job.slug} autoOpen={(await searchParams).postular === "1"} />
+            <ApplyPanel jobId={job.id} autoOpen={postular} />
           )}
           {viewer.mode === "candidate" && isOpen && <SaveJobButton jobId={job.id} title={job.title} saved={viewer.saved.has(job.id)} variant="full" />}
-          {viewer.mode === "guest" && isOpen && (
-            <GuestAction
-              kind="save-job"
-              id={job.id}
-              returnTo={getPathname({ locale: locale as AppLocale, href: { pathname: "/jobs/[slug]", params: { slug: job.slug } } })}
-              label={tActions("signInToSave", { title: job.title })}
-              labelIsVisible
-              className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-full bg-action px-4 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover"
-            >
-              <Bookmark aria-hidden="true" className="size-5" />
-              {tActions("saveLabel")}
-            </GuestAction>
-          )}
           {isOpen && (job.external_url || job.source === "native") && (
             <ApplyProcess external={Boolean(job.external_url)} post={Boolean(job.external_is_post)} medianHours={company?.company_response_stats?.median_first_response_hours} />
           )}

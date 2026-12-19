@@ -1,16 +1,17 @@
-import { expect, expectNoA11yViolations, seedUnclaimedCompany, signIn, test, uniqueEmail, fillPersonName } from "./support/fixtures";
+import { expect, expectNoA11yViolations, seedUnclaimedCompany, signIn, signInAsReader, test, uniqueEmail, fillPersonName } from "./support/fixtures";
 
 test("una empresa sin reclamar se reclama al registrarse con un email del dominio", async ({ page, browser }) => {
   const run = Date.now().toString(36);
   const domain = `reclamo-${run}.com`;
   const company = await seedUnclaimedCompany(`Reclamo ${run}`, domain, `Oferta reclamable ${run}`);
 
-  // La página invita a reclamarla
-  await page.goto(`/es/empresas/${company.slug}`);
-  const unclaimed = page.getByRole("region", { name: "Página sin reclamar · ¿Trabajás acá?" });
+  // La página (solo con sesión) invita a reclamarla
+  const reader = await browser.newContext().then((c) => c.newPage());
+  await signInAsReader(reader, `/es/empresas/${company.slug}`);
+  const unclaimed = reader.getByRole("region", { name: "Página sin reclamar · ¿Trabajás acá?" });
   await expect(unclaimed.getByText(`Ingresá con tu email de @${domain}`)).toBeVisible();
   await expect(unclaimed.getByRole("link", { name: "Reclamar esta página" })).toHaveAttribute("href", "/es/ingresar");
-  await expectNoA11yViolations(page);
+  await expectNoA11yViolations(reader);
 
   // Con un email de otro dominio, no
   const other = await browser.newContext().then((c) => c.newPage());

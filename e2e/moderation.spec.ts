@@ -16,6 +16,19 @@ import {
   test,
   uniqueEmail,
 } from "./support/fixtures";
+import type { Browser } from "@playwright/test";
+
+/**
+ * Lo que ve "el público" en un detalle: una candidata con sesión (los detalles son solo con sesión; un visitante
+ * anónimo solo ve el ingreso). Sirve para comprobar qué está oculto (404) y qué no (200).
+ */
+async function publicReader(browser: Browser) {
+  const reader = await (await browser.newContext()).newPage();
+  const email = uniqueEmail("publico");
+  await seedCandidate(email);
+  await signIn(reader, email);
+  return reader;
+}
 
 test("tres reportes ocultan una oferta y el admin la revisa", async ({ page, browser }) => {
   const companyName = `Sospechosa ${Date.now()}`;
@@ -35,7 +48,7 @@ test("tres reportes ocultan una oferta y el admin la revisa", async ({ page, bro
   await page.getByRole("button", { name: "Enviar reporte" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Gracias por avisar" })).toBeVisible();
 
-  const visitor = await (await browser.newContext()).newPage();
+  const visitor = await publicReader(browser);
   expect((await visitor.goto(`/es/empleos/${job.slug}`))?.status()).toBe(404);
 
   // El admin la revisa y descarta los reportes
@@ -111,7 +124,7 @@ test("el admin modera desde cada página: oferta, publicación, empresa y perfil
   await expect(candidate.getByRole("heading", { level: 1, name: title })).toBeVisible();
   await expect(candidate.getByRole("region", { name: "Moderación" })).toHaveCount(0);
 
-  const visitor = await (await browser.newContext()).newPage();
+  const visitor = await publicReader(browser);
   await signInAsAdmin(page);
   const bar = page.getByRole("region", { name: "Moderación" });
 

@@ -1,4 +1,4 @@
-import { expect, expectNoA11yViolations, onboardAsCandidate, onboardAsCompany, signIn, test, uniqueEmail, PNG, SVG, expectToast, seedCompanyWithJobs, jobSlug } from "./support/fixtures";
+import { expect, expectNoA11yViolations, onboardAsCandidate, onboardAsCompany, signIn, test, uniqueEmail, PNG, SVG, expectToast, seedCompanyWithJobs, jobSlug, signInAsReader } from "./support/fixtures";
 
 // PNG de 1×1 px: alcanza para probar la subida y la recodificación.
 
@@ -144,7 +144,7 @@ test("la página de una empresa lista sus empleos abiertos", async ({ page }) =>
   const title = `Empleo de página ${Date.now().toString(36)}`;
   await seedCompanyWithJobs("Con Empleos SA", [{ title }]);
   const slug = await jobSlug(title);
-  await page.goto(`/es/empleos/${slug}`);
+  await signInAsReader(page, `/es/empleos/${slug}`);
   await page.getByRole("link", { name: "Con Empleos SA" }).first().click();
   await page.getByRole("link", { name: /Empleos abiertos/ }).click();
   await expect(page.getByRole("article").filter({ hasText: title })).toBeVisible();

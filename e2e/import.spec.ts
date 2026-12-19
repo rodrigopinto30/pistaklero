@@ -61,9 +61,13 @@ test("el admin importa una oferta de una empresa externa: no se crea ninguna emp
   await expectNoA11yViolations(page);
   const href = await apply.getAttribute("href");
   expect(href).toMatch(/^\/api\/jobs\/[0-9a-f-]{36}\/apply$/);
-  const response = await request.get(href!, { maxRedirects: 0 });
+  // Con sesión, la ruta cuenta el clic y manda al sitio original; sin sesión no manda a ningún lado (postularse es con sesión).
+  const response = await page.request.get(href!, { maxRedirects: 0 });
   expect(response.status()).toBe(303);
   expect(response.headers()["location"]).toBe(`https://${domain}/empleos/42`);
+  const anonymous = await request.get(href!, { maxRedirects: 0 });
+  expect(anonymous.status()).toBe(303);
+  expect(anonymous.headers()["location"]).not.toContain(domain);
 
   // No se creó ninguna empresa, y la oferta no aparece en la página de Pistaklero.
   await page.goto("/es/admin");
@@ -159,7 +163,7 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(page.getByRole("heading", { level: 1, name: `Desarrolladora Frontend ${run}` })).toBeVisible();
   await expect(page.getByRole("article").getByText(/^(Argentina|México|Uruguay)$/)).toHaveText(["Argentina", "México", "Uruguay"]);
 
-  // En Empleos (para quien visita): el mismo botón de toda oferta de otro sitio.
+  // En Empleos (para quien visita): la tarjeta con todos sus datos.
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(`/es?q=${encodeURIComponent(`Frontend ${run}`)}`);
   const card = visitor.getByRole("article").filter({ hasText: `Desarrolladora Frontend ${run}` });
@@ -171,7 +175,8 @@ test("el admin importa posteos: varias posiciones en el modal y una empresa conf
   await expect(card.getByRole("list", { name: "Requisitos" })).toContainText("React · 3+ años");
   // El posteo decía "Hasta USD 7K": solo el máximo.
   await expect(card.getByText(/^Hasta\s7\.?000\sUS\$/)).toBeVisible();
-  await expect(card.getByRole("link", { name: /^Postularme a Desarrolladora Frontend .* en otro sitio/ })).toBeVisible();
+  // Quien visita no ve postularse (ni acá ni en la rápida): primero tiene que ingresar.
+  await expect(card.getByRole("link", { name: /^Postularme a Desarrolladora Frontend .* en otro sitio/ })).toHaveCount(0);
 
   // Una captura de un posteo sin empresa: queda como "Empresa confidencial".
   await page.goto("/es/admin/importar");
