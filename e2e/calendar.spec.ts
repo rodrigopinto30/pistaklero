@@ -1,8 +1,14 @@
+import { readFileSync } from "node:fs";
 import { addDays, localDayKey } from "../src/lib/calendar/dates";
 import { admin, expect, expectNoA11yViolations, expectToast, onboardAsCompany, seedCandidate, signIn, test, uniqueEmail, waitForHydration } from "./support/fixtures";
 
 // Calendario personal: un ícono en el encabezado (con sesión) abre un panel con lo de hoy; la página tiene mes, semana,
 // día y agenda, y cada cuenta crea, cambia y borra sus eventos. Lo de cada cuenta es privado.
+// Está listo pero oculto (CALENDAR_ENABLED en src/lib/calendar/enabled.ts): los tests de uso corren cuando se prenda, y
+// mientras esté oculto corre uno que comprueba que no se ve ni se puede usar.
+const enabled = /CALENDAR_ENABLED = true/.test(readFileSync("src/lib/calendar/enabled.ts", "utf8"));
+const whenOn = enabled ? test : test.skip;
+const whenOff = enabled ? test.skip : test;
 
 /** Hoy (en el reloj del navegador, que en estos tests es el mismo de esta máquina) a una hora, o a otra hora de otro día. */
 function at(hour: number, minute = 0, daysFromToday = 0) {
@@ -32,7 +38,7 @@ async function candidateSession(page: import("@playwright/test").Page, prefix = 
   return userId;
 }
 
-test("sin sesión no hay calendario y la página lleva al ingreso", async ({ page }) => {
+whenOn("sin sesión no hay calendario y la página lleva al ingreso", async ({ page }) => {
   await page.goto("/es");
   await waitForHydration(page);
   await expect(page.getByRole("button", { name: "Calendario", exact: true })).toHaveCount(0);
@@ -40,7 +46,7 @@ test("sin sesión no hay calendario y la página lleva al ingreso", async ({ pag
   await expect(page).toHaveURL(/\/es\/ingresar\?next=/);
 });
 
-test("el ícono abre un panel con lo de hoy y lo de los próximos días y lleva al calendario", async ({ page }) => {
+whenOn("el ícono abre un panel con lo de hoy y lo de los próximos días y lleva al calendario", async ({ page }) => {
   const run = Date.now().toString(36);
   const userId = await candidateSession(page);
   await seedEvent(userId, `Charla ${run}`, at(10));
@@ -67,10 +73,11 @@ test("el ícono abre un panel con lo de hoy y lo de los próximos días y lleva 
   await open.click();
   await panel.getByRole("link", { name: "Abrir calendario" }).click();
   await expect(page).toHaveURL(/\/es\/calendario/);
-  await expect(page.getByRole("heading", { level: 1, name: /Calendario/ })).toBeVisible();
+  // La primera vez, el servidor de desarrollo tiene que compilar la página.
+  await expect(page.getByRole("heading", { level: 1, name: /Calendario/ })).toBeVisible({ timeout: 20_000 });
 });
 
-test("el panel dice cuando no hay nada y 'Crear evento' abre el formulario en el calendario", async ({ page }) => {
+whenOn("el panel dice cuando no hay nada y 'Crear evento' abre el formulario en el calendario", async ({ page }) => {
   await candidateSession(page);
   await page.goto("/es");
   await waitForHydration(page);
@@ -84,7 +91,7 @@ test("el panel dice cuando no hay nada y 'Crear evento' abre el formulario en el
   await expect(page).toHaveURL(new RegExp(`fecha=${todayKey()}`));
 });
 
-test("crea, mira, cambia y elimina un evento", async ({ page }) => {
+whenOn("crea, mira, cambia y elimina un evento", async ({ page }) => {
   const run = Date.now().toString(36);
   await candidateSession(page);
   await page.goto("/es/calendario");
@@ -153,7 +160,7 @@ test("crea, mira, cambia y elimina un evento", async ({ page }) => {
   await expect(page.getByRole("button", { name: new RegExp(`Entrevista final ${run}`) })).toHaveCount(0);
 });
 
-test("un evento de todo el día de varios días se ve en cada día de la semana", async ({ page }) => {
+whenOn("un evento de todo el día de varios días se ve en cada día de la semana", async ({ page }) => {
   const run = Date.now().toString(36);
   await candidateSession(page);
   await page.goto(`/es/calendario?vista=semana&fecha=${todayKey()}`);
@@ -177,7 +184,7 @@ test("un evento de todo el día de varios días se ve en cada día de la semana"
   expect(await chips.count()).toBeGreaterThanOrEqual(1);
 });
 
-test("semana, día y agenda ubican los eventos por día y hora, y la vista queda en la dirección", async ({ page }) => {
+whenOn("semana, día y agenda ubican los eventos por día y hora, y la vista queda en la dirección", async ({ page }) => {
   const run = Date.now().toString(36);
   const userId = await candidateSession(page);
   await seedEvent(userId, `Cumple ${run}`, at(0), { kind: "birthday", all_day: false });
@@ -217,7 +224,7 @@ test("semana, día y agenda ubican los eventos por día y hora, y la vista queda
   await expect(page).toHaveURL(new RegExp(`fecha=${todayKey()}`));
 });
 
-test("en el mes, las flechas mueven el día elegido y Re Pág cambia de mes", async ({ page }) => {
+whenOn("en el mes, las flechas mueven el día elegido y Re Pág cambia de mes", async ({ page }) => {
   await candidateSession(page);
   await page.goto(`/es/calendario?vista=mes&fecha=2026-12-15`);
   await waitForHydration(page);
@@ -237,7 +244,7 @@ test("en el mes, las flechas mueven el día elegido y Re Pág cambia de mes", as
   await expect(page.getByRole("heading", { level: 2, name: /enero de 2027/i })).toBeVisible();
 });
 
-test("cada cuenta ve solo sus eventos", async ({ page }) => {
+whenOn("cada cuenta ve solo sus eventos", async ({ page }) => {
   const run = Date.now().toString(36);
   const ana = uniqueEmail("ana");
   const anaId = await seedCandidate(ana);
@@ -262,7 +269,7 @@ test("cada cuenta ve solo sus eventos", async ({ page }) => {
   await expect(page.getByRole("button", { name: new RegExp(`Secreto de Ana ${run}`) })).toBeVisible();
 });
 
-test("en el celular el encabezado entra, el mes se lee por puntitos y el día elegido se ve debajo", async ({ page }) => {
+whenOn("en el celular el encabezado entra, el mes se lee por puntitos y el día elegido se ve debajo", async ({ page }) => {
   const run = Date.now().toString(36);
   const userId = await candidateSession(page);
   await seedEvent(userId, `Reunión ${run}`, at(10));
@@ -307,7 +314,7 @@ test("en el celular el encabezado entra, el mes se lee por puntitos y el día el
   }
 });
 
-test("el panel del encabezado entra en el celular", async ({ page }) => {
+whenOn("el panel del encabezado entra en el celular", async ({ page }) => {
   await candidateSession(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/es");
@@ -320,7 +327,7 @@ test("el panel del encabezado entra en el celular", async ({ page }) => {
   expect(box!.x + box!.width).toBeLessThanOrEqual(360);
 });
 
-test("las empresas también tienen su calendario", async ({ page }) => {
+whenOn("las empresas también tienen su calendario", async ({ page }) => {
   const run = Date.now().toString(36);
   await signIn(page, uniqueEmail("rrhh", `cal-${run}.com`));
   await onboardAsCompany(page, `Calendario ${run}`, `cal-${run}.com`);
@@ -350,7 +357,7 @@ test("las empresas también tienen su calendario", async ({ page }) => {
   }
 });
 
-test("las filas del mes miden siempre lo mismo y los eventos cortos dicen su hora", async ({ page }) => {
+whenOn("las filas del mes miden siempre lo mismo y los eventos cortos dicen su hora", async ({ page }) => {
   const run = Date.now().toString(36);
   const userId = await candidateSession(page);
   // Cinco eventos el mismo día (tres chips no entran: dos y "+3 más") y uno corto de media hora.
@@ -371,7 +378,7 @@ test("las filas del mes miden siempre lo mismo y los eventos cortos dicen su hor
   await expect(short).toBeVisible();
 });
 
-test("el formulario: el pie siempre se ve, un cumpleaños es de todo el día y soltar el mouse afuera no lo cierra", async ({ page }) => {
+whenOn("el formulario: el pie siempre se ve, un cumpleaños es de todo el día y soltar el mouse afuera no lo cierra", async ({ page }) => {
   await candidateSession(page);
   await page.setViewportSize({ width: 390, height: 600 });
   await page.goto("/es/calendario");
@@ -399,7 +406,7 @@ test("el formulario: el pie siempre se ve, un cumpleaños es de todo el día y s
   await expect(dialog.getByLabel("Título")).toHaveValue("No lo pierdas");
 });
 
-test("el detalle: arrepentirse de eliminar devuelve el foco, y un clic en el fondo lo cierra", async ({ page }) => {
+whenOn("el detalle: arrepentirse de eliminar devuelve el foco, y un clic en el fondo lo cierra", async ({ page }) => {
   const run = Date.now().toString(36);
   const userId = await candidateSession(page);
   await seedEvent(userId, `Para mirar ${run}`, at(15), { location: "Sala 3" });
@@ -417,11 +424,34 @@ test("el detalle: arrepentirse de eliminar devuelve el foco, y un clic en el fon
   await expect(dialog).toBeHidden();
 });
 
-test("una dirección con la semana, en un celular, muestra el día", async ({ page }) => {
+whenOn("una dirección con la semana, en un celular, muestra el día", async ({ page }) => {
   await candidateSession(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/es/calendario?vista=semana&fecha=${todayKey()}`);
   await waitForHydration(page);
   await expect(page.getByRole("button", { name: "Día", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+whenOff("oculto: nadie ve el ícono, la página no existe y el encabezado queda como antes", async ({ page }) => {
+  await candidateSession(page);
+  await page.goto("/es");
+  await waitForHydration(page);
+  await expect(page.getByRole("button", { name: "Calendario", exact: true })).toHaveCount(0);
+  // Sin el ícono, el encabezado de una cuenta con sesión conserva el logo con su nombre en un celular angosto.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(page.getByRole("link", { name: "Pistaklero, ir al inicio" })).toContainText("Pistaklero");
+
+  // Con un pedido directo (con la sesión): en el navegador de desarrollo, React marca como error de consola el tiempo de
+  // una página que termina en "no encontrada" (no pasa en producción).
+  for (const path of ["/es/calendario", "/en/calendar", "/es/calendario?vista=mes&nuevo=1"]) {
+    expect((await page.request.get(path)).status(), path).toBe(404);
+  }
+});
+
+whenOff("oculto: sin sesión tampoco hay calendario ni lleva al ingreso", async ({ request }) => {
+  for (const path of ["/es/calendario", "/en/calendar"]) {
+    // Sin seguir redirecciones: un 307 al ingreso delataría que la página existe.
+    expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(404);
+  }
 });

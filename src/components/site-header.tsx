@@ -10,6 +10,7 @@ import { NotificationBell } from "@/components/header/notification-bell";
 import { MessagesLink } from "@/components/header/messages-link";
 import { CalendarButton } from "@/components/header/calendar-button";
 import { SalaryCalculator } from "@/components/header/salary-calculator";
+import { CALENDAR_ENABLED } from "@/lib/calendar/enabled";
 import { SALARY_CALCULATOR_ENABLED } from "@/lib/salary-calculator";
 import { type MenuEntry, UserMenu } from "@/components/header/user-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -46,6 +47,8 @@ export async function SiteHeader() {
   const actsAsCompany = profile?.role === "recruiter" || profile?.role === "admin";
   // La calculadora es para quien busca trabajo (con o sin cuenta); las empresas no la ven.
   const showCalculator = SALARY_CALCULATOR_ENABLED && !actsAsCompany;
+  // El calendario es para cualquier cuenta con sesión (mientras esté habilitado).
+  const showCalendar = CALENDAR_ENABLED && Boolean(profile);
   const entries: MenuEntry[] = [];
   if (profile?.role === "candidate") {
     entries.push(
@@ -96,7 +99,7 @@ export async function SiteHeader() {
           <Link href="/" data-home-link aria-label={t("homeLink")} className="flex items-center gap-2 justify-self-start rounded-md text-xl font-semibold tracking-tight">
             <BrandMark />
             {/* En un celular angosto, las empresas (que tienen además el botón de publicar) ven solo la marca: si no, el calendario no entra. */}
-            <span className={cn(actsAsCompany && "max-[430px]:sr-only")}>
+            <span className={cn(showCalendar && actsAsCompany && "max-[430px]:sr-only")}>
               Pista<span className="text-primary">klero</span>
             </span>
           </Link>
@@ -118,7 +121,7 @@ export async function SiteHeader() {
               </Tip>
             )}
             {/* Sin sesión queda a la izquierda del idioma. Con la calculadora el encabezado se aprieta un poco en el celular. */}
-            {profile && <CalendarButton />}
+            {showCalendar && <CalendarButton />}
             {showCalculator && <SalaryCalculator />}
             {profile && <MessagesLink initialCount={unreadMessages} />}
             {profile && <NotificationBell initialCount={unreadNotifications} />}

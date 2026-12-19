@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { BackLink } from "@/components/back-link";
 import { CalendarView } from "@/components/calendar/calendar-view";
 import { Emoji } from "@/components/emoji";
 import { requireProfilePage } from "@/lib/auth/guards";
 import { fetchWindow, parseDayKey, utcTodayKey, viewFromParam, visibleRange, weekStartFor } from "@/lib/calendar/dates";
+import { CALENDAR_ENABLED } from "@/lib/calendar/enabled";
 import { EVENT_COLUMNS, toEvent } from "@/lib/calendar/events";
 import { createClient } from "@/lib/supabase/server";
 import type { AppLocale } from "@/i18n/routing";
@@ -21,10 +23,13 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
  * margen de cada lado, porque el servidor no sabe en qué zona horaria está la persona) y la pantalla los ubica.
  */
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  // Se lee la dirección antes de nada: la página es de pedido (no se prearma), también cuando está oculta.
+  const params = await searchParams;
+  // Oculto hasta que se habilite: ni siquiera lleva al ingreso, como si la página no existiera.
+  if (!CALENDAR_ENABLED) notFound();
   const locale = (await getLocale()) as AppLocale;
   await requireProfilePage(locale, "/calendar");
   const t = await getTranslations("Calendar");
-  const params = await searchParams;
 
   const view = viewFromParam(first(params.vista));
   const dateParam = parseDayKey(first(params.fecha));

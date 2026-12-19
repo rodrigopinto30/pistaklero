@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { getCurrentProfile } from "@/lib/auth/session";
+import { CALENDAR_ENABLED } from "@/lib/calendar/enabled";
 import { type CalendarEvent, EVENT_COLUMNS, eventInputSchema, toEvent } from "@/lib/calendar/events";
 import { dbErrorCode, type FieldError, type FormErrorCode, zodFieldErrors } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +22,7 @@ const failed = (formError: FormErrorCode, fieldErrors: Record<string, FieldError
 /** Crea un evento propio, o cambia uno si trae `id`. */
 export async function saveEvent(input: unknown): Promise<SaveEventResult> {
   const profile = await getCurrentProfile();
-  if (!profile || profile.suspended_at) return failed("unknown");
+  if (!CALENDAR_ENABLED || !profile || profile.suspended_at) return failed("unknown");
 
   const parsed = eventInputSchema.safeParse(input);
   if (!parsed.success) return { status: "error", fieldErrors: zodFieldErrors(parsed.error) };
@@ -55,7 +56,7 @@ export async function saveEvent(input: unknown): Promise<SaveEventResult> {
 export async function deleteEvent(id: unknown): Promise<{ status: "deleted" } | { status: "error"; formError: FormErrorCode }> {
   const profile = await getCurrentProfile();
   const parsed = z.uuid().safeParse(id);
-  if (!profile || !parsed.success) return { status: "error", formError: "unknown" };
+  if (!CALENDAR_ENABLED || !profile || !parsed.success) return { status: "error", formError: "unknown" };
   const supabase = await createClient();
   const { data, error } = await supabase.from("calendar_events").delete().eq("id", parsed.data).select("id");
   if (error) return { status: "error", formError: dbErrorCode(error) };
@@ -70,7 +71,7 @@ const rangeSchema = z
 export async function eventsBetween(from: unknown, to: unknown): Promise<{ status: "ok"; events: CalendarEvent[] } | { status: "error" }> {
   const profile = await getCurrentProfile();
   const parsed = rangeSchema.safeParse({ from, to });
-  if (!profile || !parsed.success) return { status: "error" };
+  if (!CALENDAR_ENABLED || !profile || !parsed.success) return { status: "error" };
   const earliestStart = new Date(Date.parse(parsed.data.from) - 32 * 86_400_000).toISOString();
   const supabase = await createClient();
   const { data, error } = await supabase
