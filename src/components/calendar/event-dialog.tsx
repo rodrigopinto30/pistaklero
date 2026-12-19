@@ -160,6 +160,7 @@ export function EventDialog({
   onDone: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const pressedOnBackdrop = useRef(false);
   const id = useId();
 
   useEffect(() => {
@@ -168,7 +169,8 @@ export function EventDialog({
     if (state && !element.open) {
       element.showModal();
       // El <dialog> nativo no mira el autoFocus de React: el foco va al campo que lo pide (si no, al primer control).
-      element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+      // En una pantalla táctil no: enfocar el título abriría el teclado y taparía el formulario antes de verlo.
+      if (!window.matchMedia("(pointer: coarse)").matches) element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     }
     if (!state && element.open) element.close();
   }, [state]);
@@ -182,9 +184,14 @@ export function EventDialog({
       onClose={() => {
         if (state) onClose();
       }}
-      // Un clic en el fondo oscuro (que es el propio <dialog>) lo cierra.
+      // Un clic en el fondo oscuro (que es el propio <dialog>) cierra el detalle, siempre que haya empezado y terminado
+      // ahí (soltar el mouse afuera después de elegir texto no cierra nada). El formulario no se cierra así: se perdería lo escrito.
+      onPointerDown={(event) => {
+        pressedOnBackdrop.current = event.target === event.currentTarget;
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && pressedOnBackdrop.current && state?.mode === "detail") onClose();
+        pressedOnBackdrop.current = false;
       }}
       className="mx-auto mt-[4dvh] mb-auto max-h-[calc(96dvh-1rem)] w-[min(34rem,calc(100%-2rem))] overflow-y-auto overscroll-contain rounded-2xl bg-card p-0 text-foreground shadow-soft-lg backdrop:bg-black/50"
     >
@@ -225,22 +232,34 @@ function EventDetail({
   const [error, setError] = useState<FormErrorCode | null>(null);
   const [pending, startTransition] = useTransition();
   const cancel = useRef<HTMLButtonElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const asked = useRef(false);
   const { icon: Icon, chip } = KIND_STYLES[event.kind];
   const safeLink = /^https:\/\//.test(event.meetingUrl) ? event.meetingUrl : "";
 
+  // Al preguntar, el foco va a "Cancelar"; al arrepentirse, vuelve a "Eliminar" (no se pierde en la página).
   useEffect(() => {
-    if (confirming) cancel.current?.focus();
+    if (confirming) {
+      asked.current = true;
+      cancel.current?.focus();
+    } else if (asked.current) deleteButton.current?.focus();
   }, [confirming]);
 
   function remove() {
     setError(null);
     startTransition(async () => {
-      const result = await deleteEvent(event.id);
-      if (result.status === "deleted") {
-        notify(t("form.deleted"));
-        onDone();
-      } else {
-        setError(result.formError);
+      try {
+        const result = await deleteEvent(event.id);
+        if (result.status === "deleted") {
+          notify(t("form.deleted"));
+          onDone();
+        } else {
+          setError(result.formError);
+          setConfirming(false);
+        }
+      } catch {
+        // Sin conexión: la acción ni llega al servidor.
+        setError("unknown");
         setConfirming(false);
       }
     });
@@ -279,6 +298,7 @@ function EventDetail({
               <a href={safeLink} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex max-w-full items-center gap-1.5 break-all text-primary underline-offset-4 hover:underline">
                 <span>{t("detail.join")}</span>
                 <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+                <span className="sr-only">{t("detail.newTab")}</span>
               </a>
               <span className="mt-0.5 block text-xs break-all text-muted-foreground">{safeLink}</span>
             </dd>
@@ -299,10 +319,12 @@ function EventDetail({
       )}
 
       {confirming ? (
-        <div className="flex flex-col gap-3 rounded-xl bg-destructive/10 p-3">
-          <p className="text-sm font-medium text-destructive">{t("detail.confirmDelete")}</p>
+        <div role="group" aria-labelledby={`${titleId}-confirm`} className="flex flex-col gap-3 rounded-xl bg-destructive/10 p-3">
+          <p id={`${titleId}-confirm`} className="text-sm font-medium text-destructive">
+            {t("detail.confirmDelete")}
+          </p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="default" className="bg-destructive text-white hover:bg-destructive/90" onClick={remove} disabled={pending}>
+            <Button type="button" variant="destructive" onClick={remove} disabled={pending}>
               {pending ? t("detail.deleting") : t("detail.confirmYes")}
             </Button>
             <Button ref={cancel} type="button" variant="outline" onClick={() => setConfirming(false)} disabled={pending}>
@@ -316,7 +338,7 @@ function EventDetail({
             <Pencil aria-hidden="true" />
             {t("detail.edit")}
           </Button>
-          <Button type="button" variant="destructive" onClick={() => setConfirming(true)}>
+          <Button ref={deleteButton} type="button" variant="destructive" onClick={() => setConfirming(true)}>
             <Trash2 aria-hidden="true" />
             {t("detail.delete")}
           </Button>
@@ -348,7 +370,8 @@ function EventForm({
   const [formError, setFormError] = useState<FormErrorCode | null>(null);
   const [pending, startTransition] = useTransition();
   const editing = state.event?.id;
-  const set = (patch: Partial<Values>) => setValues((current) => withMovedEnd(current, patch));
+  // Un cumpleaños es de todo el día: al elegir ese tipo se marca solo (se puede desmarcar).
+  const set = (patch: Partial<Values>) => setValues((current) => withMovedEnd(current, patch.kind === "birthday" && current.kind !== "birthday" ? { allDay: true, ...patch } : patch));
 
   // Después de un error, el foco va al primer campo inválido.
   useEffect(() => {
@@ -362,16 +385,21 @@ function EventForm({
     if ("errors" in built) return setErrors(built.errors);
     setErrors({});
     startTransition(async () => {
-      const result = await saveEvent(built.input);
-      if (result.status === "saved") {
-        notify(t("form.saved"));
-        onDone();
-        return;
+      try {
+        const result = await saveEvent(built.input);
+        if (result.status === "saved") {
+          notify(t("form.saved"));
+          onDone();
+          return;
+        }
+        // El servidor nombra los instantes; en pantalla son fecha y hora.
+        const { startsAt, endsAt, timezone, ...rest } = result.fieldErrors;
+        setErrors({ ...rest, ...(startsAt && { startDate: startsAt }), ...(endsAt && { endDate: endsAt }) });
+        setFormError(result.formError ?? (timezone ? "unknown" : null));
+      } catch {
+        // Sin conexión: se conserva lo escrito y se avisa en el formulario.
+        setFormError("unknown");
       }
-      // El servidor nombra los instantes; en pantalla son fecha y hora.
-      const { startsAt, endsAt, timezone, ...rest } = result.fieldErrors;
-      setErrors({ ...rest, ...(startsAt && { startDate: startsAt }), ...(endsAt && { endDate: endsAt }) });
-      setFormError(result.formError ?? (timezone ? "unknown" : null));
     });
   }
 
@@ -385,7 +413,7 @@ function EventForm({
       </div>
 
       <Field id={`${id}-title`} name="title" label={t("form.title")} required error={errors.title}>
-        {(p) => <Input {...p} value={values.title} maxLength={120} autoFocus data-autofocus autoComplete="off" onChange={(event) => set({ title: event.target.value })} />}
+        {(p) => <Input {...p} value={values.title} maxLength={120} data-autofocus autoComplete="off" onChange={(event) => set({ title: event.target.value })} />}
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
@@ -443,7 +471,8 @@ function EventForm({
         </p>
       )}
 
-      <div className="flex flex-wrap justify-end gap-2">
+      {/* El pie queda a la vista aunque el formulario no entre en la pantalla (celular con poca altura). */}
+      <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap justify-end gap-2 border-t border-border bg-card px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
         <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
           {t("form.cancel")}
         </Button>

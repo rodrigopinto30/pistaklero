@@ -6,7 +6,7 @@ import { type DayKey, formatDay } from "@/lib/calendar/dates";
 import { type CalendarEvent, layoutBlocks, minutesInDay } from "@/lib/calendar/events";
 import { cn } from "@/lib/utils";
 import { EventChip } from "./event-list";
-import { formatHourLabel, formatTime } from "./format";
+import { formatHourLabel, formatSpan } from "./format";
 import { KIND_STYLES } from "./kinds";
 
 const HOUR_PX = 48;
@@ -95,7 +95,7 @@ export function TimeGrid({
             return (
               <div key={day} className="flex flex-col items-center gap-0.5 border-l border-border py-2">
                 {onOpenDay && !single ? (
-                  <button type="button" onClick={() => onOpenDay(day)} aria-label={formatDay(day, locale, { dateStyle: "full" })} aria-current={isToday ? "date" : undefined} className="flex flex-col items-center gap-0.5 rounded-xl px-2 hover:bg-muted">
+                  <button type="button" onClick={() => onOpenDay(day)} aria-label={`${formatDay(day, locale, { weekday: "short" })} ${Number(day.slice(8))}, ${formatDay(day, locale, { dateStyle: "full" })}`} aria-current={isToday ? "date" : undefined} className="flex flex-col items-center gap-0.5 rounded-xl px-2 hover:bg-muted">
                     {heading}
                   </button>
                 ) : (
@@ -126,7 +126,7 @@ export function TimeGrid({
         </div>
 
         {/* Las 24 horas. */}
-        <div ref={scroller} className="max-h-[60dvh] overflow-y-auto [scrollbar-gutter:stable]">
+        <div ref={scroller} role="region" aria-label={t("timeGrid")} tabIndex={0} className="max-h-[60dvh] overflow-y-auto [scrollbar-gutter:stable]">
           <div className="relative grid" style={{ ...columns, height: 24 * HOUR_PX }}>
             <div aria-hidden="true" className="relative">
               {Array.from({ length: 23 }, (_, i) => i + 1).map((hour) => (
@@ -176,7 +176,8 @@ export function TimeGrid({
                           {/* Si el evento es alto, el título puede ocupar dos renglones. */}
                           <span className={height >= 64 ? "line-clamp-2 break-words" : "truncate"}>{event.title}</span>
                         </span>
-                        {height >= 40 && <span className="truncate tabular-nums opacity-90">{formatTime(event.startsAt, locale)}</span>}
+                        {/* Quien usa lector de pantalla siempre oye la hora; a la vista, si el bloque es bajo, no entra. */}
+                        <span className={cn("tabular-nums opacity-90", height >= 40 ? "truncate" : "sr-only")}>{formatSpan(event, locale, t("allDay"))}</span>
                       </button>
                     );
                   })}

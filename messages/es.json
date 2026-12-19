@@ -2339,11 +2339,12 @@
     "allDay": "Todo el día",
     "eventCount": "{count, plural, one {1 evento} other {# eventos}}",
     "more": "+{count} más",
-    "monthGrid": "Días del mes",
+    "timeGrid": "Horas del día",
     "emptyDay": "No hay eventos este día.",
     "emptyAgenda": "No hay eventos en los próximos 30 días.",
     "createOnDay": "Crear un evento",
     "loading": "Cargando tus eventos…",
+    "loadError": "No pudimos cargar tus eventos. Recargá la página para volver a intentar.",
     "kinds": {
       "meeting": "Reunión",
       "reminder": "Recordatorio",
@@ -2381,7 +2382,8 @@
       "when": "Cuándo",
       "where": "Lugar",
       "link": "Enlace",
-      "notes": "Notas"
+      "notes": "Notas",
+      "newTab": "(se abre en otra pestaña)"
     },
     "peek": {
       "open": "Calendario",

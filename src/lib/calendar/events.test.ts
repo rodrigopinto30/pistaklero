@@ -32,12 +32,22 @@ describe("eventInputSchema", () => {
     expect(eventInputSchema.safeParse({ ...allDay, endsAt: "2026-12-25T00:00:00.000Z" }).success).toBe(false);
   });
 
-  it("el enlace de la reunión es siempre https (agrega el esquema que falta y rechaza el resto)", () => {
+  it("el enlace de la reunión es siempre https y queda normalizado (agrega el esquema que falta y rechaza el resto)", () => {
     expect(eventInputSchema.parse({ ...input, meetingUrl: "meet.google.com/abc-defg-hij" }).meetingUrl).toBe("https://meet.google.com/abc-defg-hij");
     expect(eventInputSchema.parse({ ...input, meetingUrl: "http://zoom.us/j/123" }).meetingUrl).toBe("https://zoom.us/j/123");
-    for (const bad of ["javascript:alert(1)", "https://con espacio.com/a", "https://a b.com", "ftp://x.com/a", "no es un enlace"]) {
+    // Las mayúsculas del esquema y del dominio, los acentos y los espacios del camino se normalizan.
+    expect(eventInputSchema.parse({ ...input, meetingUrl: "HTTPS://Meet.Google.com/Abc" }).meetingUrl).toBe("https://meet.google.com/Abc");
+    expect(eventInputSchema.parse({ ...input, meetingUrl: "https://ejemplo.com/ñandú" }).meetingUrl).toBe("https://ejemplo.com/%C3%B1and%C3%BA");
+    expect(eventInputSchema.parse({ ...input, meetingUrl: "https://a.example.com/con espacio" }).meetingUrl).toBe("https://a.example.com/con%20espacio");
+    for (const bad of ["javascript:alert(1)", "https://con espacio.com/a", "https://a b.com", "ftp://x.com/a", "no es un enlace", `https://a.example.com/${"x".repeat(500)}`]) {
       expect(eventInputSchema.safeParse({ ...input, meetingUrl: bad }).success, bad).toBe(false);
     }
+  });
+
+  it("las fechas quedan entre 1900 y 2100 (lo que muestra el calendario)", () => {
+    expect(eventInputSchema.safeParse({ ...input, startsAt: "9999-01-01T00:00:00.000Z", endsAt: "9999-01-01T01:00:00.000Z" }).success).toBe(false);
+    expect(eventInputSchema.safeParse({ ...input, startsAt: "1800-01-01T00:00:00.000Z", endsAt: "1800-01-01T01:00:00.000Z" }).success).toBe(false);
+    expect(eventInputSchema.safeParse({ ...input, startsAt: "2100-12-31T22:00:00.000Z", endsAt: "2100-12-31T23:00:00.000Z" }).success).toBe(true);
   });
 
   it("valida la zona horaria y normaliza los saltos de línea de las notas", () => {

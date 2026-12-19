@@ -349,3 +349,79 @@ test("las empresas también tienen su calendario", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   }
 });
+
+test("las filas del mes miden siempre lo mismo y los eventos cortos dicen su hora", async ({ page }) => {
+  const run = Date.now().toString(36);
+  const userId = await candidateSession(page);
+  // Cinco eventos el mismo día (tres chips no entran: dos y "+3 más") y uno corto de media hora.
+  for (let i = 1; i <= 5; i++) await seedEvent(userId, `Seguimiento ${i} ${run}`, at(9 + i), { kind: "reminder", minutes: 30 });
+  await page.goto(`/es/calendario?vista=mes&fecha=${todayKey()}`);
+  await waitForHydration(page);
+  await expect(page.getByRole("button", { name: new RegExp(`Seguimiento 1 ${run}`) })).toBeVisible();
+
+  const heights = await page.locator("table tbody tr").evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().height)));
+  expect(heights).toHaveLength(6);
+  expect(new Set(heights).size, `alturas de las filas: ${heights.join(", ")}`).toBe(1);
+  await expect(page.getByRole("button", { name: /\+3 más|3 más/ }).first()).toBeVisible();
+
+  // En el día, un evento de media hora no tiene lugar para la hora a la vista, pero sí en su nombre accesible.
+  await page.goto(`/es/calendario?vista=dia&fecha=${todayKey()}`);
+  await waitForHydration(page);
+  const short = page.getByRole("button", { name: new RegExp(`Seguimiento 1 ${run}.*10:00`) });
+  await expect(short).toBeVisible();
+});
+
+test("el formulario: el pie siempre se ve, un cumpleaños es de todo el día y soltar el mouse afuera no lo cierra", async ({ page }) => {
+  await candidateSession(page);
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto("/es/calendario");
+  await waitForHydration(page);
+  await page.getByRole("button", { name: "Crear", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Nuevo evento" });
+  await expect(dialog).toBeVisible();
+
+  // Aunque el formulario no entre en la pantalla, "Guardar" queda a la vista.
+  const save = dialog.getByRole("button", { name: "Guardar" });
+  const box = await save.boundingBox();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(600);
+
+  // Elegir "Cumpleaños" marca "Todo el día" (y se puede desmarcar).
+  await dialog.getByLabel("Tipo").selectOption("birthday");
+  await expect(dialog.getByLabel("Todo el día")).toBeChecked();
+  await expect(dialog.getByLabel("Hora de inicio")).toHaveCount(0);
+  await dialog.getByLabel("Todo el día").uncheck();
+  await expect(dialog.getByLabel("Hora de inicio")).toBeVisible();
+
+  // Un clic en el fondo oscuro no cierra el formulario (se perdería lo escrito).
+  await dialog.getByLabel("Título").fill("No lo pierdas");
+  await page.mouse.click(5, 300);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Título")).toHaveValue("No lo pierdas");
+});
+
+test("el detalle: arrepentirse de eliminar devuelve el foco, y un clic en el fondo lo cierra", async ({ page }) => {
+  const run = Date.now().toString(36);
+  const userId = await candidateSession(page);
+  await seedEvent(userId, `Para mirar ${run}`, at(15), { location: "Sala 3" });
+  await page.goto(`/es/calendario?vista=dia&fecha=${todayKey()}`);
+  await waitForHydration(page);
+  await page.getByRole("button", { name: new RegExp(`Para mirar ${run}`) }).click();
+  const dialog = page.getByRole("dialog", { name: `Para mirar ${run}` });
+  await dialog.getByRole("button", { name: "Eliminar" }).click();
+  await expect(dialog.getByRole("group", { name: "¿Eliminar este evento?" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dialog.getByRole("button", { name: "Eliminar" })).toBeFocused();
+
+  await page.mouse.click(5, 300);
+  await expect(dialog).toBeHidden();
+});
+
+test("una dirección con la semana, en un celular, muestra el día", async ({ page }) => {
+  await candidateSession(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/es/calendario?vista=semana&fecha=${todayKey()}`);
+  await waitForHydration(page);
+  await expect(page.getByRole("button", { name: "Día", exact: true })).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});

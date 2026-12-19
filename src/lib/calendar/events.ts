@@ -51,25 +51,39 @@ export function toEvent(row: EventRow): CalendarEvent {
   };
 }
 
+/** Los años que muestra el calendario (lo mismo que pide la base). */
+const MIN_INSTANT = Date.UTC(1900, 0, 1);
+const MAX_INSTANT = Date.UTC(2101, 0, 1);
+
 /** Lo más largo que puede durar un evento (lo mismo que pide la base). */
 const MAX_DURATION_MS = 31 * 86_400_000;
 const DAY_MS = 86_400_000;
 
-/** Acepta "meet.google.com/abc" o "https://…" y devuelve siempre una dirección https; vacío = sin enlace. */
+/**
+ * Acepta "meet.google.com/abc" o "https://…" y devuelve siempre una dirección https en su forma normal (esquema y
+ * dominio en minúsculas, acentos y espacios codificados); vacío = sin enlace.
+ */
 const meetingUrl = z
   .string()
   .trim()
   .max(500)
   .transform((value) => {
     if (value === "") return "";
-    return /^https?:\/\//i.test(value) ? value.replace(/^http:/i, "https:") : `https://${value}`;
+    const candidate = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+    try {
+      const url = new URL(candidate);
+      if (url.protocol === "http:") url.protocol = "https:";
+      return url.href;
+    } catch {
+      return candidate;
+    }
   })
   .pipe(
     z.union([
       z.literal(""),
       z
         .url({ protocol: /^https$/, hostname: z.regexes.domain, error: "invalid_url" })
-        .refine((value) => !/[\s\u0000-\u001f]/.test(value), { error: "invalid_url" }),
+        .refine((value) => value.length <= 500 && /^https:\/\/[!-~]+$/.test(value), { error: "invalid_url" }),
     ])
   );
 
@@ -93,6 +107,8 @@ export const eventInputSchema = z
   .superRefine((value, context) => {
     const [start, end] = [Date.parse(value.startsAt), Date.parse(value.endsAt)];
     if (Number.isNaN(start) || Number.isNaN(end)) return;
+    if (start < MIN_INSTANT || start > MAX_INSTANT) context.addIssue({ code: "custom", path: ["startsAt"], message: "invalid_date" });
+    if (end < MIN_INSTANT || end > MAX_INSTANT) context.addIssue({ code: "custom", path: ["endsAt"], message: "invalid_date" });
     if (end < start) context.addIssue({ code: "custom", path: ["endsAt"], message: "end_before_start" });
     else if (end - start > MAX_DURATION_MS) context.addIssue({ code: "custom", path: ["endsAt"], message: "invalid" });
     if (value.allDay && (start % DAY_MS !== 0 || end % DAY_MS !== 0 || end <= start)) {

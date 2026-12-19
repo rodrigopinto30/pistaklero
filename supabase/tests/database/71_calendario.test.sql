@@ -1,13 +1,14 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(29);
+select plan(35);
 
 select tests.create_profile('ana@calendario.pgtap.test', 'candidate') as ana \gset
 select tests.create_profile('beto@calendario.pgtap.test', 'candidate') as beto \gset
 select tests.create_profile('admin@calendario.pgtap.test', 'admin') as adm \gset
 select tests.create_profile('susi@calendario.pgtap.test', 'candidate') as susi \gset
 select tests.create_profile('cata@calendario.pgtap.test', 'candidate') as cata \gset
+select tests.create_profile('dani@calendario.pgtap.test', 'candidate') as dani \gset
 
 -- 1) Ana crea un evento con hora y otro de todo el día.
 select tests.authenticate_as(:'ana');
@@ -65,6 +66,8 @@ select throws_ok(format($$insert into public.calendar_events (owner_id, title, m
 select throws_ok(format($$insert into public.calendar_events (owner_id, title, meeting_url, starts_at, ends_at) values (%L, 'x', 'javascript:alert(1)', now(), now())$$, :'ana'), '23514', null, 'ni javascript:');
 select throws_ok(format($$insert into public.calendar_events (owner_id, title, meeting_url, starts_at, ends_at) values (%L, 'x', 'https://a.example.com/con espacio', now(), now())$$, :'ana'), '23514', null, 'ni con espacios');
 select throws_ok(format($$insert into public.calendar_events (owner_id, title, timezone, starts_at, ends_at) values (%L, 'x', 'Mala; zona', now(), now())$$, :'ana'), '23514', null, 'la zona horaria tiene el formato de siempre');
+select throws_ok(format($$insert into public.calendar_events (owner_id, title, meeting_url, starts_at, ends_at) values (%L, 'x', 'https://ejemplo.com/ñandú', now(), now())$$, :'ana'), '23514', null, 'el enlace solo lleva caracteres ASCII (la app codifica los demás)');
+select throws_ok(format($$insert into public.calendar_events (owner_id, title, starts_at, ends_at) values (%L, 'x', '9999-01-01 00:00+00', '9999-01-01 01:00+00')$$, :'ana'), '23514', null, 'ni años fuera de lo que muestra el calendario');
 reset role;
 
 -- 6) Una cuenta suspendida no crea ni cambia, pero sí borra lo suyo.
@@ -80,18 +83,34 @@ delete from public.calendar_events where owner_id = :'susi';
 select is((select count(*)::int from public.calendar_events where owner_id = :'susi'), 0, 'pero sí borra lo suyo');
 reset role;
 
--- 7) Tope de 2000 eventos por cuenta.
+-- 7) Topes por cuenta: 1000 en total y 100 altas por día.
 select set_config('request.jwt.claims', '', true);
-insert into public.calendar_events (owner_id, title, starts_at, ends_at)
-  select :'cata', 'Evento ' || n, now() + n * interval '1 minute', now() + n * interval '1 minute' from generate_series(1, 2000) n;
+insert into public.calendar_events (owner_id, title, starts_at, ends_at, created_at)
+  select :'cata', 'Evento ' || n, now() + n * interval '1 minute', now() + n * interval '1 minute', now() - interval '3 days' from generate_series(1, 1000) n;
 select tests.authenticate_as(:'cata');
-select throws_ok(format($$insert into public.calendar_events (owner_id, title, starts_at, ends_at) values (%L, 'Uno de más', now(), now())$$, :'cata'), 'P0001', 'limit_reached', 'a los 2000 eventos no entra otro');
+select throws_ok(format($$insert into public.calendar_events (owner_id, title, starts_at, ends_at) values (%L, 'Uno de más', now(), now())$$, :'cata'), 'P0001', 'limit_reached', 'a los 1000 eventos no entra otro');
 reset role;
 
--- 8) Vaciar la agenda, y la función del tope no la llama nadie suelta.
+select set_config('request.jwt.claims', '', true);
+insert into public.calendar_events (owner_id, title, starts_at, ends_at)
+  select :'dani', 'Hoy ' || n, now() + n * interval '1 minute', now() + n * interval '1 minute' from generate_series(1, 100) n;
+select tests.authenticate_as(:'dani');
+select throws_ok(format($$insert into public.calendar_events (owner_id, title, starts_at, ends_at) values (%L, 'El 101 del día', now(), now())$$, :'dani'), 'P0001', 'limit_reached', 'a las 100 altas en el día no entra otra');
+reset role;
+-- Al día siguiente vuelve a poder.
+update public.calendar_events set created_at = now() - interval '25 hours' where owner_id = :'dani';
+select tests.authenticate_as(:'dani');
+select lives_ok(format($$insert into public.calendar_events (owner_id, title, starts_at, ends_at) values (%L, 'Un día después', now(), now())$$, :'dani'), 'pasado el día, la cuenta vuelve a poder crear');
+reset role;
+
+-- 8) Vaciar la agenda, la función del tope que nadie llama suelta, y la descarga de mis datos incluye la agenda.
 delete from public.calendar_events where owner_id = :'cata';
 select is((select count(*)::int from public.calendar_events where owner_id = :'cata'), 0, 'el dueño puede vaciar su agenda');
 select ok(not has_function_privilege('anon', 'public.calendar_events_limit()', 'EXECUTE'), 'un visitante no llama a la función del tope');
+select tests.authenticate_as(:'ana');
+select is(jsonb_array_length(public.export_my_data() -> 'calendar_events'), 2, 'la descarga de mis datos incluye mis eventos');
+select is((public.export_my_data() -> 'calendar_events' -> 0 ->> 'title'), 'Entrevista técnica', 'con su título');
+reset role;
 
 select * from finish();
 rollback;

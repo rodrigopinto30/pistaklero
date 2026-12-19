@@ -29,6 +29,15 @@ import { TimeGrid } from "./time-grid";
 
 const noSubscription = () => () => {};
 
+/** La semana de siete columnas no entra en un celular: por debajo de este ancho (el de Tailwind "sm") se muestra el día. */
+const NARROW = "(max-width: 639px)";
+const subscribeNarrow = (notify: () => void) => {
+  const query = window.matchMedia(NARROW);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+const PERIOD_ID = "calendar-period";
+
 /**
  * El calendario completo: barra de herramientas (hoy, anterior, siguiente, título, vistas y "Crear") y la vista elegida.
  * La vista y la fecha viven en la dirección (?vista=mes&fecha=2026-12-19): el servidor trae los eventos de ese período
@@ -37,7 +46,7 @@ const noSubscription = () => () => {};
  */
 export function CalendarView({
   events,
-  view,
+  view: requestedView,
   anchor,
   hasDateParam,
   weekStart,
@@ -58,6 +67,8 @@ export function CalendarView({
   const [pending, startTransition] = useTransition();
   // Hasta que carga en el navegador no se sabe la zona horaria: la grilla se ve, sin eventos, y recién ahí se ubican.
   const mounted = useSyncExternalStore(noSubscription, () => true, () => false);
+  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+  const view: ViewName = narrow && requestedView === "week" ? "day" : requestedView;
   const today = mounted ? localDayKey(new Date()) : null;
   const byDay = useMemo(() => (mounted ? groupByDay(events) : null), [events, mounted]);
 
@@ -126,14 +137,14 @@ export function CalendarView({
             <ChevronRight aria-hidden="true" />
           </Button>
         </div>
-        <h2 aria-live="polite" className="order-3 w-full min-w-0 text-lg font-semibold first-letter:uppercase sm:order-2 sm:w-auto sm:flex-1 sm:text-xl">
+        <h2 id={PERIOD_ID} aria-live="polite" className="order-3 w-full min-w-0 text-lg font-semibold first-letter:uppercase sm:text-xl lg:order-2 lg:w-auto lg:flex-1">
           {periodTitle(view, anchor, locale, weekStart, t("since"))}
         </h2>
-        <Button type="button" className="order-2 ml-auto sm:order-3 sm:ml-0" onClick={() => newEvent()}>
+        <Button type="button" className="order-2 ml-auto lg:order-3 lg:ml-0" onClick={() => newEvent()}>
           <Plus aria-hidden="true" />
           {t("create")}
         </Button>
-        <div role="group" aria-label={t("viewLabel")} className="order-4 grid w-full grid-cols-3 gap-1 rounded-full bg-muted p-1 sm:inline-grid sm:w-auto sm:grid-cols-4">
+        <div role="group" aria-label={t("viewLabel")} className="order-4 grid w-full grid-cols-3 gap-1 rounded-full bg-muted p-1 sm:grid-cols-4 lg:inline-grid lg:w-auto">
           {VIEWS.map((name) => (
             <button
               key={name}
@@ -167,10 +178,11 @@ export function CalendarView({
               onNavigate={(day) => go("month", day)}
               onOpen={openEvent}
               onOpenDay={(day) => go("day", day)}
+              periodId={PERIOD_ID}
             />
             {/* En el celular las celdas son chicas: los eventos del día elegido se leen acá. */}
             <div className="sm:hidden">
-              <DayEvents day={selected} events={byDay?.get(selected)} onOpen={openEvent} onCreate={() => newEvent()} />
+              <DayEvents day={selected} events={byDay?.get(selected)} loading={byDay === null} onOpen={openEvent} onCreate={() => newEvent()} />
             </div>
           </div>
         )}

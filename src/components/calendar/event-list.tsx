@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { Skeleton } from "@/components/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { formatDay, type DayKey } from "@/lib/calendar/dates";
 import type { CalendarEvent } from "@/lib/calendar/events";
@@ -12,6 +13,7 @@ import { KIND_STYLES } from "./kinds";
 export function EventChip({ event, onOpen, className }: { event: CalendarEvent; onOpen: (event: CalendarEvent) => void; className?: string }) {
   const t = useTranslations("Calendar");
   const locale = useLocale();
+  const { icon: Icon } = KIND_STYLES[event.kind];
   return (
     <button
       type="button"
@@ -19,6 +21,7 @@ export function EventChip({ event, onOpen, className }: { event: CalendarEvent; 
       className={cn("flex h-6 w-full min-w-0 items-center gap-1 rounded-md border-l-4 px-1.5 text-left text-xs font-medium hover:brightness-95", KIND_STYLES[event.kind].chip, className)}
     >
       <span className="sr-only">{t(`kinds.${event.kind}`)}: </span>
+      <Icon aria-hidden="true" className="size-3 shrink-0" />
       {!event.allDay && <span className="shrink-0 tabular-nums">{formatTime(event.startsAt, locale)}</span>}
       <span className="truncate">{event.title}</span>
     </button>
@@ -55,11 +58,14 @@ export function EventRow({ event, onOpen }: { event: CalendarEvent; onOpen: (eve
 export function DayEvents({
   day,
   events,
+  loading,
   onOpen,
   onCreate,
 }: {
   day: DayKey;
   events: CalendarEvent[] | undefined;
+  /** Antes de que el navegador ubique los eventos no se sabe qué hay: se reserva el lugar en vez de decir "no hay nada". */
+  loading: boolean;
   onOpen: (event: CalendarEvent) => void;
   onCreate: () => void;
 }) {
@@ -70,7 +76,12 @@ export function DayEvents({
       <h3 id={`day-${day}`} className="text-base font-semibold first-letter:uppercase">
         {formatDay(day, locale, { weekday: "long", day: "numeric", month: "long" })}
       </h3>
-      {events && events.length > 0 ? (
+      {loading ? (
+        <div role="status">
+          <span className="sr-only">{t("loading")}</span>
+          <Skeleton className="h-[4.25rem] w-full rounded-xl" />
+        </div>
+      ) : events && events.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {events.map((event) => (
             <li key={event.id}>
@@ -106,7 +117,16 @@ export function AgendaList({
 }) {
   const t = useTranslations("Calendar");
   const locale = useLocale();
-  if (!byDay) return <p className="py-8 text-center text-sm text-muted-foreground">{t("loading")}</p>;
+  if (!byDay) {
+    return (
+      <div role="status" className="flex flex-col gap-2">
+        <span className="sr-only">{t("loading")}</span>
+        <Skeleton className="h-[4.25rem] w-full rounded-xl" />
+        <Skeleton className="h-[4.25rem] w-full rounded-xl" />
+        <Skeleton className="h-[4.25rem] w-full rounded-xl" />
+      </div>
+    );
+  }
   const withEvents = days.filter((day) => byDay.has(day));
   if (withEvents.length === 0) {
     return (

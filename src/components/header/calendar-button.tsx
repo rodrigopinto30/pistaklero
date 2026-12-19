@@ -86,10 +86,10 @@ export function CalendarButton() {
                 ))}
             </div>
             <div className="flex flex-wrap gap-2 border-t border-border p-3">
-              <Link href="/calendar" onClick={() => setOpen(false)} className={cn(buttonVariants({ size: "sm" }), "flex-1")}>
+              <Link href={{ pathname: "/calendar", query: { fecha: today } }} onClick={() => setOpen(false)} className={cn(buttonVariants({ size: "sm" }), "flex-1")}>
                 {t("peek.openCalendar")}
               </Link>
-              <Link href={{ pathname: "/calendar", query: { nuevo: "1" } }} onClick={() => setOpen(false)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "flex-1")}>
+              <Link href={{ pathname: "/calendar", query: { fecha: today, nuevo: "1" } }} onClick={() => setOpen(false)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "flex-1")}>
                 <Plus aria-hidden="true" />
                 {t("peek.newEvent")}
               </Link>
@@ -108,24 +108,29 @@ function PeekDay({ day, label, events, onNavigate }: { day: DayKey; label: strin
     <section aria-label={label} className="flex flex-col gap-1 py-2">
       <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label}</h3>
       <ul className="flex flex-col gap-0.5">
-        {events.map((event) => (
-          <li key={event.id}>
-            <Link
-              href={{ pathname: "/calendar", query: { vista: "dia", fecha: day } }}
-              onClick={onNavigate}
-              className="flex items-start gap-2.5 rounded-xl px-2 py-1.5 hover:bg-muted"
-            >
-              <span aria-hidden="true" className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", KIND_STYLES[event.kind].dot)} />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-medium">
-                  <span className="sr-only">{t(`kinds.${event.kind}`)}: </span>
-                  {event.title}
+        {events.map((event) => {
+          const { icon: Icon, chip } = KIND_STYLES[event.kind];
+          return (
+            <li key={event.id}>
+              <Link
+                href={{ pathname: "/calendar", query: { vista: "dia", fecha: day } }}
+                onClick={onNavigate}
+                className="flex items-start gap-2.5 rounded-xl px-2 py-1.5 hover:bg-muted"
+              >
+                <span aria-hidden="true" className={cn("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full", chip)}>
+                  <Icon className="size-3.5" />
                 </span>
-                <span className="text-xs text-muted-foreground">{formatSpan(event, locale, t("allDay"))}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm font-medium">
+                    <span className="sr-only">{t(`kinds.${event.kind}`)}: </span>
+                    {event.title}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{formatSpan(event, locale, t("allDay"))}</span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

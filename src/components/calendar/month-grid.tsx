@@ -8,8 +8,9 @@ import { cn } from "@/lib/utils";
 import { EventChip } from "./event-list";
 import { KIND_STYLES } from "./kinds";
 
-/** Cuántos eventos entran en una celda antes del "+N más". */
+/** Cuántos eventos entran en una celda: hasta tres; con más, dos y el "+N más" (así todas las filas miden lo mismo y nada se corre al cargar). */
 const CHIPS_PER_DAY = 3;
+const CHIPS_WITH_MORE = 2;
 
 /** A qué día lleva cada tecla (como en un calendario de fechas): flechas, inicio y fin de semana, y mes anterior o siguiente. */
 function targetOf(key: DayKey, pressed: string, weekStart: WeekStart): DayKey | null {
@@ -51,6 +52,7 @@ export function MonthGrid({
   onNavigate,
   onOpen,
   onOpenDay,
+  periodId,
 }: {
   days: DayKey[];
   /** Un día cualquiera del mes que se está mirando (los de otros meses se ven apagados). */
@@ -65,6 +67,8 @@ export function MonthGrid({
   onNavigate: (day: DayKey) => void;
   onOpen: (event: CalendarEvent) => void;
   onOpenDay: (day: DayKey) => void;
+  /** El título del período (el <h2> de la barra): da nombre a la tabla. */
+  periodId: string;
 }) {
   const t = useTranslations("Calendar");
   const locale = useLocale();
@@ -94,7 +98,7 @@ export function MonthGrid({
   const monthKey = month.slice(0, 7);
 
   return (
-    <table ref={table} aria-label={t("monthGrid")} className="w-full table-fixed border-separate border-spacing-0 overflow-hidden rounded-2xl border border-border bg-card">
+    <table ref={table} aria-labelledby={periodId} className="w-full table-fixed border-separate border-spacing-0 overflow-hidden rounded-2xl border border-border bg-card">
       <thead>
         <tr>
           {weeks[0].map((day) => (
@@ -109,6 +113,7 @@ export function MonthGrid({
           <tr key={week[0]}>
             {week.map((day, column) => {
               const events = byDay?.get(day) ?? [];
+              const visible = events.length > CHIPS_PER_DAY ? CHIPS_WITH_MORE : CHIPS_PER_DAY;
               const outside = !day.startsWith(monthKey);
               const isToday = day === today;
               const isSelected = day === selected;
@@ -118,14 +123,14 @@ export function MonthGrid({
                   key={day}
                   onClick={() => onSelect(day)}
                   className={cn(
-                    "h-14 border-border p-1 align-top sm:h-28",
+                    "h-14 border-border p-1 align-top sm:h-32",
                     column < 6 && "border-r",
                     row < 5 && "border-b",
                     outside && "bg-muted/50",
                     isSelected && "bg-action/40"
                   )}
                 >
-                  <div className="flex h-full flex-col items-center gap-1 sm:items-stretch">
+                  <div className="flex h-full flex-col items-center gap-1 overflow-hidden sm:items-stretch">
                     <button
                       type="button"
                       data-day={day}
@@ -154,19 +159,19 @@ export function MonthGrid({
                     </div>
                     {/* Computadora: los eventos con su hora y título. */}
                     <ul className="hidden min-h-0 w-full flex-col gap-0.5 sm:flex">
-                      {events.slice(0, CHIPS_PER_DAY).map((event) => (
+                      {events.slice(0, visible).map((event) => (
                         <li key={event.id}>
                           <EventChip event={event} onOpen={onOpen} />
                         </li>
                       ))}
-                      {events.length > CHIPS_PER_DAY && (
+                      {events.length > visible && (
                         <li>
                           <button
                             type="button"
                             onClick={() => onOpenDay(day)}
-                            className="h-5 w-full rounded-md px-1.5 text-left text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                            className="h-6 w-full rounded-md px-1.5 text-left text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                           >
-                            {t("more", { count: events.length - CHIPS_PER_DAY })}
+                            {t("more", { count: events.length - visible })}
                           </button>
                         </li>
                       )}

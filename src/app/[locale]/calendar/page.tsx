@@ -33,7 +33,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const bounds = fetchWindow(visibleRange(view, anchor, weekStart));
 
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("calendar_events")
     .select(EVENT_COLUMNS)
     .lt("starts_at", bounds.to)
@@ -49,6 +49,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <h1 className="text-3xl font-semibold tracking-tight">
         {t("title")} <Emoji symbol="📅" />
       </h1>
+      {/* Si la consulta falla, un calendario vacío parecería que se perdieron los eventos: se avisa. */}
+      {error && (
+        <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {t("loadError")}
+        </p>
+      )}
       <CalendarView events={(data ?? []).map(toEvent)} view={view} anchor={anchor} hasDateParam={dateParam !== null} weekStart={weekStart} openNew={first(params.nuevo) === "1"} />
     </div>
   );

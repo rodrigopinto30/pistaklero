@@ -2339,11 +2339,12 @@
     "allDay": "All day",
     "eventCount": "{count, plural, one {1 event} other {# events}}",
     "more": "+{count} more",
-    "monthGrid": "Days of the month",
+    "timeGrid": "Hours of the day",
     "emptyDay": "No events this day.",
     "emptyAgenda": "No events in the next 30 days.",
     "createOnDay": "Create an event",
     "loading": "Loading your events…",
+    "loadError": "We couldn't load your events. Reload the page to try again.",
     "kinds": {
       "meeting": "Meeting",
       "reminder": "Reminder",
@@ -2381,7 +2382,8 @@
       "when": "When",
       "where": "Location",
       "link": "Link",
-      "notes": "Notes"
+      "notes": "Notes",
+      "newTab": "(opens in a new tab)"
     },
     "peek": {
       "open": "Calendar",
