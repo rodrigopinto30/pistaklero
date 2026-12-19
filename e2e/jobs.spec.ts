@@ -1,5 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
-import { admin, confirmDialog, expect, expectToast, jobSlug, expectNoA11yViolations, onboardAsCompany, publishJobFor, seedCandidate, signIn, test, uniqueEmail } from "./support/fixtures";
+import { admin, confirmDialog, expect, expectToast, jobSlug, expectNoA11yViolations, onboardAsCompany, publishJobFor, seedCandidate, seedCompanyWithJobs, signIn, signInAsReader, test, uniqueEmail } from "./support/fixtures";
 
 async function newCompany(page: Page) {
   const domain = `ofertas-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.com`;
@@ -372,4 +372,66 @@ test("las tarjetas de empleo miden todas lo mismo y los requisitos que no entran
     await expect(visitor).toHaveURL(new RegExp(full.slug));
     await visitor.close();
   }
+});
+
+test("en el detalle, con muchos países cada uno va en su propia etiqueta; con pocos, juntos en una", async ({ page }) => {
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const many = `Paises muchos ${run}`;
+  const few = `Paises pocos ${run}`;
+  await seedCompanyWithJobs(`Etiquetas ${run}`, [
+    { title: many, work_mode: "remote", countries: ["AR", "BR", "CL", "CO", "MX", "UY", "PE", "EC", "BO", "PY", "VE", "CR"] },
+    { title: few, work_mode: "remote", countries: ["AR", "UY"] },
+  ]);
+  const manySlug = await jobSlug(many);
+  const fewSlug = await jobSlug(few);
+  await signInAsReader(page, `/es/empleos/${manySlug}`);
+
+  // Muchos: 12 etiquetas, cada una con su bandera, de un renglón y con su propio fondo (la lista en sí no tiene).
+  const places = page.getByRole("list", { name: "Ubicación" });
+  await expect(places.getByRole("listitem")).toHaveCount(12);
+  await expect(places.locator("img[src^='/flags/']")).toHaveCount(12);
+  expect(await places.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  const chips = await places.getByRole("listitem").evaluateAll((items) =>
+    items.map((item) => ({ background: getComputedStyle(item).backgroundColor, height: item.getBoundingClientRect().height }))
+  );
+  for (const chip of chips) {
+    expect(chip.background).not.toBe("rgba(0, 0, 0, 0)");
+    expect(chip.height).toBeLessThan(36);
+  }
+  await expectNoA11yViolations(page);
+
+  // En el celular se acomodan en varios renglones, sin desbordar.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(places.getByRole("listitem").last()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+  // Pocos: juntos en una sola caja, como siempre.
+  await page.goto(`/es/empleos/${fewSlug}`);
+  const together = page.getByRole("list", { name: "Ubicación" });
+  await expect(together.getByRole("listitem")).toHaveCount(2);
+  expect(await together.getByRole("listitem").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+
+  // La ciudad cuenta: ciudad y 2 países ya son 3 lugares, cada uno en su etiqueta (la ciudad, la primera).
+  await admin.from("jobs").update({ city: "Buenos Aires" }).eq("slug", fewSlug);
+  await page.reload();
+  const withCity = page.getByRole("list", { name: "Ubicación" }).getByRole("listitem");
+  await expect(withCity).toHaveCount(3);
+  await expect(withCity.first()).toHaveText("Buenos Aires");
+  expect(await withCity.first().evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+
+  // Nombres larguísimos en la pantalla más angosta: bajan de renglón, nunca quedan cortados con «…» ni se salen.
+  await admin.from("jobs").update({ countries: ["CD", "VC", "CF", "AR"] }).eq("slug", fewSlug);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.reload();
+  const narrow = page.getByRole("list", { name: "Ubicación" });
+  await expect(narrow.getByRole("listitem")).toHaveCount(5);
+  const fits = await narrow.getByRole("listitem").evaluateAll((items) =>
+    items.every((item) => {
+      const name = item.querySelector("span");
+      return item.getBoundingClientRect().right <= document.documentElement.clientWidth && (!name || name.scrollWidth <= name.clientWidth);
+    })
+  );
+  expect(fits).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await expect(narrow).toContainText("República Democrática del Congo");
 });

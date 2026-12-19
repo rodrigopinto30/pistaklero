@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ResponseBadge } from "@/components/jobs/response-badge";
-import { PlaceList } from "@/components/jobs/places";
+import { PlaceChips, PlaceList, showPlaceChips } from "@/components/jobs/places";
 import { LocalHours } from "@/components/jobs/local-hours";
 import { formatHours, toClock } from "@/lib/jobs/schedule";
 import { canonicalTimeZone, timeZoneLabel } from "@/lib/timezones";
@@ -230,13 +230,17 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
                 <span>{t("detail.schedule.flexible")}</span>
               </li>
             )}
-            {location.full && (
+            {location.full && !showPlaceChips(location.places, location.city) && (
               <li className="inline-flex items-start gap-1 rounded-2xl bg-secondary px-3 py-1">
                 <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-meta-icon" />
                 <PlaceList places={location.places} city={location.city} label={t("detail.location")} />
               </li>
             )}
           </ul>
+          {/* Con muchos países, cada uno va en su etiqueta (en una sola caja gris se veían como un bloque). */}
+          {location.full && showPlaceChips(location.places, location.city) && (
+            <PlaceChips places={location.places} city={location.city} label={t("detail.location")} />
+          )}
           {zone && hoursStart && hoursEnd && <LocalHours start={hoursStart} end={hoursEnd} zone={zone} />}
         </header>
 
