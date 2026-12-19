@@ -2,6 +2,7 @@
 
 import { redirect as nextRedirect } from "next/navigation";
 import { safeNextPath } from "@/lib/auth/redirect";
+import { withoutAttempt } from "@/lib/pending/attempt";
 import { runPendingAction } from "@/lib/pending/run";
 import { flash } from "@/lib/flash.server";
 import { refresh } from "next/cache";
@@ -100,7 +101,7 @@ export async function completeOnboarding(
   refresh();
   // Si había tocado "me gusta" o "guardar" antes de tener cuenta, se completa y vuelve a esa página
   // (el aviso de la acción reemplaza al de bienvenida). Si venía de otro lado (postularse, publicar), vuelve ahí.
-  const back = (await runPendingAction(supabase)) ?? (formData.get("next") ? safeNextPath(formData.get("next"), "") : "");
+  const back = (await runPendingAction(supabase)) ?? (formData.get("next") ? withoutAttempt(safeNextPath(formData.get("next"), "")) : "");
   if (back) nextRedirect(back);
   // Cada rol sigue en su espacio: la candidata arma su perfil y la empresa va a su panel.
   // La empresa sigue directo a armar su página (un solo formulario con "Finalizar registro").

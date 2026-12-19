@@ -13,8 +13,8 @@ test("explorar empresas, darles me gusta y guardarlas", async ({ page }) => {
   // Vuelve al mismo listado, con la misma búsqueda.
   await expect(page).toHaveURL(/\/es\/ingresar\?next=%2Fes%2Fempresas%3Fq%3D/);
 
-  // Crea la cuenta: al terminar la bienvenida vuelve a la misma búsqueda, con el me gusta ya hecho.
-  await signIn(page, uniqueEmail("exploradora"));
+  // Crea la cuenta (por el mismo intento: lleva el `next` de la pantalla de ingreso): al terminar la bienvenida vuelve a la misma búsqueda, con el me gusta ya hecho.
+  await signIn(page, uniqueEmail("exploradora"), new URL(page.url()).searchParams.get("next")!);
   await page.getByLabel(/Busco trabajo/).check();
   await fillPersonName(page, "Eva Explora");
   await chooseArea(page);

@@ -4,7 +4,8 @@ import type { createClient } from "@/lib/supabase/server";
 import { getPublicEnv } from "@/lib/env";
 import { getPathname } from "@/i18n/navigation";
 import { localeFromPath } from "@/i18n/locale";
-import { runPendingAction } from "@/lib/pending/run";
+import { attemptOf, withoutAttempt } from "@/lib/pending/attempt";
+import { discardStalePendingAction, runPendingAction } from "@/lib/pending/run";
 
 /** Redirección absoluta dentro del sitio (los Route Handlers necesitan URLs completas). */
 export function redirectTo(path: string) {
@@ -15,15 +16,20 @@ export function redirectTo(path: string) {
  * Adónde ir después de ingresar: a `next`, o a la bienvenida si la cuenta todavía no eligió su rol.
  * Lo usan los Route Handlers (OAuth, links) y las Server Actions (contraseña, código).
  */
-export async function destinationAfterSignIn(supabase: Awaited<ReturnType<typeof createClient>>, next: string) {
+export async function destinationAfterSignIn(supabase: Awaited<ReturnType<typeof createClient>>, requested: string) {
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
-  if (!userId) return next;
+  if (!userId) return withoutAttempt(requested);
+
+  // Una acción pendiente de otro intento de ingreso (el "me gusta" que dejó de lado) se descarta: solo vale la de este.
+  await discardStalePendingAction(attemptOf(requested));
+  // El identificador del intento sirve solo para reconocerlo: no se muestra ni forma parte de adónde se va.
+  const next = withoutAttempt(requested);
 
   // Aceptar una invitación también crea el perfil: no hace falta pasar por la bienvenida.
   if (next.startsWith("/api/team/accept?")) return next;
   const { data: profile } = await supabase.from("profiles").select("id").eq("id", userId).maybeSingle();
-  // Si tocó "me gusta" o "guardar" sin sesión, se completa ahora y vuelve a esa página.
+  // Si tocó "me gusta" o "guardar" sin sesión (y está ingresando por ese mismo intento), se completa ahora y vuelve a esa página.
   if (profile) return (await runPendingAction(supabase)) ?? next;
 
   const welcome = getPathname({ locale: localeFromPath(next), href: "/welcome" });

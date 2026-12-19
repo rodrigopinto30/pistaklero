@@ -8,17 +8,40 @@ import { isPendingKind, PENDING_COOKIE, type PendingKind } from "./kinds";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-const pendingSchema = z.object({ kind: z.string(), id: z.uuid(), returnTo: z.string() });
+const pendingSchema = z.object({ kind: z.string(), id: z.uuid(), returnTo: z.string(), attempt: z.string() });
+
+/**
+ * Si la acción pendiente (ver rememberAndSignIn) es de otro intento de ingreso, la descarta.
+ *
+ * `attempt` es el intento con el que se está ingresando ahora (ver attempt.ts), o null si entró por otro lado (otra
+ * oferta, el botón del encabezado, otro día). La acción es del intento que empezó al tocar el botón: si no coincide,
+ * se borra en vez de aplicarse a escondidas (por ejemplo, dar un me gusta que la persona había dejado de lado).
+ * Se llama apenas se ingresa; lo que sobrevive es de este intento y lo completa `runPendingAction`.
+ */
+export async function discardStalePendingAction(attempt: string | null): Promise<void> {
+  const store = await cookies();
+  const raw = store.get(PENDING_COOKIE)?.value;
+  if (!raw) return;
+  let saved: string | null = null;
+  try {
+    saved = pendingSchema.parse(JSON.parse(raw)).attempt;
+  } catch {
+    // Ilegible (o de antes de que existieran los intentos): no sirve para nada.
+  }
+  if (saved === null || attempt === null || saved !== attempt) store.delete(PENDING_COOKIE);
+}
 
 /**
  * Si quedó una acción pendiente (ver rememberAndSignIn), la completa y la borra.
  * Devuelve adónde volver (la página donde la persona tocó el botón) o null si no había nada.
  * Se llama recién cuando la cuenta ya tiene perfil: guardar un empleo, por ejemplo, pide ser candidata.
+ * Las de otros intentos de ingreso ya se descartaron (ver discardStalePendingAction).
  */
 export async function runPendingAction(supabase: Supabase): Promise<string | null> {
   const store = await cookies();
   const raw = store.get(PENDING_COOKIE)?.value;
   if (!raw) return null;
+  // Se usa una sola vez: se haga o se descarte, no queda guardada.
   store.delete(PENDING_COOKIE);
 
   let parsed: z.infer<typeof pendingSchema>;
