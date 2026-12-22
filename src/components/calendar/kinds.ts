@@ -18,3 +18,6 @@ export const KIND_STYLES: Record<EventKind, { icon: LucideIcon; chip: string; do
  * porque el estilo solo no alcanza (WCAG 1.4.1).
  */
 export const PENDING_CHIP = "border-2 border-dashed bg-card";
+
+/** El título de una reunión que no va a pasar (la invitada la rechazó o se canceló): tachado, y además se dice con texto. */
+export const GUEST_OUT_TITLE = "line-through decoration-1";

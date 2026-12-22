@@ -107,7 +107,7 @@ describe("toEvent con invitada", () => {
   it("sin invitación, o con la invitación cancelada, no hay invitada", () => {
     expect(toEvent(row).guest).toBeUndefined();
     expect(toEvent({ ...row, meeting_invitations: [] }).guest).toBeUndefined();
-    expect(toEvent({ ...row, meeting_invitations: [{ status: "cancelled", invitee_name: "Ana Candidata" }] }).guest).toBeUndefined();
+    expect(toEvent({ ...row, meeting_invitations: [{ status: "cancelled", invitee_name: "Ana Candidata" }] }).guest).toEqual({ name: "Ana Candidata", status: "cancelled" });
   });
 });
 

@@ -2464,8 +2464,8 @@
       "declineBack": "Go back",
       "messageFrom": "Message from {who}",
       "guestLabel": "Invitation sent to",
-      "guestStatus": {
-        "pending": "Waiting for an answer",
+      "guestPill": {
+        "pending": "Pending",
         "accepted": "Accepted",
         "declined": "Declined",
         "cancelled": "Cancelled"

@@ -3,11 +3,11 @@
 import { useLocale, useTranslations } from "next-intl";
 import { type CSSProperties, type MouseEvent, useEffect, useRef, useState } from "react";
 import { type DayKey, formatDay } from "@/lib/calendar/dates";
-import { type CalendarEvent, isPendingInvitation, layoutBlocks, minutesInDay } from "@/lib/calendar/events";
+import { type CalendarEvent, isGuestOut, isPendingInvitation, layoutBlocks, minutesInDay } from "@/lib/calendar/events";
 import { cn } from "@/lib/utils";
 import { EventChip } from "./event-list";
 import { formatHourLabel, formatSpan } from "./format";
-import { KIND_STYLES, PENDING_CHIP } from "./kinds";
+import { GUEST_OUT_TITLE, KIND_STYLES, PENDING_CHIP } from "./kinds";
 
 const HOUR_PX = 48;
 const PX_PER_MINUTE = HOUR_PX / 60;
@@ -173,12 +173,13 @@ export function TimeGrid({
                       >
                         <span className="sr-only">
                           {pending && `${t("invitations.pendingLabel")}. `}
+                          {event.guest && `${event.guest.name}: ${t(`invitations.guestPill.${event.guest.status}`)}. `}
                           {t(`kinds.${event.kind}`)}:{" "}
                         </span>
                         <span className="flex min-w-0 items-start gap-1">
                           <Icon aria-hidden="true" className="mt-px size-3 shrink-0" />
                           {/* Si el evento es alto, el título puede ocupar dos renglones. */}
-                          <span className={height >= 64 ? "line-clamp-2 break-words" : "truncate"}>{event.title}</span>
+                          <span className={cn(height >= 64 ? "line-clamp-2 break-words" : "truncate", isGuestOut(event) && GUEST_OUT_TITLE)}>{event.title}</span>
                         </span>
                         {/* Quien usa lector de pantalla siempre oye la hora; a la vista, si el bloque es bajo, no entra. */}
                         <span className={cn("tabular-nums opacity-90", height >= 40 ? "truncate" : "sr-only")}>{formatSpan(event, locale, t("allDay"))}</span>

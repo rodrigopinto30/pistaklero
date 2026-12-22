@@ -2464,10 +2464,10 @@
       "declineBack": "Volver",
       "messageFrom": "Mensaje de {who}",
       "guestLabel": "Invitación para",
-      "guestStatus": {
-        "pending": "Pendiente de respuesta",
-        "accepted": "Aceptó",
-        "declined": "Rechazó",
+      "guestPill": {
+        "pending": "Pendiente",
+        "accepted": "Aceptada",
+        "declined": "Rechazada",
         "cancelled": "Cancelada"
       },
       "confirmDeleteGuest": "¿Eliminar esta reunión? Le avisamos a {name} que se cancela. No se puede deshacer.",

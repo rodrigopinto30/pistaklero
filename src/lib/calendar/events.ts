@@ -47,8 +47,9 @@ type EventRow = {
 };
 
 export function toEvent(row: EventRow): CalendarEvent {
-  // Una reunión con invitación cancelada es una reunión sin invitada (la base la deja así al cerrar la postulación).
-  const invited = row.meeting_invitations?.find((invitation) => invitation.status !== "cancelled");
+  // La invitación que sigue en pie; si solo hay canceladas (la base las deja así al cerrar la postulación), se muestra
+  // que se canceló: la reunión ya no tiene a nadie esperándola.
+  const invited = row.meeting_invitations?.find((invitation) => invitation.status !== "cancelled") ?? row.meeting_invitations?.[0];
   return {
     id: row.id,
     kind: row.kind,
@@ -63,6 +64,12 @@ export function toEvent(row: EventRow): CalendarEvent {
     ...(invited && { guest: { name: invited.invitee_name, status: invited.status } }),
   };
 }
+
+/** ¿La reunión tiene una invitada que todavía importa? Con ella, editar vuelve a pedir respuesta y borrar le avisa. */
+export const hasLiveGuest = (event: Pick<CalendarEvent, "guest">) => Boolean(event.guest && event.guest.status !== "cancelled");
+
+/** La invitada la rechazó o se canceló: la reunión no va a pasar. */
+export const isGuestOut = (event: Pick<CalendarEvent, "guest">) => event.guest?.status === "declined" || event.guest?.status === "cancelled";
 
 /** Una reunión a la que me invitaron y todavía no respondí. */
 export const isPendingInvitation = (event: Pick<CalendarEvent, "invitation">) => event.invitation?.status === "pending";
