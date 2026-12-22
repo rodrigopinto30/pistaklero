@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(109);
+select plan(129);
 
 -- Ayudantes del test (se descartan con la transacción).
 create function tests.meet(p_app uuid, p_in interval default interval '2 days', p_len interval default interval '1 hour', p_title text default 'Entrevista')
@@ -140,6 +140,45 @@ select is((select count(*)::int from public.my_invited_events(now(), now() + int
 select lives_ok(format($$select public.respond_to_invitation(%L, true)$$, :'inv'), 'acepta el cambio');
 select is((select count(*)::int from public.my_invited_events(now(), now() + interval '2 years', true)), 0, 'solo pendientes: ya no');
 reset role;
+
+-- 5b) Al rechazar, la persona puede dejarle un mensaje (opcional) a quien organizó. Vive solo mientras la invitación está rechazada.
+select tests.authenticate_as(:'ana');
+select lives_ok(format($$select public.respond_to_invitation(%L, false, %L)$$, :'inv', E'  No puedo ese día.\r\n¿Puede ser el jueves?  '), 'rechaza con un mensaje');
+select is((select count(*)::int from public.meeting_invitations), 0, 'la persona no lee la tabla de invitaciones (ni su propio mensaje)');
+reset role;
+select tests.authenticate_as(:'rita');
+select is((select response_message from public.meeting_invitations where id = :'inv'), E'No puedo ese día.\n¿Puede ser el jueves?', 'la empresa lo lee, sin espacios de más ni saltos de Windows');
+reset role;
+select is((select data->>'has_message' from public.notifications where user_id = :'rita' and kind = 'meeting_response'), 'true', 'el aviso dice que hay un mensaje');
+select is((select count(*)::int from public.notifications where user_id = :'rita' and kind = 'meeting_response' and data::text like '%jueves%'), 0, 'pero no copia el texto');
+select tests.authenticate_as(:'ana');
+select lives_ok(format($$select public.respond_to_invitation(%L, true)$$, :'inv'), 'vuelve a aceptar');
+reset role;
+select is((select response_message from public.meeting_invitations where id = :'inv'), null, 'al aceptar se borra el mensaje');
+select tests.authenticate_as(:'ana');
+select lives_ok(format($$select public.respond_to_invitation(%L, false, %L)$$, :'inv', E'   \n  '), 'rechaza con el mensaje en blanco');
+reset role;
+select is((select response_message from public.meeting_invitations where id = :'inv'), null, 'un mensaje en blanco es no escribir nada');
+select is((select data->>'has_message' from public.notifications where user_id = :'rita' and kind = 'meeting_response'), 'false', 'y el aviso no dice que hay un mensaje');
+select tests.authenticate_as(:'ana');
+select throws_ok(format($$select public.respond_to_invitation(%L, false, repeat('a', 501))$$, :'inv'), 'P0001', 'invalid_input', 'un mensaje de más de 500 letras no entra');
+select lives_ok(format($$select public.respond_to_invitation(%L, true)$$, :'inv'), 'acepta otra vez');
+select lives_ok(format($$select public.respond_to_invitation(%L, false, repeat('a', 500))$$, :'inv'), 'uno de 500 justas sí');
+reset role;
+select is((select char_length(response_message) from public.meeting_invitations where id = :'inv'), 500, 'y se guarda entero');
+select tests.authenticate_as(:'rita');
+update public.calendar_events set starts_at = starts_at + interval '1 day', ends_at = ends_at + interval '1 day' where id = :'ev';
+select is((select status::text from public.meeting_invitations where id = :'inv'), 'pending', 'si la empresa cambia el horario, vuelve a pendiente');
+select is((select response_message from public.meeting_invitations where id = :'inv'), null, 'y el mensaje viejo se borra');
+reset role;
+select tests.authenticate_as(:'ana');
+select lives_ok(format($$select public.respond_to_invitation(%L, true, 'esto no corresponde')$$, :'inv'), 'aceptar con un mensaje no falla');
+reset role;
+select is((select response_message from public.meeting_invitations where id = :'inv'), null, 'pero al aceptar no se guarda ninguno');
+select tests.authenticate_as(:'rita');
+select throws_ok(format($$update public.meeting_invitations set response_message = 'inventado' where id = %L$$, :'inv'), '42501', null, 'la empresa no escribe el mensaje por la persona');
+reset role;
+select throws_ok(format($$update public.meeting_invitations set response_message = 'x' where id = %L$$, :'inv'), '23514', null, 'y la base no admite un mensaje en una invitación que no está rechazada');
 
 -- 6) Una reunión que ya pasó no se responde ni avisa cambios.
 insert into public.calendar_events (owner_id, kind, title, starts_at, ends_at)
