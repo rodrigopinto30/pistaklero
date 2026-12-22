@@ -71,7 +71,8 @@ export function ResponseActions({
 }) {
   const t = useTranslations("Calendar");
   const [confirming, setConfirming] = useState(false);
-  // Lo que se escribe queda mientras se está en esta pantalla: «Volver» y rechazar de nuevo no lo borra.
+  // Lo que se escribe queda mientras el cuadro siga abierto: «Volver» y rechazar de nuevo no lo borra (un clic afuera no cierra
+  // el detalle de una invitación, justamente para no perderlo).
   const [message, setMessage] = useState("");
   const declineButton = useRef<HTMLButtonElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
@@ -90,8 +91,9 @@ export function ResponseActions({
   if (confirming) {
     return (
       <div role="group" aria-labelledby={questionId} className="flex flex-col gap-3">
-        <p id={questionId} className="text-sm">
+        <p id={questionId} className="text-sm font-medium">
           {t("invitations.declineConfirm")}
+          {of}
         </p>
         <Field id={`${questionId}-message`} name="declineMessage" label={t("invitations.declineMessage")} hint={t("invitations.declineMessageHint")}>
           {(p) => <Textarea {...p} value={message} maxLength={500} rows={3} autoComplete="off" onChange={(event) => setMessage(event.target.value)} disabled={pending} />}

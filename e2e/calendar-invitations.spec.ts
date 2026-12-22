@@ -202,6 +202,10 @@ whenOn("en el celular la persona rechaza la invitación y la empresa ve que rech
   expect(replyBox!.x + replyBox!.width).toBeLessThanOrEqual(viewport.width);
   expect(await noHorizontalScroll(candidate)).toBe(true);
   await expectNoA11yViolations(candidate);
+  // Un toque afuera no cierra el detalle de una invitación: borraría el mensaje sin avisar.
+  await candidate.mouse.click(2, 2);
+  await expect(detail).toBeVisible();
+  await expect(reply).toHaveValue("No llego ese día.\n¿Podemos hacerlo el jueves?");
   await detail.getByRole("button", { name: "Volver" }).click();
   await expect(detail.getByRole("button", { name: "Rechazar" })).toBeFocused();
   await expect(detail.getByRole("button", { name: "Aceptar" })).toBeVisible();

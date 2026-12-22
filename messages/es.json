@@ -2463,6 +2463,7 @@
       "declineConfirm": "¿Rechazar esta reunión? Desde acá no se puede deshacer: si cambiás de idea, pedile a la empresa que te vuelva a invitar.",
       "declineMessage": "Mensaje para la empresa",
       "declineMessageHint": "Por ejemplo, por qué no podés o qué otro horario te viene bien. Lo lee quien te invitó.",
+      "replyQuote": "«{text}»",
       "declineYes": "Sí, rechazar",
       "declineBack": "Volver",
       "messageFrom": "Mensaje de {who}",

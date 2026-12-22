@@ -2463,6 +2463,7 @@
       "declineConfirm": "Decline this meeting? This can't be undone from here: if you change your mind, ask the company to invite you again.",
       "declineMessage": "Message for the company",
       "declineMessageHint": "For example, why you can't make it or what other time works for you. The person who invited you reads it.",
+      "replyQuote": "“{text}”",
       "declineYes": "Yes, decline",
       "declineBack": "Go back",
       "messageFrom": "Message from {who}",
