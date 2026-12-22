@@ -54,3 +54,12 @@ test("a las empresas se les avisa de las novedades en sus ofertas, y el aviso ll
   await page.goto("/es/notificaciones");
   await expect(page.getByRole("link", { name: "Hay novedades en Pistaklero." })).toBeVisible();
 });
+
+// Marcar como leídas es una ruta (no una Server Action): una acción en segundo plano que sale justo antes de hacer clic en
+// un aviso iba a la página nueva, que no la conoce («An unexpected response…»). La ruta pide sesión y mismo origen.
+test("marcar como leídas: sin sesión da 401 y desde otro sitio, 403", async ({ request }) => {
+  const own = await request.post("/api/me/notifications/read", { headers: { origin: "http://127.0.0.1:3000" } });
+  expect(own.status()).toBe(401);
+  const foreign = await request.post("/api/me/notifications/read", { headers: { origin: "https://sitio-malo.example" } });
+  expect(foreign.status()).toBe(403);
+});

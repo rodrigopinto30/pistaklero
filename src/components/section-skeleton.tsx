@@ -5,6 +5,7 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { usePathname } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { NAVIGATION_START } from "@/lib/navigation-events";
+import { type SkeletonRequest, visibleSkeleton } from "@/lib/skeleton";
 
 type Skeleton = ComponentProps<typeof PageSkeleton>;
 
@@ -41,12 +42,15 @@ const GIVE_UP_MS = 20_000;
  * - Solo en el navegador: el HTML que manda el servidor no cambia (funciona igual sin JavaScript).
  * - Aparece a los 150 ms: si la página llega antes, no hay parpadeo.
  * - Se va cuando la página nueva ya está (cambia la ruta), o si la navegación no termina nunca.
+ * - Solo vale mientras la página siga siendo aquella de la que se salió (`from`): si la nueva llega justo cuando vence
+ *   el temporizador (una página que tarda unos 150 ms), el temporizador atrasado ya no puede dejar el esqueleto colgado.
  */
 export function SectionSkeleton({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const [loading, setLoading] = useState<Section | null>(null);
+  const [loading, setLoading] = useState<SkeletonRequest<Section>>(null);
   const [shownFor, setShownFor] = useState(pathname);
   const timers = useRef<number[]>([]);
+  const current = useRef(pathname);
 
   // Llegó la página nueva: se muestra.
   if (shownFor !== pathname) {
@@ -65,10 +69,10 @@ export function SectionSkeleton({ children }: { children: ReactNode }) {
       const section = url.origin === window.location.origin ? BY_URL.get(url.pathname.replace(/\/$/, "") || "/") : undefined;
       // Solo al entrar a otra sección: los filtros o "Ver más" dejan lo que hay hasta que llega lo nuevo.
       if (!section || url.pathname === window.location.pathname) return setLoading(null);
-      const from = window.location.pathname;
+      const from = current.current;
       timers.current = [
-        // Si para entonces la página nueva ya llegó (la URL cambió), no se muestra.
-        window.setTimeout(() => window.location.pathname === from && setLoading(section), 150),
+        // Si para entonces la página nueva ya llegó, no se muestra (ver `showing` más abajo).
+        window.setTimeout(() => setLoading({ section, from }), 150),
         window.setTimeout(() => setLoading(null), GIVE_UP_MS),
       ];
     };
@@ -81,15 +85,17 @@ export function SectionSkeleton({ children }: { children: ReactNode }) {
 
   // Si la página llega antes de los 150 ms, el esqueleto no se llega a mostrar.
   useEffect(() => {
+    current.current = pathname;
     timers.current.forEach((timer) => window.clearTimeout(timer));
     timers.current = [];
   }, [pathname]);
 
+  const showing = visibleSkeleton(loading, pathname);
   return (
     <>
-      {loading && <PageSkeleton {...SECTIONS[loading]} />}
+      {showing && <PageSkeleton {...SECTIONS[showing]} />}
       {/* Lo anterior queda montado pero oculto: si la navegación se cancela, vuelve tal cual. */}
-      <div className={loading ? "hidden" : "contents"}>{children}</div>
+      <div className={showing ? "hidden" : "contents"}>{children}</div>
     </>
   );
 }
