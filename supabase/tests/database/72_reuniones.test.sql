@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(129);
+select plan(136);
 
 -- Ayudantes del test (se descartan con la transacción).
 create function tests.meet(p_app uuid, p_in interval default interval '2 days', p_len interval default interval '1 hour', p_title text default 'Entrevista')
@@ -152,6 +152,12 @@ reset role;
 select is((select data->>'has_message' from public.notifications where user_id = :'rita' and kind = 'meeting_response'), 'true', 'el aviso dice que hay un mensaje');
 select is((select count(*)::int from public.notifications where user_id = :'rita' and kind = 'meeting_response' and data::text like '%jueves%'), 0, 'pero no copia el texto');
 select tests.authenticate_as(:'ana');
+select is((select e->>'reply' from jsonb_array_elements(public.export_my_data()->'meeting_invitations') e where e->>'as' = 'invitee'), E'No puedo ese día.\n¿Puede ser el jueves?', 'la descarga de datos de quien lo escribió lo incluye');
+reset role;
+select tests.authenticate_as(:'rita');
+select is((select e->>'reply' from jsonb_array_elements(public.export_my_data()->'meeting_invitations') e where e->>'as' = 'organizer'), E'No puedo ese día.\n¿Puede ser el jueves?', 'y la de quien lo recibió también');
+reset role;
+select tests.authenticate_as(:'ana');
 select lives_ok(format($$select public.respond_to_invitation(%L, true)$$, :'inv'), 'vuelve a aceptar');
 reset role;
 select is((select response_message from public.meeting_invitations where id = :'inv'), null, 'al aceptar se borra el mensaje');
@@ -160,6 +166,16 @@ select lives_ok(format($$select public.respond_to_invitation(%L, false, %L)$$, :
 reset role;
 select is((select response_message from public.meeting_invitations where id = :'inv'), null, 'un mensaje en blanco es no escribir nada');
 select is((select data->>'has_message' from public.notifications where user_id = :'rita' and kind = 'meeting_response'), 'false', 'y el aviso no dice que hay un mensaje');
+-- Ya rechazada sin mensaje (otra pantalla seguía abierta) y llega uno: se guarda esa única vez y no se reescribe después.
+select tests.authenticate_as(:'ana');
+select lives_ok(format($$select public.respond_to_invitation(%L, false, 'Tarde pero seguro')$$, :'inv'), 'un mensaje que llega con la invitación ya rechazada sin mensaje');
+reset role;
+select is((select response_message from public.meeting_invitations where id = :'inv'), 'Tarde pero seguro', 'se guarda');
+select is((select data->>'has_message' from public.notifications where user_id = :'rita' and kind = 'meeting_response'), 'true', 'y el aviso lo dice');
+select tests.authenticate_as(:'ana');
+select lives_ok(format($$select public.respond_to_invitation(%L, false, 'Otro distinto')$$, :'inv'), 'otro mensaje después no falla');
+reset role;
+select is((select response_message from public.meeting_invitations where id = :'inv'), 'Tarde pero seguro', 'pero no pisa el que ya estaba');
 select tests.authenticate_as(:'ana');
 select throws_ok(format($$select public.respond_to_invitation(%L, false, repeat('a', 501))$$, :'inv'), 'P0001', 'invalid_input', 'un mensaje de más de 500 letras no entra');
 select lives_ok(format($$select public.respond_to_invitation(%L, true)$$, :'inv'), 'acepta otra vez');
