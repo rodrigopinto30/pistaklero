@@ -193,12 +193,20 @@ whenOn("en el celular la persona rechaza la invitación y la empresa ve que rech
   await detail.getByRole("button", { name: "Rechazar" }).click();
   await expect(detail.getByText("¿Rechazar esta reunión?")).toBeVisible();
   await expect(detail.getByRole("button", { name: "Volver" })).toBeFocused();
+  // Ahí se puede dejarle un mensaje a la empresa (opcional): entra en el celular y «Volver» no lo borra.
+  const reply = detail.getByLabel("Mensaje para la empresa");
+  await expect(reply).toBeVisible();
+  await expect(reply).toHaveValue("");
+  await reply.fill("No llego ese día.\n¿Podemos hacerlo el jueves?");
+  const replyBox = await reply.boundingBox();
+  expect(replyBox!.x + replyBox!.width).toBeLessThanOrEqual(viewport.width);
   expect(await noHorizontalScroll(candidate)).toBe(true);
   await expectNoA11yViolations(candidate);
   await detail.getByRole("button", { name: "Volver" }).click();
   await expect(detail.getByRole("button", { name: "Rechazar" })).toBeFocused();
   await expect(detail.getByRole("button", { name: "Aceptar" })).toBeVisible();
   await detail.getByRole("button", { name: "Rechazar" }).click();
+  await expect(reply).toHaveValue("No llego ese día.\n¿Podemos hacerlo el jueves?");
   await detail.getByRole("button", { name: "Sí, rechazar" }).click();
   await expectToast(candidate, "Rechazaste la invitación.");
   await expect(candidate.getByRole("button", { name: new RegExp(`^${title}`) })).toHaveCount(0);
@@ -214,6 +222,47 @@ whenOn("en el celular la persona rechaza la invitación y la empresa ve que rech
   await expectNoA11yViolations(recruiter);
   const box = await dialog.boundingBox();
   expect(box!.width).toBeLessThanOrEqual(viewport.width);
+
+  // Lo que escribió le llega a la empresa: el aviso lo dice (sin copiar el texto), y la agenda y el detalle lo muestran.
+  await recruiter.goto("/es/notificaciones");
+  await expect(recruiter.getByText(`Ana Pérez rechazó la reunión «${title}» y te dejó un mensaje.`)).toBeVisible();
+  await recruiter.goto("/es/calendario?vista=agenda");
+  const row = recruiter.getByRole("button", { name: new RegExp(`^${title}`) });
+  await expect(row.getByText("Rechazada", { exact: true })).toBeVisible();
+  await expect(row).toContainText("«No llego ese día.");
+  expect(await noHorizontalScroll(recruiter)).toBe(true);
+  await expectNoA11yViolations(recruiter);
+  await row.click();
+  const own = recruiter.getByRole("dialog", { name: title });
+  await expect(own.getByText("Mensaje de Ana Pérez")).toBeVisible();
+  await expect(own).toContainText("¿Podemos hacerlo el jueves?");
+  expect(await noHorizontalScroll(recruiter)).toBe(true);
+});
+
+whenOn("rechazar sin escribir ningún mensaje anda igual, y el aviso a la empresa no habla de uno", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const ctx = await setup(browser);
+  const title = `Sin mensaje ${ctx.run}`;
+  await seedMeeting(ctx, title);
+  const { candidate, recruiter } = ctx;
+
+  // Desde la tarjeta de pendientes (no el detalle): la misma pregunta, con la caja de texto vacía y opcional.
+  await candidate.goto("/es/calendario?vista=agenda");
+  const pending = candidate.getByRole("region", { name: "Tenés una invitación pendiente" });
+  await expect(pending).toBeVisible({ timeout: 20_000 });
+  await pending.getByRole("button", { name: /^Rechazar/ }).click();
+  await expect(pending.getByLabel("Mensaje para la empresa")).toBeVisible();
+  await pending.getByRole("button", { name: /^Sí, rechazar/ }).click();
+  await expectToast(candidate, "Rechazaste la invitación.");
+
+  await recruiter.goto("/es/notificaciones");
+  await expect(recruiter.getByText(`Ana Pérez rechazó la reunión «${title}».`)).toBeVisible();
+  await recruiter.goto("/es/calendario?vista=agenda");
+  const row = recruiter.getByRole("button", { name: new RegExp(`^${title}`) });
+  await expect(row.getByText("Rechazada", { exact: true })).toBeVisible();
+  await expect(row).not.toContainText("«");
+  await row.click();
+  await expect(recruiter.getByRole("dialog", { name: title }).getByText("Mensaje de Ana Pérez")).toHaveCount(0);
 });
 
 whenOn("una reunión sin enlace no promete uno una vez aceptada, y una que ya empezó no se puede responder", async ({ browser }) => {
