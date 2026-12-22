@@ -254,6 +254,12 @@ function EventDetail({
             </dd>
           </div>
         )}
+        {event.guest?.reply && (
+          <div className="flex flex-col gap-0.5">
+            <dt className="font-medium">{t("invitations.messageFrom", { who: event.guest.name })}</dt>
+            <dd className="break-words whitespace-pre-wrap text-muted-foreground">{event.guest.reply}</dd>
+          </div>
+        )}
         {event.location && (
           <div className="flex flex-col gap-0.5">
             <dt className="font-medium">{t("detail.where")}</dt>

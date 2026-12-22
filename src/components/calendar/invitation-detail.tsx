@@ -4,8 +4,10 @@ import { Check, ExternalLink, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { respondToInvitation } from "@/app/[locale]/calendar/invitation-actions";
+import { Field } from "@/components/forms/field";
 import { notify } from "@/components/toaster";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import type { CalendarEvent } from "@/lib/calendar/events";
 import { hasStarted } from "@/lib/calendar/invitations";
 import type { FormErrorCode } from "@/lib/forms";
@@ -28,11 +30,11 @@ export function useInvitationResponse(invitationId: string, onAnswered: () => vo
   const [error, setError] = useState<FormErrorCode | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function answer(accept: boolean) {
+  function answer(accept: boolean, message?: string) {
     setError(null);
     startTransition(async () => {
       try {
-        const result = await respondToInvitation(invitationId, accept);
+        const result = await respondToInvitation(invitationId, accept, message);
         if (result.status === "answered") {
           notify(t(accept ? "invitations.accepted" : "invitations.declined"));
           onAnswered();
@@ -48,8 +50,9 @@ export function useInvitationResponse(invitationId: string, onAnswered: () => vo
 
 /**
  * Aceptar y rechazar. Rechazar pide confirmar: desde la pantalla no hay forma de deshacerlo (la empresa tendría que volver a
- * invitar) y un toque equivocado puede costar una entrevista. Los botones de las tarjetas llevan el título para lectores de
- * pantalla.
+ * invitar) y un toque equivocado puede costar una entrevista. En esa confirmación se puede dejar, si se quiere, un mensaje
+ * para la empresa (por qué no se puede, o qué otro horario sirve). Los botones de las tarjetas llevan el título para
+ * lectores de pantalla.
  */
 export function ResponseActions({
   title,
@@ -63,17 +66,20 @@ export function ResponseActions({
   canAccept: boolean;
   declineLabel: string;
   pending: boolean;
-  answer: (accept: boolean) => void;
+  answer: (accept: boolean, message?: string) => void;
   titleForScreenReaders?: boolean;
 }) {
   const t = useTranslations("Calendar");
   const [confirming, setConfirming] = useState(false);
+  // Lo que se escribe queda mientras se está en esta pantalla: «Volver» y rechazar de nuevo no lo borra.
+  const [message, setMessage] = useState("");
   const declineButton = useRef<HTMLButtonElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const questionId = useId();
   const of = titleForScreenReaders ? <span className="sr-only"> {t("invitations.of", { title })}</span> : null;
 
-  // Al abrir la pregunta el foco va a «Volver» (la opción segura); al cerrarla, vuelve a «Rechazar».
+  // Al abrir la pregunta el foco va a «Volver» (la opción segura, y no abre el teclado en el celular sin que se lo pida);
+  // al cerrarla, vuelve a «Rechazar».
   const opened = useRef(false);
   useEffect(() => {
     if (confirming) backButton.current?.focus();
@@ -83,12 +89,15 @@ export function ResponseActions({
 
   if (confirming) {
     return (
-      <div role="group" aria-labelledby={questionId} className="flex flex-col gap-2">
+      <div role="group" aria-labelledby={questionId} className="flex flex-col gap-3">
         <p id={questionId} className="text-sm">
           {t("invitations.declineConfirm")}
         </p>
+        <Field id={`${questionId}-message`} name="declineMessage" label={t("invitations.declineMessage")} hint={t("invitations.declineMessageHint")}>
+          {(p) => <Textarea {...p} value={message} maxLength={500} rows={3} autoComplete="off" onChange={(event) => setMessage(event.target.value)} disabled={pending} />}
+        </Field>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" className="max-sm:h-11" onClick={() => answer(false)} disabled={pending}>
+          <Button type="button" variant="outline" className="max-sm:h-11" onClick={() => answer(false, message)} disabled={pending}>
             <X aria-hidden="true" />
             {t("invitations.declineYes")}
             {of}

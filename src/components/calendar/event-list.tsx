@@ -66,6 +66,13 @@ export function EventRow({ event, onOpen }: { event: CalendarEvent; onOpen: (eve
             <GuestStatusPill status={event.guest.status} />
           </span>
         )}
+        {/* Lo que dejó escrito al rechazar (entero en el detalle). */}
+        {event.guest?.reply && (
+          <span className="mt-1 line-clamp-2 text-sm break-words whitespace-pre-line text-muted-foreground">
+            <span className="sr-only">{t("invitations.messageFrom", { who: event.guest.name })}: </span>
+            «{event.guest.reply}»
+          </span>
+        )}
         {pending && <span className="text-sm font-medium text-foreground">{t("invitations.pendingLabel")}</span>}
       </span>
     </button>

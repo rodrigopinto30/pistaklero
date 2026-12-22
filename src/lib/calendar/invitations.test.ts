@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type InvitedRow, meetingErrorCode, meetingInputSchema, nextMeeting, toInvitedEvent } from "./invitations";
+import { declineMessageSchema, type InvitedRow, meetingErrorCode, meetingInputSchema, nextMeeting, toInvitedEvent } from "./invitations";
 import { toEvent } from "./events";
 
 const HOUR = 3_600_000;
@@ -101,13 +101,30 @@ describe("toEvent con invitada", () => {
   const row = { id: "e1", kind: "meeting" as const, title: "Entrevista", description: null, location: null, meeting_url: null, all_day: false, starts_at: "2026-12-24T13:00:00+00:00", ends_at: "2026-12-24T14:00:00+00:00", timezone: null };
 
   it("muestra a quién se invitó y qué respondió", () => {
-    expect(toEvent({ ...row, meeting_invitations: [{ status: "accepted", invitee_name: "Ana Candidata" }] }).guest).toEqual({ name: "Ana Candidata", status: "accepted" });
+    expect(toEvent({ ...row, meeting_invitations: [{ status: "accepted", invitee_name: "Ana Candidata" }] }).guest).toEqual({ name: "Ana Candidata", status: "accepted", reply: "" });
   });
 
-  it("sin invitación, o con la invitación cancelada, no hay invitada", () => {
+  it("lleva lo que escribió al rechazar", () => {
+    const declined = { status: "declined" as const, invitee_name: "Ana Candidata", response_message: "No puedo ese día." };
+    expect(toEvent({ ...row, meeting_invitations: [declined] }).guest).toEqual({ name: "Ana Candidata", status: "declined", reply: "No puedo ese día." });
+  });
+
+  it("sin invitación no hay invitada, y una cancelada se muestra como cancelada", () => {
     expect(toEvent(row).guest).toBeUndefined();
     expect(toEvent({ ...row, meeting_invitations: [] }).guest).toBeUndefined();
-    expect(toEvent({ ...row, meeting_invitations: [{ status: "cancelled", invitee_name: "Ana Candidata" }] }).guest).toEqual({ name: "Ana Candidata", status: "cancelled" });
+    expect(toEvent({ ...row, meeting_invitations: [{ status: "cancelled", invitee_name: "Ana Candidata" }] }).guest).toEqual({ name: "Ana Candidata", status: "cancelled", reply: "" });
+  });
+});
+
+describe("declineMessageSchema", () => {
+  it("limpia los saltos de Windows y los espacios de las puntas", () => {
+    expect(declineMessageSchema.parse("  No puedo.\r\n¿El jueves?  ")).toBe("No puedo.\n¿El jueves?");
+  });
+
+  it("acepta vacío (el mensaje es opcional) y hasta 500 letras, no más", () => {
+    expect(declineMessageSchema.parse("   ")).toBe("");
+    expect(declineMessageSchema.safeParse("a".repeat(500)).success).toBe(true);
+    expect(declineMessageSchema.safeParse("a".repeat(501)).success).toBe(false);
   });
 });
 

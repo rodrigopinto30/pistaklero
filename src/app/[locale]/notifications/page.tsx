@@ -90,7 +90,14 @@ export default async function NotificationsPage() {
         return { text: t("kinds.meeting_invited", { company: text("company"), job: text("job_title") }), href: { pathname: "/calendar" as const, query: { vista: "agenda" } } };
       case "meeting_response":
         return {
-          text: t(d.accepted === true || d.accepted === "true" ? "kinds.meeting_accepted" : "kinds.meeting_declined", { name: text("invitee"), title: text("title") }),
+          text: t(
+            d.accepted === true || d.accepted === "true"
+              ? "kinds.meeting_accepted"
+              : d.has_message === true || d.has_message === "true"
+                ? "kinds.meeting_declined_message"
+                : "kinds.meeting_declined",
+            { name: text("invitee"), title: text("title") }
+          ),
           href: { pathname: "/calendar" as const, query: { vista: "agenda" } },
         };
       case "meeting_changed":
