@@ -16,7 +16,7 @@ import { useRouter } from "@/i18n/navigation";
 import { localDayKey, parseDayKey } from "@/lib/calendar/dates";
 import type { FieldError, FormErrorCode } from "@/lib/forms";
 
-const DURATIONS = [30, 45, 60, 90, 120] as const;
+const DURATIONS = [10, 15, 30, 45, 60, 90, 120] as const;
 
 type Values = {
   title: string;
