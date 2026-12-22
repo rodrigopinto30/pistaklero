@@ -11,7 +11,7 @@ import { Tip } from "@/components/tip";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { addDays, type DayKey, formatDay, localDayKey } from "@/lib/calendar/dates";
-import { type CalendarEvent, groupByDay } from "@/lib/calendar/events";
+import { type CalendarEvent, groupByDay, isPendingInvitation } from "@/lib/calendar/events";
 import { cn } from "@/lib/utils";
 
 type Loaded = { status: "loading" } | { status: "error" } | { status: "ok"; events: CalendarEvent[] };
@@ -125,7 +125,10 @@ function PeekDay({ day, label, events, onNavigate }: { day: DayKey; label: strin
                     <span className="sr-only">{t(`kinds.${event.kind}`)}: </span>
                     {event.title}
                   </span>
-                  <span className="text-xs text-muted-foreground">{formatSpan(event, locale, t("allDay"))}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {formatSpan(event, locale, t("allDay"))}
+                    {isPendingInvitation(event) && ` · ${t("invitations.pendingLabel")}`}
+                  </span>
                 </span>
               </Link>
             </li>

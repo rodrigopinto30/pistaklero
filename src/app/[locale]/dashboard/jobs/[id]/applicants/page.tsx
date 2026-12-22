@@ -17,6 +17,10 @@ import { Check, Download, FileX, X } from "lucide-react";
 import { languageName } from "@/lib/geo";
 import { type ApplicantProfile, type MatchSource, matchRequirement, salaryInRange } from "@/lib/applicants/match";
 import { type ApplicantMeta, ApplicantsBoard } from "./_components/applicants-board";
+import { MeetingBadge } from "./_components/meeting-badge";
+import { ScheduleMeeting } from "./_components/schedule-meeting";
+import { CALENDAR_ENABLED } from "@/lib/calendar/enabled";
+import { type NextMeeting, nextMeeting } from "@/lib/calendar/invitations";
 
 const TABS = {
   received: ["received"],
@@ -46,7 +50,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   const { estado } = await searchParams;
   const tab: Tab = (Object.keys(TABS) as Tab[]).find((key) => key === estado) ?? "received";
 
-  const [{ data: applications }, { data: questions }, t, tTabs, tProfile, format] = await Promise.all([
+  const [{ data: applications, error: applicationsError }, { data: questions }, t, tTabs, tProfile, format] = await Promise.all([
     supabase
       .from("applications")
       // Con el perfil, para ver qué requisitos cumple (las reglas de la base dejan leer el de quien se postuló).
@@ -63,6 +67,8 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   ]);
   const [tJobs, tMatch] = await Promise.all([getTranslations("Jobs.requirements"), getTranslations("Applicants.matches")]);
 
+  // Si la consulta falla no se muestra «sin postulantes»: sería mentirle a la empresa.
+  if (applicationsError) throw new Error("No se pudieron cargar las postulaciones.");
   const all = applications ?? [];
   const visible = all.filter((a) => (TABS[tab] as readonly string[]).includes(a.status));
   // Solo vuelven las expectativas que la candidata eligió compartir con las empresas donde se postula (RLS).
@@ -74,6 +80,17 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   const requirementLabel = (r: { name: string; years: number | null }) => (r.years ? `${r.name} · ${tJobs("years_count", { years: r.years })}` : r.name);
   const choiceQuestions = (questions ?? []).filter((q) => q.type === "single_choice" && (q.options ?? []).length > 0);
   const jobSalary = { min: job.salary_min, max: job.salary_max, currency: job.salary_currency, period: job.salary_period, basis: job.salary_basis };
+
+  // La próxima reunión de cada postulación (la que organizó esta cuenta: la agenda es personal). Se pide aparte y solo con
+  // el calendario prendido: así esta pantalla no depende de la tabla de invitaciones mientras está oculto.
+  const { data: invitations } = CALENDAR_ENABLED && all.length
+    ? await supabase.from("meeting_invitations").select("application_id, status, calendar_events(starts_at)").in("application_id", all.map((a) => a.id))
+    : { data: [] };
+  const nextMeetings = new Map<string, NextMeeting>();
+  for (const application of all) {
+    const next = nextMeeting((invitations ?? []).filter((invitation) => invitation.application_id === application.id));
+    if (next) nextMeetings.set(application.id, next);
+  }
 
   // Por cada postulación: qué requisitos cumple (y dónde) y los datos de los demás filtros.
   const sourcesById = new Map<string, (MatchSource | null)[]>();
@@ -173,6 +190,10 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
               {/* Contactarla directo (una postulación de por medio: el mensaje le llega sin solicitud). */}
               <div className="flex flex-wrap items-center gap-2">
                 {candidate && <MessageButton userId={application.candidate_id} name={name} />}
+                {/* Agendar una reunión: solo mientras la postulación está activa (la base lo vuelve a comprobar). */}
+                {CALENDAR_ENABLED && candidate && (OPEN as readonly string[]).includes(application.status) && (
+                  <ScheduleMeeting applicationId={application.id} candidateName={name} jobTitle={job.title} />
+                )}
                 {/* Solo el CV que adjuntó al postularse; sin CV adjunto, el botón queda desactivado. */}
                 {candidate &&
                   application.status !== "withdrawn" &&
@@ -193,6 +214,8 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                     </Button>
                   ))}
               </div>
+
+              {CALENDAR_ENABLED && nextMeetings.get(application.id) && <MeetingBadge {...nextMeetings.get(application.id)!} />}
 
               {(questions ?? []).length > 0 && (
                 <dl className="flex flex-col gap-2 rounded-xl bg-muted/60 p-3 text-sm">

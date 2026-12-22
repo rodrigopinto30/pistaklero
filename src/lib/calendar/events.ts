@@ -6,6 +6,8 @@ import { canonicalTimeZone } from "@/lib/timezones";
 export const EVENT_KINDS = ["meeting", "reminder", "birthday", "other"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
+export type InvitationStatus = "pending" | "accepted" | "declined" | "cancelled";
+
 /** Un evento tal como lo usa la pantalla (los instantes viajan en ISO; los textos vacíos son ""). */
 export type CalendarEvent = {
   id: string;
@@ -18,10 +20,17 @@ export type CalendarEvent = {
   startsAt: string;
   endsAt: string;
   timezone: string | null;
+  /** Si soy la persona invitada: de quién es la reunión y qué respondí (el evento no es mío). */
+  invitation?: { id: string; status: "pending" | "accepted"; message: string; organizerName: string; companyName: string };
+  /** Si soy quien organiza: a quién invité y qué respondió. */
+  guest?: { name: string; status: InvitationStatus };
 };
 
 /** Las columnas que se piden a la base (una sola lista para todas las consultas). */
 export const EVENT_COLUMNS = "id, kind, title, description, location, meeting_url, all_day, starts_at, ends_at, timezone";
+
+/** Lo mismo, con a quién se invitó (solo la agenda propia lo muestra; el panel rápido no lo necesita). */
+export const EVENT_WITH_GUEST_COLUMNS = "id, kind, title, description, location, meeting_url, all_day, starts_at, ends_at, timezone, meeting_invitations(status, invitee_name)";
 
 type EventRow = {
   id: string;
@@ -34,9 +43,12 @@ type EventRow = {
   starts_at: string;
   ends_at: string;
   timezone: string | null;
+  meeting_invitations?: { status: InvitationStatus; invitee_name: string }[] | null;
 };
 
 export function toEvent(row: EventRow): CalendarEvent {
+  // Una reunión con invitación cancelada es una reunión sin invitada (la base la deja así al cerrar la postulación).
+  const invited = row.meeting_invitations?.find((invitation) => invitation.status !== "cancelled");
   return {
     id: row.id,
     kind: row.kind,
@@ -48,8 +60,12 @@ export function toEvent(row: EventRow): CalendarEvent {
     startsAt: new Date(row.starts_at).toISOString(),
     endsAt: new Date(row.ends_at).toISOString(),
     timezone: row.timezone,
+    ...(invited && { guest: { name: invited.invitee_name, status: invited.status } }),
   };
 }
+
+/** Una reunión a la que me invitaron y todavía no respondí. */
+export const isPendingInvitation = (event: Pick<CalendarEvent, "invitation">) => event.invitation?.status === "pending";
 
 /** Los años que muestra el calendario (lo mismo que pide la base). */
 const MIN_INSTANT = Date.UTC(1900, 0, 1);
@@ -91,33 +107,33 @@ const meetingUrl = z
  * Lo que manda la pantalla al guardar un evento. Las horas ya vienen como instantes (el navegador sabe la zona de la
  * persona; el servidor no). Los eventos de todo el día van de medianoche UTC a medianoche UTC, con el fin exclusivo.
  */
-export const eventInputSchema = z
-  .object({
-    id: z.uuid().optional(),
-    title: z.string().trim().min(1).max(120),
-    kind: z.enum(EVENT_KINDS),
-    description: z.string().transform(normalizeNewlines).pipe(z.string().trim().max(2000)),
-    location: z.string().trim().max(200),
-    meetingUrl,
-    allDay: z.boolean(),
-    startsAt: z.iso.datetime({ offset: true, error: "invalid_date" }),
-    endsAt: z.iso.datetime({ offset: true, error: "invalid_date" }),
-    timezone: z.string().max(64).optional(),
-  })
-  .superRefine((value, context) => {
-    const [start, end] = [Date.parse(value.startsAt), Date.parse(value.endsAt)];
-    if (Number.isNaN(start) || Number.isNaN(end)) return;
-    if (start < MIN_INSTANT || start > MAX_INSTANT) context.addIssue({ code: "custom", path: ["startsAt"], message: "invalid_date" });
-    if (end < MIN_INSTANT || end > MAX_INSTANT) context.addIssue({ code: "custom", path: ["endsAt"], message: "invalid_date" });
-    if (end < start) context.addIssue({ code: "custom", path: ["endsAt"], message: "end_before_start" });
-    else if (end - start > MAX_DURATION_MS) context.addIssue({ code: "custom", path: ["endsAt"], message: "invalid" });
-    if (value.allDay && (start % DAY_MS !== 0 || end % DAY_MS !== 0 || end <= start)) {
-      context.addIssue({ code: "custom", path: ["endsAt"], message: "invalid_date" });
-    }
-    if (value.timezone && !canonicalTimeZone(value.timezone)) {
-      context.addIssue({ code: "custom", path: ["timezone"], message: "invalid_timezone" });
-    }
-  });
+export const eventFields = z.object({
+  id: z.uuid().optional(),
+  title: z.string().trim().min(1).max(120),
+  kind: z.enum(EVENT_KINDS),
+  description: z.string().transform(normalizeNewlines).pipe(z.string().trim().max(2000)),
+  location: z.string().trim().max(200),
+  meetingUrl,
+  allDay: z.boolean(),
+  startsAt: z.iso.datetime({ offset: true, error: "invalid_date" }),
+  endsAt: z.iso.datetime({ offset: true, error: "invalid_date" }),
+  timezone: z.string().max(64).optional(),
+});
+
+export const eventInputSchema = eventFields.superRefine((value, context) => {
+  const [start, end] = [Date.parse(value.startsAt), Date.parse(value.endsAt)];
+  if (Number.isNaN(start) || Number.isNaN(end)) return;
+  if (start < MIN_INSTANT || start > MAX_INSTANT) context.addIssue({ code: "custom", path: ["startsAt"], message: "invalid_date" });
+  if (end < MIN_INSTANT || end > MAX_INSTANT) context.addIssue({ code: "custom", path: ["endsAt"], message: "invalid_date" });
+  if (end < start) context.addIssue({ code: "custom", path: ["endsAt"], message: "end_before_start" });
+  else if (end - start > MAX_DURATION_MS) context.addIssue({ code: "custom", path: ["endsAt"], message: "invalid" });
+  if (value.allDay && (start % DAY_MS !== 0 || end % DAY_MS !== 0 || end <= start)) {
+    context.addIssue({ code: "custom", path: ["endsAt"], message: "invalid_date" });
+  }
+  if (value.timezone && !canonicalTimeZone(value.timezone)) {
+    context.addIssue({ code: "custom", path: ["timezone"], message: "invalid_timezone" });
+  }
+});
 
 export type EventInput = z.input<typeof eventInputSchema>;
 

@@ -27,6 +27,8 @@ const CUSTOM_CODES = [
   "timezone_required",
   "invalid_time",
   "invalid_timezone",
+  "meeting_past",
+  "meeting_far",
 ] as const;
 export type FieldErrorCode = "required" | "too_short" | "too_long" | "invalid" | (typeof CUSTOM_CODES)[number];
 export type FieldError = { code: FieldErrorCode; limit?: number };
@@ -41,7 +43,10 @@ export type FormErrorCode =
   | "file_type"
   | "required_file"
   | "unverified_limit"
-  | "expired";
+  | "expired"
+  // Reuniones con invitación: no se puede invitar (sin decir por qué) o la reunión ya pasó.
+  | "unavailable"
+  | "meeting_passed";
 
 export type FormState =
   | { status: "idle" }

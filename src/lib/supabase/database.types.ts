@@ -867,6 +867,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"meeting_invitations": {
+                  Row: {
+                    "application_id": string | null,"changed_notice_at": string | null,"company_name": string,"created_at": string,"event_id": string | null,"id": string,"invitee_id": string,"invitee_name": string,"message": string | null,"organizer_id": string,"organizer_name": string,"responded_at": string | null,"status": Database["public"]['Enums']["meeting_invitation_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "application_id"?: string | null,"changed_notice_at"?: string | null,"company_name": string,"created_at"?: string,"event_id"?: string | null,"id"?: string,"invitee_id": string,"invitee_name": string,"message"?: string | null,"organizer_id": string,"organizer_name": string,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_invitation_status"]
+                  }
+                  Update: {
+                    "application_id"?: string | null,"changed_notice_at"?: string | null,"company_name"?: string,"created_at"?: string,"event_id"?: string | null,"id"?: string,"invitee_id"?: string,"invitee_name"?: string,"message"?: string | null,"organizer_id"?: string,"organizer_name"?: string,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_invitation_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meeting_invitations_application_id_fkey"
+      columns: ["application_id"]
+isOneToOne: false
+      referencedRelation: "applications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meeting_invitations_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "calendar_events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meeting_invitations_invitee_id_fkey"
+      columns: ["invitee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meeting_invitations_organizer_id_fkey"
+      columns: ["organizer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"message_reports": {
                   Row: {
                     "created_at": string,"id": string,"message_id": string,"reason": Database["public"]['Enums']["message_report_reason"],"reporter_id": string,"resolved_at": string | null
@@ -1364,6 +1402,9 @@ isOneToOne: false
 "can_i_message":
 { Args: { "p_recipient": string }; Returns: boolean
                            },
+"can_invite_to_meeting":
+{ Args: { "p_application": string,"p_invitee": string,"p_organizer": string }; Returns: boolean
+                           },
 "can_message":
 { Args: { "p_recipient": string,"p_sender": string }; Returns: boolean
                            },
@@ -1580,6 +1621,12 @@ isOneToOne: false
 "mark_conversation_read":
 { Args: { "p_conversation_id": string }; Returns: undefined
                            },
+"meeting_kept_statuses":
+{ Args: Record<PropertyKey, never>; Returns: (Database["public"]['Enums']["application_status"])[]
+                           },
+"meeting_relation_ok":
+{ Args: { "p_application": string,"p_invitee": string,"p_organizer": string,"p_statuses": (Database["public"]['Enums']["application_status"])[] }; Returns: boolean
+                           },
 "message_card":
 { Args: { "p_user_id": string }; Returns: {
               "avatar_path": string,"full_name": string,"subtitle": string,"user_id": string
@@ -1596,6 +1643,11 @@ isOneToOne: false
 "my_conversations":
 { Args: { "p_box"?: string }; Returns: {
               "id": string,"last_body": string,"last_message_at": string,"last_sender": string,"other_avatar": string,"other_delivered_at": string,"other_id": string,"other_name": string,"other_read_at": string,"other_subtitle": string,"unread": number,"waiting": boolean
+            }[]
+                           },
+"my_invited_events":
+{ Args: { "p_from": string,"p_pending_only"?: boolean,"p_to": string }; Returns: {
+              "all_day": boolean,"company_name": string,"ends_at": string,"event_id": string,"invitation_id": string,"location": string,"meeting_url": string,"message": string,"organizer_name": string,"starts_at": string,"status": Database["public"]['Enums']["meeting_invitation_status"],"timezone": string,"title": string
             }[]
                            },
 "my_job_application_counts":
@@ -1674,6 +1726,9 @@ isOneToOne: false
 "report_post":
 { Args: { "p_post_id": string,"p_reason": Database["public"]['Enums']["post_report_reason"] }; Returns: undefined
                            },
+"respond_to_invitation":
+{ Args: { "p_accept": boolean,"p_invitation": string }; Returns: undefined
+                           },
 "round_salary":
 { Args: { "p_value": number }; Returns: number
                            },
@@ -1700,6 +1755,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "city": string,"company_badge": Database["public"]['Enums']["response_badge"],"company_logo_path": string,"company_name": string,"company_slug": string,"company_verified": boolean,"countries": (string)[],"employment_type": Database["public"]['Enums']["employment_type"],"external_apply": boolean,"external_post": boolean,"id": string,"is_global": boolean,"language": Database["public"]['Enums']["app_locale"],"published_at": string,"regions": (string)[],"requirements": Json,"salary_basis": Database["public"]['Enums']["salary_basis"],"salary_currency": Database["public"]['Enums']["currency"],"salary_max": number,"salary_min": number,"salary_negotiable": boolean,"salary_period": Database["public"]['Enums']["salary_period"],"seniority": Database["public"]['Enums']["seniority"],"slug": string,"source": Database["public"]['Enums']["job_source"],"title": string,"total_count": number,"work_mode": Database["public"]['Enums']["work_mode"]
             }[]
+                           },
+"schedule_meeting":
+{ Args: { "p_application": string,"p_description": string,"p_ends_at": string,"p_location": string,"p_meeting_url": string,"p_message": string,"p_starts_at": string,"p_timezone": string,"p_title": string }; Returns: string
                            },
 "search_jobs":
 { Args: { "p_country"?: string,"p_currency"?: Database["public"]['Enums']["currency"],"p_employment_types"?: (Database["public"]['Enums']["employment_type"])[],"p_language"?: Database["public"]['Enums']["app_locale"],"p_limit"?: number,"p_offset"?: number,"p_query"?: string,"p_salary_visible"?: boolean,"p_seniorities"?: (Database["public"]['Enums']["seniority"])[],"p_work_modes"?: (Database["public"]['Enums']["work_mode"])[] }; Returns: {
@@ -1809,7 +1867,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "achievement_context": "personal_project"|"school"|"freelance"|"volunteering"|"work"|"hackathon"|"other","actor_type": "candidate"|"recruiter"|"system","app_locale": "es"|"en","application_status": "received"|"viewed"|"in_review"|"shortlisted"|"interview"|"hired"|"rejected"|"no_response"|"withdrawn"|"job_closed","availability": "immediate"|"two_weeks"|"freelance_only"|"not_looking","calendar_event_kind": "meeting"|"reminder"|"birthday"|"other","company_size": "1-10"|"11-50"|"51-200"|"201-1000"|"1000+","company_stage": "pre_seed"|"seed"|"series_a_plus"|"bootstrapped"|"established","company_status": "unclaimed"|"active"|"suspended","conversation_state": "accepted"|"request"|"ignored","currency": "USD"|"ARS"|"EUR"|"BRL"|"MXN"|"CLP"|"COP"|"UYU","email_status": "pending"|"sent"|"failed","employment_type": "full_time"|"part_time"|"contract"|"internship"|"freelance","external_stage": "applied"|"contacted"|"interview"|"offer"|"hired"|"rejected"|"no_response","import_provider": "manual"|"greenhouse"|"lever"|"ashby"|"workable","job_source": "native"|"imported","job_status": "draft"|"published"|"closed"|"hidden"|"ended","member_role": "owner"|"member","message_report_reason": "spam"|"scam"|"offensive"|"other","notification_kind": "application_status"|"new_applicant"|"post_liked"|"company_liked"|"job_matches"|"member_joined"|"role_changed"|"job_paused"|"job_removed"|"external_followup"|"external_stale"|"survey_pending"|"complete_profile"|"feature_announcement","post_report_reason": "spam"|"offensive"|"scam"|"other","post_status": "published"|"hidden","profile_visibility": "companies_only"|"public"|"hidden","question_type": "short_text"|"single_choice","rejection_reason": "experience"|"skills"|"other_profile"|"location"|"salary"|"filled","report_reason": "scam"|"fake"|"discrimination"|"other","report_status": "open"|"dismissed"|"actioned","response_badge": "new"|"fast"|"medium"|"slow","salary_basis": "gross"|"net","salary_period": "hour"|"month"|"year","salary_visibility": "private"|"applied_companies","search_end_reason": "filled"|"cancelled","seniority": "trainee"|"junior"|"semi_senior"|"senior"|"lead","skill_category": "language"|"framework"|"tool"|"data"|"design"|"marketing"|"soft","skill_level": "basic"|"intermediate"|"advanced"|"expert","user_role": "candidate"|"recruiter"|"admin","work_mode": "remote"|"hybrid"|"onsite"
+            "achievement_context": "personal_project"|"school"|"freelance"|"volunteering"|"work"|"hackathon"|"other","actor_type": "candidate"|"recruiter"|"system","app_locale": "es"|"en","application_status": "received"|"viewed"|"in_review"|"shortlisted"|"interview"|"hired"|"rejected"|"no_response"|"withdrawn"|"job_closed","availability": "immediate"|"two_weeks"|"freelance_only"|"not_looking","calendar_event_kind": "meeting"|"reminder"|"birthday"|"other","company_size": "1-10"|"11-50"|"51-200"|"201-1000"|"1000+","company_stage": "pre_seed"|"seed"|"series_a_plus"|"bootstrapped"|"established","company_status": "unclaimed"|"active"|"suspended","conversation_state": "accepted"|"request"|"ignored","currency": "USD"|"ARS"|"EUR"|"BRL"|"MXN"|"CLP"|"COP"|"UYU","email_status": "pending"|"sent"|"failed","employment_type": "full_time"|"part_time"|"contract"|"internship"|"freelance","external_stage": "applied"|"contacted"|"interview"|"offer"|"hired"|"rejected"|"no_response","import_provider": "manual"|"greenhouse"|"lever"|"ashby"|"workable","job_source": "native"|"imported","job_status": "draft"|"published"|"closed"|"hidden"|"ended","meeting_invitation_status": "pending"|"accepted"|"declined"|"cancelled","member_role": "owner"|"member","message_report_reason": "spam"|"scam"|"offensive"|"other","notification_kind": "application_status"|"new_applicant"|"post_liked"|"company_liked"|"job_matches"|"member_joined"|"role_changed"|"job_paused"|"job_removed"|"external_followup"|"external_stale"|"survey_pending"|"complete_profile"|"feature_announcement"|"meeting_invited"|"meeting_response"|"meeting_changed"|"meeting_cancelled","post_report_reason": "spam"|"offensive"|"scam"|"other","post_status": "published"|"hidden","profile_visibility": "companies_only"|"public"|"hidden","question_type": "short_text"|"single_choice","rejection_reason": "experience"|"skills"|"other_profile"|"location"|"salary"|"filled","report_reason": "scam"|"fake"|"discrimination"|"other","report_status": "open"|"dismissed"|"actioned","response_badge": "new"|"fast"|"medium"|"slow","salary_basis": "gross"|"net","salary_period": "hour"|"month"|"year","salary_visibility": "private"|"applied_companies","search_end_reason": "filled"|"cancelled","seniority": "trainee"|"junior"|"semi_senior"|"senior"|"lead","skill_category": "language"|"framework"|"tool"|"data"|"design"|"marketing"|"soft","skill_level": "basic"|"intermediate"|"advanced"|"expert","user_role": "candidate"|"recruiter"|"admin","work_mode": "remote"|"hybrid"|"onsite"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1925,7 +1983,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "achievement_context": ["personal_project", "school", "freelance", "volunteering", "work", "hackathon", "other"],"actor_type": ["candidate", "recruiter", "system"],"app_locale": ["es", "en"],"application_status": ["received", "viewed", "in_review", "shortlisted", "interview", "hired", "rejected", "no_response", "withdrawn", "job_closed"],"availability": ["immediate", "two_weeks", "freelance_only", "not_looking"],"calendar_event_kind": ["meeting", "reminder", "birthday", "other"],"company_size": ["1-10", "11-50", "51-200", "201-1000", "1000+"],"company_stage": ["pre_seed", "seed", "series_a_plus", "bootstrapped", "established"],"company_status": ["unclaimed", "active", "suspended"],"conversation_state": ["accepted", "request", "ignored"],"currency": ["USD", "ARS", "EUR", "BRL", "MXN", "CLP", "COP", "UYU"],"email_status": ["pending", "sent", "failed"],"employment_type": ["full_time", "part_time", "contract", "internship", "freelance"],"external_stage": ["applied", "contacted", "interview", "offer", "hired", "rejected", "no_response"],"import_provider": ["manual", "greenhouse", "lever", "ashby", "workable"],"job_source": ["native", "imported"],"job_status": ["draft", "published", "closed", "hidden", "ended"],"member_role": ["owner", "member"],"message_report_reason": ["spam", "scam", "offensive", "other"],"notification_kind": ["application_status", "new_applicant", "post_liked", "company_liked", "job_matches", "member_joined", "role_changed", "job_paused", "job_removed", "external_followup", "external_stale", "survey_pending", "complete_profile", "feature_announcement"],"post_report_reason": ["spam", "offensive", "scam", "other"],"post_status": ["published", "hidden"],"profile_visibility": ["companies_only", "public", "hidden"],"question_type": ["short_text", "single_choice"],"rejection_reason": ["experience", "skills", "other_profile", "location", "salary", "filled"],"report_reason": ["scam", "fake", "discrimination", "other"],"report_status": ["open", "dismissed", "actioned"],"response_badge": ["new", "fast", "medium", "slow"],"salary_basis": ["gross", "net"],"salary_period": ["hour", "month", "year"],"salary_visibility": ["private", "applied_companies"],"search_end_reason": ["filled", "cancelled"],"seniority": ["trainee", "junior", "semi_senior", "senior", "lead"],"skill_category": ["language", "framework", "tool", "data", "design", "marketing", "soft"],"skill_level": ["basic", "intermediate", "advanced", "expert"],"user_role": ["candidate", "recruiter", "admin"],"work_mode": ["remote", "hybrid", "onsite"]
+            "achievement_context": ["personal_project", "school", "freelance", "volunteering", "work", "hackathon", "other"],"actor_type": ["candidate", "recruiter", "system"],"app_locale": ["es", "en"],"application_status": ["received", "viewed", "in_review", "shortlisted", "interview", "hired", "rejected", "no_response", "withdrawn", "job_closed"],"availability": ["immediate", "two_weeks", "freelance_only", "not_looking"],"calendar_event_kind": ["meeting", "reminder", "birthday", "other"],"company_size": ["1-10", "11-50", "51-200", "201-1000", "1000+"],"company_stage": ["pre_seed", "seed", "series_a_plus", "bootstrapped", "established"],"company_status": ["unclaimed", "active", "suspended"],"conversation_state": ["accepted", "request", "ignored"],"currency": ["USD", "ARS", "EUR", "BRL", "MXN", "CLP", "COP", "UYU"],"email_status": ["pending", "sent", "failed"],"employment_type": ["full_time", "part_time", "contract", "internship", "freelance"],"external_stage": ["applied", "contacted", "interview", "offer", "hired", "rejected", "no_response"],"import_provider": ["manual", "greenhouse", "lever", "ashby", "workable"],"job_source": ["native", "imported"],"job_status": ["draft", "published", "closed", "hidden", "ended"],"meeting_invitation_status": ["pending", "accepted", "declined", "cancelled"],"member_role": ["owner", "member"],"message_report_reason": ["spam", "scam", "offensive", "other"],"notification_kind": ["application_status", "new_applicant", "post_liked", "company_liked", "job_matches", "member_joined", "role_changed", "job_paused", "job_removed", "external_followup", "external_stale", "survey_pending", "complete_profile", "feature_announcement", "meeting_invited", "meeting_response", "meeting_changed", "meeting_cancelled"],"post_report_reason": ["spam", "offensive", "scam", "other"],"post_status": ["published", "hidden"],"profile_visibility": ["companies_only", "public", "hidden"],"question_type": ["short_text", "single_choice"],"rejection_reason": ["experience", "skills", "other_profile", "location", "salary", "filled"],"report_reason": ["scam", "fake", "discrimination", "other"],"report_status": ["open", "dismissed", "actioned"],"response_badge": ["new", "fast", "medium", "slow"],"salary_basis": ["gross", "net"],"salary_period": ["hour", "month", "year"],"salary_visibility": ["private", "applied_companies"],"search_end_reason": ["filled", "cancelled"],"seniority": ["trainee", "junior", "semi_senior", "senior", "lead"],"skill_category": ["language", "framework", "tool", "data", "design", "marketing", "soft"],"skill_level": ["basic", "intermediate", "advanced", "expert"],"user_role": ["candidate", "recruiter", "admin"],"work_mode": ["remote", "hybrid", "onsite"]
           }
         }
 } as const

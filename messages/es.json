@@ -146,6 +146,8 @@
       "invalid_url": "Escribí una dirección web válida, por ejemplo github.com/tu-usuario.",
       "invalid_date": "Escribí una fecha válida, con el formato dd/mm/aaaa.",
       "past_date": "Esa fecha ya pasó: elegí otra o quitala.",
+      "meeting_past": "Elegí un día y una hora que todavía no pasaron.",
+      "meeting_far": "Se puede agendar hasta con un año de anticipación.",
       "amount_positive": "Escribí un monto mayor a 0, solo con números.",
       "too_many_gifs": "Hasta 3 GIFs por texto: sacá alguno.",
       "countries_required": "Elegí al menos una región o un país, o marcá «Sin especificar» o «Global».",
@@ -156,7 +158,9 @@
       "hours_same": "El horario no puede empezar y terminar a la misma hora.",
       "timezone_required": "Elegí la zona horaria: sin ella, las horas no dicen nada.",
       "invalid_time": "Escribí una hora válida, por ejemplo 09:00.",
-      "invalid_timezone": "Elegí una zona horaria de la lista."
+      "invalid_timezone": "Elegí una zona horaria de la lista.",
+      "unavailable": "No pudimos agendar la reunión con esta persona.",
+      "meeting_passed": "Esa reunión ya pasó, así que no se puede responder."
     },
     "noChanges": "No hay cambios para guardar"
   },
@@ -1062,6 +1066,39 @@
         "achievement": "en sus logros",
         "education": "en su formación"
       }
+    },
+    "meeting": {
+      "button": "Agendar reunión",
+      "with": "con {name}",
+      "title": "Agendar reunión con {name}",
+      "intro": "{name} recibe una invitación y la ve en su calendario, con la fecha, el lugar y tu mensaje.",
+      "defaultTitle": "Reunión: {job}",
+      "fields": {
+        "title": "Título",
+        "date": "Fecha",
+        "time": "Hora de inicio",
+        "duration": "Duración",
+        "durationOption": "{minutes} minutos",
+        "meetingUrl": "Enlace de la videollamada",
+        "meetingUrlHint": "Pegá el enlace de Meet, Zoom u otra videollamada. {name} lo ve recién cuando acepta la invitación.",
+        "location": "Lugar",
+        "message": "Mensaje para {name}",
+        "messageHint": "Lo lee {name} junto con la invitación.",
+        "notes": "Notas privadas",
+        "notesHint": "Solo vos las ves, en tu calendario: {name} no las recibe."
+      },
+      "errors": {
+        "limit": "Llegaste al máximo: hasta 3 reuniones activas con la misma persona y 30 invitaciones por día."
+      },
+      "submit": "Enviar invitación",
+      "sending": "Enviando…",
+      "cancel": "Cancelar",
+      "scheduled": "Invitación enviada a {name}.",
+      "badge": {
+        "pending": "Reunión: {when} · Pendiente de respuesta",
+        "accepted": "Reunión: {when} · Aceptó",
+        "declined": "Reunión: {when} · Rechazó"
+      }
     }
   },
   "Report": {
@@ -1942,7 +1979,12 @@
       "complete_profile_areas": "Completá tu perfil: elegí tu área de trabajo.",
       "complete_profile_industry": "Completá la página de la empresa: elegí su industria.",
       "feature_job_schedule": "Novedad para tus ofertas: ahora podés indicar el horario y la zona horaria (quien las mira lo ve también en su hora), elegir entre todos los países y marcar «Contractor». Tocá para editarlas.",
-      "feature_generic": "Hay novedades en Pistaklero."
+      "feature_generic": "Hay novedades en Pistaklero.",
+      "meeting_invited": "{company} te invitó a una reunión para «{job}». Respondé desde tu calendario.",
+      "meeting_accepted": "{name} aceptó la reunión «{title}».",
+      "meeting_declined": "{name} rechazó la reunión «{title}».",
+      "meeting_changed": "{company} cambió la reunión «{title}». Tenés que volver a responder.",
+      "meeting_cancelled": "{company} canceló la reunión «{title}»."
     }
   },
   "Editor": {
@@ -2399,6 +2441,37 @@
       "error": "No pudimos cargar tus eventos. Probá de nuevo.",
       "openCalendar": "Abrir calendario",
       "newEvent": "Crear evento"
+    },
+    "invitations": {
+      "pendingLabel": "Invitación pendiente",
+      "pendingTitle": "{count, plural, one {Tenés una invitación pendiente} other {Tenés # invitaciones pendientes}}",
+      "from": "Te invita {who}",
+      "of": "({title})",
+      "accept": "Aceptar",
+      "decline": "Rechazar",
+      "cantGo": "Ya no puedo ir",
+      "accepted": "Aceptaste la invitación.",
+      "declined": "Rechazaste la invitación.",
+      "status": {
+        "pending": "Esperando tu respuesta",
+        "accepted": "Aceptaste esta invitación"
+      },
+      "linkAfterAccept": "Si hay un enlace de videollamada, lo ves cuando aceptás la invitación.",
+      "pendingHint": "Hasta que respondas, se ven en tu calendario con borde punteado.",
+      "started": "Esta reunión ya empezó, así que ya no se puede responder.",
+      "declineConfirm": "¿Rechazar esta reunión? Desde acá no se puede deshacer: si cambiás de idea, pedile a la empresa que te vuelva a invitar.",
+      "declineYes": "Sí, rechazar",
+      "declineBack": "Volver",
+      "messageFrom": "Mensaje de {who}",
+      "guestLabel": "Invitación para",
+      "guestStatus": {
+        "pending": "Pendiente de respuesta",
+        "accepted": "Aceptó",
+        "declined": "Rechazó",
+        "cancelled": "Cancelada"
+      },
+      "confirmDeleteGuest": "¿Eliminar esta reunión? Le avisamos a {name} que se cancela. No se puede deshacer.",
+      "editWarning": "Si cambiás el título, la fecha, la hora, el lugar o el enlace, se le vuelve a pedir una respuesta a {name}."
     }
   },
   "Languages": {
