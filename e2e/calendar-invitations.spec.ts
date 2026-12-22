@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Browser, Page } from "@playwright/test";
-import { admin, expect, expectNoA11yViolations, expectToast, onboardAsCompany, publishJobFor, seedCandidate, signIn, test, uniqueEmail, userIdOf } from "./support/fixtures";
+import { admin, emailOf, expect, expectNoA11yViolations, expectToast, onboardAsCompany, publishJobFor, seedCandidate, signIn, signInWithPassword, test, uniqueEmail, userIdOf } from "./support/fixtures";
 
 // Reuniones con invitación (calendario, fase 2): desde Postulantes, la empresa agenda una reunión con quien se postuló;
 // la persona la ve en su calendario, la acepta o la rechaza, y la empresa se entera. Si la empresa la cambia o la borra,
@@ -43,7 +43,7 @@ async function setup(browser: Browser, viewport?: Viewport) {
 async function seedMeeting(
   ctx: Awaited<ReturnType<typeof setup>>,
   title: string,
-  { status = "pending" as "pending" | "accepted", meetingUrl = MEET as string | null, startedAgo = false } = {}
+  { status = "pending" as "pending" | "accepted" | "declined" | "cancelled", meetingUrl = MEET as string | null, startedAgo = false } = {}
 ) {
   // Mañana al mediodía (hora de esta máquina): una hora que no cruza la medianoche, para que figure en un solo día.
   // Con startedAgo, una reunión que empezó hace media hora (y dura una hora).
@@ -129,11 +129,14 @@ whenOn("la empresa agenda, la persona acepta, la empresa cambia el horario y des
   await recruiter.goto("/es/notificaciones");
   await expect(recruiter.getByText("Ana Pérez aceptó la reunión")).toBeVisible();
 
-  // La empresa cambia la hora: vuelve a pedirle una respuesta.
+  // En la agenda de la empresa, la reunión dice que fue aceptada.
   await recruiter.goto("/es/calendario?vista=agenda");
+  await expect(recruiter.getByRole("button", { name: new RegExp(title) }).getByText("Aceptada", { exact: true })).toBeVisible();
+  // La empresa cambia la hora: vuelve a pedirle una respuesta.
   await recruiter.getByRole("button", { name: new RegExp(title) }).click();
   const own = recruiter.getByRole("dialog", { name: title });
-  await expect(own).toContainText("Ana Pérez · Aceptó");
+  await expect(own).toContainText("Ana Pérez");
+  await expect(own.getByText("Aceptada", { exact: true })).toBeVisible();
   await own.getByRole("button", { name: "Editar" }).click();
   const form = recruiter.getByRole("dialog", { name: "Editar evento" });
   await expect(form).toContainText("Si cambiás el título, la fecha, la hora, el lugar o el enlace, se le vuelve a pedir una respuesta a Ana Pérez.");
@@ -258,6 +261,9 @@ whenOn("a 320 px el formulario de agendar muestra la fecha completa y rechaza lo
   const dialog = recruiter.getByRole("dialog", { name: "Agendar reunión con Ana Pérez" });
   const date = dialog.getByLabel("Fecha");
   await expect(date).toBeVisible();
+  // Las duraciones que se pueden elegir (la de siempre, 60 minutos, viene elegida).
+  await expect(dialog.getByLabel("Duración").locator("option")).toHaveText(["10 minutos", "15 minutos", "30 minutos", "45 minutos", "60 minutos", "90 minutos", "120 minutos"]);
+  await expect(dialog.getByLabel("Duración")).toHaveValue("60");
   // En una pantalla angosta la fecha y la hora se apilan: la fecha tiene lugar para escribirse entera.
   expect((await date.boundingBox())!.width).toBeGreaterThan(200);
   await expectNoA11yViolations(recruiter);
@@ -270,6 +276,76 @@ whenOn("a 320 px el formulario de agendar muestra la fecha completa y rechaza lo
   await dialog.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(dialog.getByText("Elegí un día y una hora que todavía no pasaron.")).toBeVisible();
   await expect(dialog.getByLabel("Hora de inicio")).toHaveAttribute("aria-invalid", "true");
+});
+
+whenOn("sin sesión, la dirección de la invitación lleva al ingreso y vuelve a la misma vista del calendario", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const ctx = await setup(browser);
+  const title = `Entrevista ${ctx.run}`;
+  await seedMeeting(ctx, title);
+  const password = "Frase-de-prueba-2026";
+  await admin.auth.admin.updateUserById(ctx.candidateId, { password });
+
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto("/es/calendario?vista=agenda");
+  await expect(visitor).toHaveURL(/\/es\/ingresar\?next=%2Fes%2Fcalendario%3Fvista%3Dagenda/);
+  await signInWithPassword(visitor, await emailOf(ctx.candidateId), password);
+  // Cae en la agenda (la vista de la dirección), no en el mes de siempre, y con la invitación a la vista.
+  await expect(visitor).toHaveURL(/\/es\/calendario\?vista=agenda$/);
+  await expect(visitor.getByRole("region", { name: "Tenés una invitación pendiente" })).toBeVisible({ timeout: 20_000 });
+  await expect(visitor.getByRole("button", { name: new RegExp(`^${title}`) })).toBeVisible();
+});
+
+whenOn("la agenda de la empresa distingue cada reunión: pendiente, aceptada, rechazada o cancelada", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const viewport = { width: 390, height: 844 };
+  const ctx = await setup(browser, viewport);
+  const { recruiter } = ctx;
+  // Cada estado con su texto y su tono (los de las etapas de una postulación: ámbar espera, verde logrado, rojo rechazado, gris cerrado).
+  const states = [
+    { status: "pending", label: "Pendiente", tone: /text-warn/ },
+    { status: "accepted", label: "Aceptada", tone: /text-primary/ },
+    { status: "declined", label: "Rechazada", tone: /text-destructive/ },
+    { status: "cancelled", label: "Cancelada", tone: /text-muted-foreground/ },
+  ] as const;
+  for (const { status } of states) await seedMeeting(ctx, `${status} ${ctx.run}`, { status });
+
+  await recruiter.goto("/es/calendario?vista=agenda");
+  for (const { status, label, tone } of states) {
+    const title = `${status} ${ctx.run}`;
+    const row = recruiter.getByRole("button", { name: new RegExp(`^${title}`) });
+    const pill = row.getByText(label, { exact: true });
+    await expect(pill, status).toBeVisible();
+    await expect(pill, status).toHaveClass(tone);
+    await expect(row.getByText("Ana Pérez"), status).toBeVisible();
+    // Lo que no va a pasar (rechazada o cancelada) además lleva el título tachado.
+    const struck = status === "declined" || status === "cancelled";
+    await expect(row.getByText(title, { exact: true }), status).toHaveClass(struck ? /line-through/ : /^((?!line-through).)*$/);
+  }
+  expect(await noHorizontalScroll(recruiter)).toBe(true);
+  await expectNoA11yViolations(recruiter);
+
+  // Una reunión cancelada no tiene a nadie esperándola: editarla o borrarla no habla de «avisarle» a la persona.
+  await recruiter.getByRole("button", { name: new RegExp(`^cancelled ${ctx.run}`) }).click();
+  const detail = recruiter.getByRole("dialog", { name: `cancelled ${ctx.run}` });
+  await detail.getByRole("button", { name: "Eliminar" }).click();
+  await expect(detail.getByText("¿Eliminar este evento? No se puede deshacer.")).toBeVisible();
+});
+
+whenOn("entrar al calendario desde un aviso, enseguida, nunca deja la pantalla en «Cargando…»", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const ctx = await setup(browser);
+  await seedMeeting(ctx, `Entrevista ${ctx.run}`);
+  const { candidate } = ctx;
+  // Antes, la página del calendario llegaba justo cuando vencía el temporizador del esqueleto de secciones y a veces el
+  // esqueleto quedaba colgado hasta recargar. Se repite el recorrido: aviso → calendario, con el clic apenas carga.
+  for (let round = 0; round < 8; round++) {
+    await admin.from("notifications").insert({ user_id: ctx.candidateId, kind: "meeting_invited", data: { company: ctx.companyName, job_title: `Soporte ${ctx.run} ${round}` } });
+    await candidate.goto("/es/notificaciones");
+    await candidate.getByRole("link", { name: /te invitó a una reunión/ }).first().click();
+    await expect(candidate.getByRole("heading", { level: 1, name: /Calendario/ }), `vuelta ${round}`).toBeVisible({ timeout: 8_000 });
+    await expect(candidate.getByRole("status").filter({ hasText: "Cargando…" }), `vuelta ${round}`).toHaveCount(0);
+  }
 });
 
 whenOn("al descartar la postulación se cancelan las reuniones y ya no se puede agendar", async ({ browser }) => {

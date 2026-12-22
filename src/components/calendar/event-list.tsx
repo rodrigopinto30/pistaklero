@@ -4,10 +4,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { Skeleton } from "@/components/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { formatDay, type DayKey } from "@/lib/calendar/dates";
-import { type CalendarEvent, isPendingInvitation } from "@/lib/calendar/events";
+import { type CalendarEvent, isGuestOut, isPendingInvitation } from "@/lib/calendar/events";
 import { cn } from "@/lib/utils";
 import { formatSpan, formatTime } from "./format";
-import { KIND_STYLES, PENDING_CHIP } from "./kinds";
+import { GuestStatusPill } from "./guest-status";
+import { GUEST_OUT_TITLE, KIND_STYLES, PENDING_CHIP } from "./kinds";
 
 /** Un evento en una celda del mes o de la grilla: una línea con su hora y su título, del color de su tipo. */
 export function EventChip({ event, onOpen, className }: { event: CalendarEvent; onOpen: (event: CalendarEvent) => void; className?: string }) {
@@ -23,11 +24,12 @@ export function EventChip({ event, onOpen, className }: { event: CalendarEvent; 
     >
       <span className="sr-only">
         {pending && `${t("invitations.pendingLabel")}. `}
+        {event.guest && `${event.guest.name}: ${t(`invitations.guestPill.${event.guest.status}`)}. `}
         {t(`kinds.${event.kind}`)}:{" "}
       </span>
       <Icon aria-hidden="true" className="size-3 shrink-0" />
       {!event.allDay && <span className="shrink-0 tabular-nums">{formatTime(event.startsAt, locale)}</span>}
-      <span className="truncate">{event.title}</span>
+      <span className={cn("truncate", isGuestOut(event) && GUEST_OUT_TITLE)}>{event.title}</span>
     </button>
   );
 }
@@ -48,12 +50,22 @@ export function EventRow({ event, onOpen }: { event: CalendarEvent; onOpen: (eve
         <Icon className="size-4" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-medium break-words">{event.title}</span>
+        <span className={cn("font-medium break-words", isGuestOut(event) && GUEST_OUT_TITLE)}>{event.title}</span>
         <span className="text-sm text-muted-foreground">
           <span className="sr-only">{t(`kinds.${event.kind}`)}. </span>
           {formatSpan(event, locale, t("allDay"))}
           {event.location && ` · ${event.location}`}
         </span>
+        {/* A quién se invitó y qué respondió: pendiente, aceptada, rechazada o cancelada. */}
+        {event.guest && (
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <span className="break-words text-muted-foreground">
+              <span className="sr-only">{t("invitations.guestLabel")}: </span>
+              {event.guest.name}
+            </span>
+            <GuestStatusPill status={event.guest.status} />
+          </span>
+        )}
         {pending && <span className="text-sm font-medium text-foreground">{t("invitations.pendingLabel")}</span>}
       </span>
     </button>

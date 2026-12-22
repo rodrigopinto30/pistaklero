@@ -30,7 +30,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   // Oculto hasta que se habilite: ni siquiera lleva al ingreso, como si la página no existiera.
   if (!CALENDAR_ENABLED) notFound();
   const locale = (await getLocale()) as AppLocale;
-  await requireProfilePage(locale, "/calendar");
+  // Sin sesión, el ingreso vuelve a esta misma vista y fecha (la de la invitación: «?vista=agenda»), no a la de siempre.
+  const back = { vista: first(params.vista), fecha: first(params.fecha), nuevo: first(params.nuevo) };
+  await requireProfilePage(locale, { pathname: "/calendar", query: Object.fromEntries(Object.entries(back).filter(([, value]) => value)) });
   const t = await getTranslations("Calendar");
 
   const view = viewFromParam(first(params.vista));

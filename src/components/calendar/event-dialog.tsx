@@ -11,11 +11,12 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { notify } from "@/components/toaster";
 import { addDays, type DayKey, keyOfUtc, localDayKey, parseDayKey } from "@/lib/calendar/dates";
-import { type CalendarEvent, EVENT_KINDS, type EventInput, type EventKind } from "@/lib/calendar/events";
+import { type CalendarEvent, EVENT_KINDS, type EventInput, type EventKind, hasLiveGuest } from "@/lib/calendar/events";
 import type { FieldError, FormErrorCode } from "@/lib/forms";
 import { cn } from "@/lib/utils";
 import { formatWhen } from "./format";
 import { toLocal, timeOf } from "./form-utils";
+import { GuestStatusPill } from "./guest-status";
 import { InvitationDetail } from "./invitation-detail";
 import { KIND_STYLES } from "./kinds";
 import { DialogCloseButton, ModalDialog } from "./modal-dialog";
@@ -247,8 +248,9 @@ function EventDetail({
         {event.guest && (
           <div className="flex flex-col gap-0.5">
             <dt className="font-medium">{t("invitations.guestLabel")}</dt>
-            <dd className="break-words text-muted-foreground">
-              {event.guest.name} · {t(`invitations.guestStatus.${event.guest.status}`)}
+            <dd className="flex flex-wrap items-center gap-x-2 gap-y-1 break-words text-muted-foreground">
+              {event.guest.name}
+              <GuestStatusPill status={event.guest.status} />
             </dd>
           </div>
         )}
@@ -288,7 +290,7 @@ function EventDetail({
       {confirming ? (
         <div role="group" aria-labelledby={`${titleId}-confirm`} className="flex flex-col gap-3 rounded-xl bg-destructive/10 p-3">
           <p id={`${titleId}-confirm`} className="text-sm font-medium text-destructive">
-            {event.guest ? t("invitations.confirmDeleteGuest", { name: event.guest.name }) : t("detail.confirmDelete")}
+            {event.guest && hasLiveGuest(event) ? t("invitations.confirmDeleteGuest", { name: event.guest.name }) : t("detail.confirmDelete")}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="destructive" onClick={remove} disabled={pending}>
@@ -338,7 +340,7 @@ function EventForm({
   const [pending, startTransition] = useTransition();
   const editing = state.event?.id;
   // Una reunión con invitada siempre es una reunión con hora: sin tipo ni «todo el día».
-  const locked = Boolean(state.event?.guest);
+  const locked = Boolean(state.event && hasLiveGuest(state.event));
   // Un cumpleaños es de todo el día: al elegir ese tipo se marca solo (se puede desmarcar).
   const set = (patch: Partial<Values>) => setValues((current) => withMovedEnd(current, patch.kind === "birthday" && current.kind !== "birthday" ? { allDay: true, ...patch } : patch));
 
