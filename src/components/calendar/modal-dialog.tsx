@@ -58,7 +58,7 @@ export function ModalDialog({
   );
 }
 
-/** La «X» de arriba a la derecha de una ventana (44 px de toque). */
+/** La «X» de arriba a la derecha de una ventana (40 px de toque). */
 export function DialogCloseButton({ onClose }: { onClose: () => void }) {
   const t = useTranslations("Calendar");
   return (

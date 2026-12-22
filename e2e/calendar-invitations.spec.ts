@@ -40,14 +40,22 @@ async function setup(browser: Browser, viewport?: Viewport) {
 }
 
 /** Una reunión ya agendada (como si la empresa la hubiera creado desde Postulantes), para los tests que no prueban agendar. */
-async function seedMeeting(ctx: Awaited<ReturnType<typeof setup>>, title: string, { status = "pending" as "pending" | "accepted" } = {}) {
+async function seedMeeting(
+  ctx: Awaited<ReturnType<typeof setup>>,
+  title: string,
+  { status = "pending" as "pending" | "accepted", meetingUrl = MEET as string | null, startedAgo = false } = {}
+) {
   // Mañana al mediodía (hora de esta máquina): una hora que no cruza la medianoche, para que figure en un solo día.
+  // Con startedAgo, una reunión que empezó hace media hora (y dura una hora).
   const start = new Date();
-  start.setDate(start.getDate() + 1);
-  start.setHours(12, 0, 0, 0);
+  if (startedAgo) start.setTime(Date.now() - 30 * 60_000);
+  else {
+    start.setDate(start.getDate() + 1);
+    start.setHours(12, 0, 0, 0);
+  }
   const { data: event, error } = await admin
     .from("calendar_events")
-    .insert({ owner_id: ctx.recruiterId, kind: "meeting", title, description: SECRET, meeting_url: MEET, starts_at: start.toISOString(), ends_at: new Date(start.getTime() + 3_600_000).toISOString() })
+    .insert({ owner_id: ctx.recruiterId, kind: "meeting", title, description: SECRET, meeting_url: meetingUrl, starts_at: start.toISOString(), ends_at: new Date(start.getTime() + 3_600_000).toISOString() })
     .select("id")
     .single();
   if (error) throw error;
@@ -175,10 +183,20 @@ whenOn("en el celular la persona rechaza la invitación y la empresa ve que rech
   await candidate.getByRole("button", { name: new RegExp(`^${title}`) }).click();
   const detail = candidate.getByRole("dialog", { name: title });
   await expect(detail.getByRole("button", { name: "Aceptar" })).toBeVisible();
-  await expect(detail.getByText("El enlace de la videollamada se muestra cuando aceptás la invitación.")).toBeVisible();
+  await expect(detail.getByText("Si hay un enlace de videollamada, lo ves cuando aceptás la invitación.")).toBeVisible();
   expect(await noHorizontalScroll(candidate)).toBe(true);
   await expectNoA11yViolations(candidate);
+  // Rechazar pide confirmar: «Volver» deja todo como estaba y devuelve el foco a «Rechazar».
   await detail.getByRole("button", { name: "Rechazar" }).click();
+  await expect(detail.getByText("¿Rechazar esta reunión?")).toBeVisible();
+  await expect(detail.getByRole("button", { name: "Volver" })).toBeFocused();
+  expect(await noHorizontalScroll(candidate)).toBe(true);
+  await expectNoA11yViolations(candidate);
+  await detail.getByRole("button", { name: "Volver" }).click();
+  await expect(detail.getByRole("button", { name: "Rechazar" })).toBeFocused();
+  await expect(detail.getByRole("button", { name: "Aceptar" })).toBeVisible();
+  await detail.getByRole("button", { name: "Rechazar" }).click();
+  await detail.getByRole("button", { name: "Sí, rechazar" }).click();
   await expectToast(candidate, "Rechazaste la invitación.");
   await expect(candidate.getByRole("button", { name: new RegExp(`^${title}`) })).toHaveCount(0);
   await expect(pending).toHaveCount(0);
@@ -193,6 +211,65 @@ whenOn("en el celular la persona rechaza la invitación y la empresa ve que rech
   await expectNoA11yViolations(recruiter);
   const box = await dialog.boundingBox();
   expect(box!.width).toBeLessThanOrEqual(viewport.width);
+});
+
+whenOn("una reunión sin enlace no promete uno una vez aceptada, y una que ya empezó no se puede responder", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const ctx = await setup(browser);
+  const { candidate } = ctx;
+  const title = `Presencial ${ctx.run}`;
+  await seedMeeting(ctx, title, { meetingUrl: null });
+
+  await candidate.goto("/es/calendario?vista=agenda");
+  await candidate.getByRole("button", { name: new RegExp(`^${title}`) }).click();
+  const detail = candidate.getByRole("dialog", { name: title });
+  await expect(detail.getByText("Si hay un enlace de videollamada, lo ves cuando aceptás la invitación.")).toBeVisible();
+  await detail.getByRole("button", { name: "Aceptar" }).click();
+  await expectToast(candidate, "Aceptaste la invitación.");
+  // Recién cuando la página se refrescó (ya no hay pendientes) el chip trae el estado nuevo.
+  await expect(candidate.getByRole("region", { name: /invitación pendiente/ })).toHaveCount(0);
+  await candidate.getByRole("button", { name: new RegExp(`^${title}`) }).click();
+  const accepted = candidate.getByRole("dialog", { name: title });
+  await expect(accepted).toContainText("Aceptaste esta invitación");
+  // Aceptada y sin enlace: no hay fila de «Enlace» ni promesa de uno.
+  await expect(accepted.getByText("Enlace", { exact: true })).toHaveCount(0);
+  await expect(accepted.getByText("Si hay un enlace")).toHaveCount(0);
+  await candidate.keyboard.press("Escape");
+
+  // Una reunión que ya empezó: no sube al bloque de pendientes y su detalle no ofrece botones que van a fallar.
+  const started = `En curso ${ctx.run}`;
+  await seedMeeting(ctx, started, { startedAgo: true });
+  await candidate.goto("/es/calendario?vista=agenda");
+  await expect(candidate.getByRole("heading", { level: 1, name: /Calendario/ })).toBeVisible();
+  await expect(candidate.getByRole("region", { name: /invitación pendiente/ })).toHaveCount(0);
+  await candidate.getByRole("button", { name: new RegExp(`^${started}`) }).click();
+  const ongoing = candidate.getByRole("dialog", { name: started });
+  await expect(ongoing.getByText("Esta reunión ya empezó, así que ya no se puede responder.")).toBeVisible();
+  await expect(ongoing.getByRole("button", { name: "Aceptar" })).toHaveCount(0);
+  await expect(ongoing.getByRole("button", { name: "Rechazar" })).toHaveCount(0);
+});
+
+whenOn("a 320 px el formulario de agendar muestra la fecha completa y rechaza lo que ya pasó", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const ctx = await setup(browser, { width: 320, height: 640 });
+  const { recruiter } = ctx;
+  await recruiter.goto(ctx.applicantsUrl);
+  await card(recruiter).getByRole("button", { name: "Agendar reunión con Ana Pérez" }).click();
+  const dialog = recruiter.getByRole("dialog", { name: "Agendar reunión con Ana Pérez" });
+  const date = dialog.getByLabel("Fecha");
+  await expect(date).toBeVisible();
+  // En una pantalla angosta la fecha y la hora se apilan: la fecha tiene lugar para escribirse entera.
+  expect((await date.boundingBox())!.width).toBeGreaterThan(200);
+  await expectNoA11yViolations(recruiter);
+
+  // Hoy, con una hora que ya pasó: el error cae en la hora y lo explica.
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  await date.fill(today);
+  await dialog.getByLabel("Hora de inicio").fill("00:01");
+  await dialog.getByRole("button", { name: "Enviar invitación" }).click();
+  await expect(dialog.getByText("Elegí un día y una hora que todavía no pasaron.")).toBeVisible();
+  await expect(dialog.getByLabel("Hora de inicio")).toHaveAttribute("aria-invalid", "true");
 });
 
 whenOn("al descartar la postulación se cancelan las reuniones y ya no se puede agendar", async ({ browser }) => {

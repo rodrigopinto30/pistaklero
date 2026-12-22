@@ -61,7 +61,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 pt-3 pb-8">
       <BackLink fallback="/" leave="/calendar" />
-      <h1 className="text-3xl font-semibold tracking-tight">
+      <h1 id="calendar-title" tabIndex={-1} className="text-3xl font-semibold tracking-tight">
         {t("title")} <Emoji symbol="📅" />
       </h1>
       {/* Si la consulta falla, un calendario vacío parecería que se perdieron los eventos: se avisa. */}

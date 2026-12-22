@@ -30,9 +30,9 @@ describe("meetingInputSchema", () => {
 
   it("el inicio tiene que ser futuro y no pasar de un año", () => {
     const past = meetingInputSchema.safeParse({ ...input, startsAt: new Date(NOW - HOUR).toISOString(), endsAt: new Date(NOW).toISOString() });
-    expect(past.error?.issues[0]).toMatchObject({ path: ["startsAt"], message: "past_date" });
+    expect(past.error?.issues[0]).toMatchObject({ path: ["startsAt"], message: "meeting_past" });
     const far = meetingInputSchema.safeParse({ ...input, startsAt: new Date(NOW + 400 * DAY).toISOString(), endsAt: new Date(NOW + 400 * DAY + HOUR).toISOString() });
-    expect(far.error?.issues[0]).toMatchObject({ path: ["startsAt"], message: "invalid_date" });
+    expect(far.error?.issues[0]).toMatchObject({ path: ["startsAt"], message: "meeting_far" });
   });
 
   it("el fin va después del inicio y la reunión dura hasta 8 horas", () => {

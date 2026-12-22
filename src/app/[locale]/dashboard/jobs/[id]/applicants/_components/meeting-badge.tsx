@@ -17,9 +17,9 @@ export function MeetingBadge({ status, startsAt }: { status: "pending" | "accept
   const mounted = useSyncExternalStore(noSubscription, () => true, () => false);
   const when = mounted ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(startsAt)) : "";
   return (
-    <p className="inline-flex min-h-7 w-fit max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium">
+    <div className="inline-flex min-h-8 w-fit max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm font-medium">
       <CalendarClock aria-hidden="true" className="size-3.5 shrink-0" />
-      {mounted ? <span className="break-words">{t(status, { when })}</span> : <Skeleton className="h-4 w-44" />}
-    </p>
+      {mounted ? <span className="break-words">{t(status, { when })}</span> : <Skeleton className="h-5 w-44" />}
+    </div>
   );
 }

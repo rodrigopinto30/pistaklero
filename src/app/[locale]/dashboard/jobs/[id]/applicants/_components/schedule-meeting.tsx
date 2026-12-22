@@ -4,7 +4,7 @@ import { CalendarPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useId, useRef, useState, useTransition } from "react";
 import { scheduleMeeting } from "@/app/[locale]/calendar/invitation-actions";
-import { toLocal, timeOf } from "@/components/calendar/form-utils";
+import { dateBounds, toLocal, timeOf } from "@/components/calendar/form-utils";
 import { DialogCloseButton, ModalDialog } from "@/components/calendar/modal-dialog";
 import { Field } from "@/components/forms/field";
 import { notify } from "@/components/toaster";
@@ -81,6 +81,7 @@ function MeetingForm({
   const [errors, setErrors] = useState<Record<string, FieldError>>({});
   const [formError, setFormError] = useState<FormErrorCode | null>(null);
   const [pending, startTransition] = useTransition();
+  const [bounds] = useState(dateBounds);
   const set = (patch: Partial<Values>) => setValues((current) => ({ ...current, ...patch }));
 
   // Después de un error, el foco va al primer campo inválido.
@@ -96,7 +97,7 @@ function MeetingForm({
     const start = toLocal(values.date, values.time);
     if (!parseDayKey(values.date)) found.date = { code: "required" };
     else if (!start) found.time = { code: "required" };
-    else if (start.getTime() <= Date.now()) found.date = { code: "past_date" };
+    else if (start.getTime() <= Date.now()) found[values.date === bounds.min ? "time" : "date"] = { code: "meeting_past" };
     if (Object.keys(found).length > 0 || !start) return setErrors(found);
     setErrors({});
 
@@ -121,7 +122,8 @@ function MeetingForm({
         }
         // El servidor nombra los instantes; en pantalla son fecha, hora y duración.
         const { startsAt, endsAt, timezone, ...rest } = result.fieldErrors;
-        setErrors({ ...rest, ...(startsAt && { date: startsAt }), ...(endsAt && { duration: endsAt }) });
+        // Si el día elegido es hoy, lo que ya pasó es la hora.
+        setErrors({ ...rest, ...(startsAt && { [startsAt.code === "meeting_past" && values.date === bounds.min ? "time" : "date"]: startsAt }), ...(endsAt && { duration: endsAt }) });
         setFormError(result.formError ?? (timezone ? "unknown" : null));
       } catch {
         // Sin conexión: se conserva lo escrito y se avisa en el formulario.
@@ -144,9 +146,9 @@ function MeetingForm({
         {(p) => <Input {...p} value={values.title} maxLength={120} data-autofocus autoComplete="off" onChange={(event) => set({ title: event.target.value })} />}
       </Field>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_8.75rem] gap-3">
+      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-[minmax(0,1fr)_8.75rem]">
         <Field id={`${id}-date`} name="date" label={t("fields.date")} required error={errors.date}>
-          {(p) => <Input {...p} type="date" className="px-2" value={values.date} onChange={(event) => set({ date: event.target.value })} />}
+          {(p) => <Input {...p} type="date" className="px-2" min={bounds.min} max={bounds.max} value={values.date} onChange={(event) => set({ date: event.target.value })} />}
         </Field>
         <Field id={`${id}-time`} name="time" label={t("fields.time")} required error={errors.time}>
           {(p) => <Input {...p} type="time" className="px-2" value={values.time} onChange={(event) => set({ time: event.target.value })} />}
@@ -183,16 +185,16 @@ function MeetingForm({
 
       {(formError || Object.keys(errors).length > 0) && (
         <p role="alert" className="text-sm text-destructive">
-          {formError ? tForm(`errors.${formError}`) : tForm("errors.fix_fields")}
+          {formError === "limit_reached" ? t("errors.limit") : formError ? tForm(`errors.${formError}`) : tForm("errors.fix_fields")}
         </p>
       )}
 
       {/* El pie queda a la vista aunque el formulario no entre en la pantalla (celular con poca altura). */}
-      <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap justify-end gap-2 border-t border-border bg-card px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
-        <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+      <div className="sticky bottom-0 -mx-5 -mb-5 grid grid-cols-2 gap-2 border-t border-border bg-card px-5 py-3 sm:-mx-6 sm:-mb-6 sm:flex sm:flex-wrap sm:justify-end sm:px-6">
+        <Button type="button" variant="outline" className="max-[359px]:px-2 max-[359px]:text-[13px]" onClick={onClose} disabled={pending}>
           {t("cancel")}
         </Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" className="max-[359px]:px-2 max-[359px]:text-[13px]" disabled={pending}>
           {pending ? t("sending") : t("submit")}
         </Button>
       </div>

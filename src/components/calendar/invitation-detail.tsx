@@ -2,11 +2,12 @@
 
 import { Check, ExternalLink, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { respondToInvitation } from "@/app/[locale]/calendar/invitation-actions";
 import { notify } from "@/components/toaster";
 import { Button } from "@/components/ui/button";
 import type { CalendarEvent } from "@/lib/calendar/events";
+import { hasStarted } from "@/lib/calendar/invitations";
 import type { FormErrorCode } from "@/lib/forms";
 import { cn } from "@/lib/utils";
 import { formatWhen } from "./format";
@@ -45,6 +46,78 @@ export function useInvitationResponse(invitationId: string, onAnswered: () => vo
   return { answer, pending, error };
 }
 
+/**
+ * Aceptar y rechazar. Rechazar pide confirmar: desde la pantalla no hay forma de deshacerlo (la empresa tendría que volver a
+ * invitar) y un toque equivocado puede costar una entrevista. Los botones de las tarjetas llevan el título para lectores de
+ * pantalla.
+ */
+export function ResponseActions({
+  title,
+  canAccept,
+  declineLabel,
+  pending,
+  answer,
+  titleForScreenReaders = false,
+}: {
+  title: string;
+  canAccept: boolean;
+  declineLabel: string;
+  pending: boolean;
+  answer: (accept: boolean) => void;
+  titleForScreenReaders?: boolean;
+}) {
+  const t = useTranslations("Calendar");
+  const [confirming, setConfirming] = useState(false);
+  const declineButton = useRef<HTMLButtonElement>(null);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const questionId = useId();
+  const of = titleForScreenReaders ? <span className="sr-only"> {t("invitations.of", { title })}</span> : null;
+
+  // Al abrir la pregunta el foco va a «Volver» (la opción segura); al cerrarla, vuelve a «Rechazar».
+  const opened = useRef(false);
+  useEffect(() => {
+    if (confirming) backButton.current?.focus();
+    else if (opened.current) declineButton.current?.focus();
+    opened.current = true;
+  }, [confirming]);
+
+  if (confirming) {
+    return (
+      <div role="group" aria-labelledby={questionId} className="flex flex-col gap-2">
+        <p id={questionId} className="text-sm">
+          {t("invitations.declineConfirm")}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" className="max-sm:h-11" onClick={() => answer(false)} disabled={pending}>
+            <X aria-hidden="true" />
+            {t("invitations.declineYes")}
+            {of}
+          </Button>
+          <Button ref={backButton} type="button" className="max-sm:h-11" onClick={() => setConfirming(false)} disabled={pending}>
+            {t("invitations.declineBack")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-wrap gap-2">
+      {canAccept && (
+        <Button type="button" className="max-sm:h-11" onClick={() => answer(true)} disabled={pending}>
+          <Check aria-hidden="true" />
+          {t("invitations.accept")}
+          {of}
+        </Button>
+      )}
+      <Button ref={declineButton} type="button" variant="outline" className="max-sm:h-11" onClick={() => setConfirming(true)} disabled={pending}>
+        <X aria-hidden="true" />
+        {declineLabel}
+        {of}
+      </Button>
+    </div>
+  );
+}
+
 /** El detalle de una reunión a la que me invitaron: quién, cuándo, el mensaje y aceptar o rechazar. Sin editar ni borrar. */
 export function InvitationDetail({
   event,
@@ -65,6 +138,8 @@ export function InvitationDetail({
   if (!invitation) return null;
   const { icon: Icon, chip } = KIND_STYLES.meeting;
   const safeLink = /^https:\/\//.test(event.meetingUrl) ? event.meetingUrl : "";
+  // Una reunión que ya empezó no se puede responder: se dice en vez de ofrecer botones que van a fallar.
+  const started = hasStarted(event.startsAt);
 
   return (
     <div className="flex flex-col gap-4 p-5 sm:p-6">
@@ -95,23 +170,26 @@ export function InvitationDetail({
             <dd className="break-words text-muted-foreground">{event.location}</dd>
           </div>
         )}
-        <div className="flex flex-col gap-0.5">
-          <dt className="font-medium">{t("detail.link")}</dt>
-          <dd>
-            {safeLink ? (
-              <>
-                <a href={safeLink} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex max-w-full items-center gap-1.5 break-all text-primary underline-offset-4 hover:underline">
-                  <span>{t("detail.join")}</span>
-                  <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
-                  <span className="sr-only">{t("detail.newTab")}</span>
-                </a>
-                <span className="mt-0.5 block text-xs break-all text-muted-foreground">{safeLink}</span>
-              </>
-            ) : (
-              <span className="text-muted-foreground">{t("invitations.linkAfterAccept")}</span>
-            )}
-          </dd>
-        </div>
+        {/* El enlace llega recién al aceptar y puede no haber ninguno (reunión presencial): sin enlace aceptada, no hay fila. */}
+        {(safeLink || invitation.status === "pending") && (
+          <div className="flex flex-col gap-0.5">
+            <dt className="font-medium">{t("detail.link")}</dt>
+            <dd>
+              {safeLink ? (
+                <>
+                  <a href={safeLink} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex max-w-full items-center gap-1.5 break-all text-primary underline-offset-4 hover:underline">
+                    <span>{t("detail.join")}</span>
+                    <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+                    <span className="sr-only">{t("detail.newTab")}</span>
+                  </a>
+                  <span className="mt-0.5 block text-xs break-all text-muted-foreground">{safeLink}</span>
+                </>
+              ) : (
+                <span className="text-muted-foreground">{t("invitations.linkAfterAccept")}</span>
+              )}
+            </dd>
+          </div>
+        )}
         {invitation.message && (
           <div className="flex flex-col gap-0.5">
             <dt className="font-medium">{t("invitations.messageFrom", { who: invitation.organizerName })}</dt>
@@ -126,18 +204,17 @@ export function InvitationDetail({
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        {invitation.status === "pending" && (
-          <Button type="button" onClick={() => answer(true)} disabled={pending}>
-            <Check aria-hidden="true" />
-            {t("invitations.accept")}
-          </Button>
-        )}
-        <Button type="button" variant="outline" onClick={() => answer(false)} disabled={pending}>
-          <X aria-hidden="true" />
-          {invitation.status === "pending" ? t("invitations.decline") : t("invitations.cantGo")}
-        </Button>
-      </div>
+      {started ? (
+        <p className="text-sm text-muted-foreground">{t("invitations.started")}</p>
+      ) : (
+        <ResponseActions
+          title={event.title}
+          canAccept={invitation.status === "pending"}
+          declineLabel={invitation.status === "pending" ? t("invitations.decline") : t("invitations.cantGo")}
+          pending={pending}
+          answer={answer}
+        />
+      )}
     </div>
   );
 }

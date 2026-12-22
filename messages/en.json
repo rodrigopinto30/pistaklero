@@ -146,6 +146,8 @@
       "invalid_url": "Enter a valid web address, for example github.com/your-user.",
       "invalid_date": "Enter a valid date, as mm/dd/yyyy.",
       "past_date": "That date has passed: pick another one or remove it.",
+      "meeting_past": "Pick a day and time that haven't passed yet.",
+      "meeting_far": "You can schedule up to a year ahead.",
       "amount_positive": "Enter an amount greater than 0, numbers only.",
       "too_many_gifs": "Up to 3 GIFs per text: remove one.",
       "countries_required": "Choose at least one region or country, or select “Not specified” or “Global”.",
@@ -1069,7 +1071,7 @@
       "button": "Schedule meeting",
       "with": "with {name}",
       "title": "Schedule a meeting with {name}",
-      "intro": "{name} receives an invitation and sees it in their calendar, with the date, place and your message. The video call link is shown once they accept.",
+      "intro": "{name} receives an invitation and sees it in their calendar, with the date, place and your message.",
       "defaultTitle": "Meeting: {job}",
       "fields": {
         "title": "Title",
@@ -1079,11 +1081,14 @@
         "durationOption": "{minutes} minutes",
         "meetingUrl": "Video call link",
         "meetingUrlHint": "Paste the Meet, Zoom or other video call link. {name} only sees it after accepting the invitation.",
-        "location": "Place",
+        "location": "Location",
         "message": "Message for {name}",
         "messageHint": "{name} reads it together with the invitation.",
         "notes": "Private notes",
-        "notesHint": "Only you see them in your calendar: {name} does not receive them."
+        "notesHint": "Only you can see them, in your calendar: {name} does not receive them."
+      },
+      "errors": {
+        "limit": "You reached the maximum: up to 3 active meetings with the same person and 30 invitations per day."
       },
       "submit": "Send invitation",
       "sending": "Sending…",
@@ -2451,7 +2456,12 @@
         "pending": "Waiting for your answer",
         "accepted": "You accepted this invitation"
       },
-      "linkAfterAccept": "The video call link is shown once you accept the invitation.",
+      "linkAfterAccept": "If there is a video call link, you'll see it once you accept the invitation.",
+      "pendingHint": "Until you answer, they appear in your calendar with a dashed outline.",
+      "started": "This meeting has already started, so it can no longer be answered.",
+      "declineConfirm": "Decline this meeting? This can't be undone from here: if you change your mind, ask the company to invite you again.",
+      "declineYes": "Yes, decline",
+      "declineBack": "Go back",
       "messageFrom": "Message from {who}",
       "guestLabel": "Invitation sent to",
       "guestStatus": {

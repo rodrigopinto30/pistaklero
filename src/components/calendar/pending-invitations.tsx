@@ -1,14 +1,12 @@
 "use client";
 
-import { Check, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Skeleton } from "@/components/page-skeleton";
-import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import type { CalendarEvent } from "@/lib/calendar/events";
 import { formatWhen } from "./format";
-import { inviterLabel, useInvitationResponse } from "./invitation-detail";
+import { inviterLabel, ResponseActions, useInvitationResponse } from "./invitation-detail";
 
 const noSubscription = () => () => {};
 
@@ -18,12 +16,20 @@ const noSubscription = () => () => {};
  */
 export function PendingInvitations({ invitations }: { invitations: CalendarEvent[] }) {
   const t = useTranslations("Calendar");
+  // Al responder, la tarjeta con el foco desaparece: el foco pasa al título del bloque (o al del calendario si no queda ninguna).
+  const previous = useRef(invitations.length);
+  useEffect(() => {
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (invitations.length < previous.current && lost) (document.getElementById("pending-invitations") ?? document.getElementById("calendar-title"))?.focus();
+    previous.current = invitations.length;
+  }, [invitations.length]);
   if (invitations.length === 0) return null;
   return (
     <section aria-labelledby="pending-invitations" className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-primary bg-card p-4">
-      <h2 id="pending-invitations" className="text-lg font-semibold">
+      <h2 id="pending-invitations" tabIndex={-1} className="text-lg font-semibold">
         {t("invitations.pendingTitle", { count: invitations.length })}
       </h2>
+      <p className="-mt-2 text-sm text-muted-foreground">{t("invitations.pendingHint")}</p>
       <ul className="flex flex-col gap-3">
         {invitations.map((event) => (
           <li key={event.invitation?.id ?? event.id}>
@@ -53,7 +59,7 @@ function PendingCard({ event }: { event: CalendarEvent }) {
         {mounted ? (
           <p className="text-sm text-muted-foreground">{formatWhen(event, locale, t("allDay"))}</p>
         ) : (
-          <Skeleton className="h-5 w-56 max-w-full" />
+          <Skeleton className="h-10 w-56 max-w-full sm:h-5" />
         )}
         {invitation.message && <p className="text-sm break-words whitespace-pre-wrap">{invitation.message}</p>}
         {error && (
@@ -62,17 +68,8 @@ function PendingCard({ event }: { event: CalendarEvent }) {
           </p>
         )}
       </div>
-      <div className="flex shrink-0 flex-wrap gap-2">
-        <Button type="button" size="sm" onClick={() => answer(true)} disabled={pending}>
-          <Check aria-hidden="true" />
-          {t("invitations.accept")}
-          <span className="sr-only"> {t("invitations.of", { title: event.title })}</span>
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => answer(false)} disabled={pending}>
-          <X aria-hidden="true" />
-          {t("invitations.decline")}
-          <span className="sr-only"> {t("invitations.of", { title: event.title })}</span>
-        </Button>
+      <div className="shrink-0 sm:max-w-72">
+        <ResponseActions title={event.title} canAccept declineLabel={t("invitations.decline")} pending={pending} answer={answer} titleForScreenReaders />
       </div>
     </div>
   );

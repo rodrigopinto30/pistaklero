@@ -407,7 +407,7 @@ function EventForm({
         </label>
       </div>
 
-      <div className={cn("grid gap-3", values.allDay ? "grid-cols-1" : "grid-cols-[minmax(0,1fr)_8.75rem]")}>
+      <div className={cn("grid gap-3", values.allDay ? "grid-cols-1" : "grid-cols-1 min-[360px]:grid-cols-[minmax(0,1fr)_8.75rem]")}>
         <Field id={`${id}-start-date`} name="startDate" label={t("form.startDate")} required error={errors.startDate}>
           {(p) => <Input {...p} type="date" className="px-2" value={values.startDate} onChange={(event) => set({ startDate: event.target.value })} />}
         </Field>

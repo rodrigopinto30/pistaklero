@@ -146,6 +146,8 @@
       "invalid_url": "Escribí una dirección web válida, por ejemplo github.com/tu-usuario.",
       "invalid_date": "Escribí una fecha válida, con el formato dd/mm/aaaa.",
       "past_date": "Esa fecha ya pasó: elegí otra o quitala.",
+      "meeting_past": "Elegí un día y una hora que todavía no pasaron.",
+      "meeting_far": "Se puede agendar hasta con un año de anticipación.",
       "amount_positive": "Escribí un monto mayor a 0, solo con números.",
       "too_many_gifs": "Hasta 3 GIFs por texto: sacá alguno.",
       "countries_required": "Elegí al menos una región o un país, o marcá «Sin especificar» o «Global».",
@@ -1069,7 +1071,7 @@
       "button": "Agendar reunión",
       "with": "con {name}",
       "title": "Agendar reunión con {name}",
-      "intro": "{name} recibe una invitación y la ve en su calendario, con la fecha, el lugar y tu mensaje. El enlace de la videollamada se muestra cuando acepta.",
+      "intro": "{name} recibe una invitación y la ve en su calendario, con la fecha, el lugar y tu mensaje.",
       "defaultTitle": "Reunión: {job}",
       "fields": {
         "title": "Título",
@@ -1083,7 +1085,10 @@
         "message": "Mensaje para {name}",
         "messageHint": "Lo lee {name} junto con la invitación.",
         "notes": "Notas privadas",
-        "notesHint": "Solo las ves vos en tu calendario: {name} no las recibe."
+        "notesHint": "Solo vos las ves, en tu calendario: {name} no las recibe."
+      },
+      "errors": {
+        "limit": "Llegaste al máximo: hasta 3 reuniones activas con la misma persona y 30 invitaciones por día."
       },
       "submit": "Enviar invitación",
       "sending": "Enviando…",
@@ -1975,7 +1980,7 @@
       "complete_profile_industry": "Completá la página de la empresa: elegí su industria.",
       "feature_job_schedule": "Novedad para tus ofertas: ahora podés indicar el horario y la zona horaria (quien las mira lo ve también en su hora), elegir entre todos los países y marcar «Contractor». Tocá para editarlas.",
       "feature_generic": "Hay novedades en Pistaklero.",
-      "meeting_invited": "{company} te invitó a una reunión por «{job}». Respondé desde tu calendario.",
+      "meeting_invited": "{company} te invitó a una reunión para «{job}». Respondé desde tu calendario.",
       "meeting_accepted": "{name} aceptó la reunión «{title}».",
       "meeting_declined": "{name} rechazó la reunión «{title}».",
       "meeting_changed": "{company} cambió la reunión «{title}». Tenés que volver a responder.",
@@ -2451,7 +2456,12 @@
         "pending": "Esperando tu respuesta",
         "accepted": "Aceptaste esta invitación"
       },
-      "linkAfterAccept": "El enlace de la videollamada se muestra cuando aceptás la invitación.",
+      "linkAfterAccept": "Si hay un enlace de videollamada, lo ves cuando aceptás la invitación.",
+      "pendingHint": "Hasta que respondas, se ven en tu calendario con borde punteado.",
+      "started": "Esta reunión ya empezó, así que ya no se puede responder.",
+      "declineConfirm": "¿Rechazar esta reunión? Desde acá no se puede deshacer: si cambiás de idea, pedile a la empresa que te vuelva a invitar.",
+      "declineYes": "Sí, rechazar",
+      "declineBack": "Volver",
       "messageFrom": "Mensaje de {who}",
       "guestLabel": "Invitación para",
       "guestStatus": {

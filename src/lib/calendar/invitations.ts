@@ -21,8 +21,8 @@ export const meetingInputSchema = eventFields
   .superRefine((value, context) => {
     const [start, end] = [Date.parse(value.startsAt), Date.parse(value.endsAt)];
     if (Number.isNaN(start) || Number.isNaN(end)) return;
-    if (start <= Date.now()) context.addIssue({ code: "custom", path: ["startsAt"], message: "past_date" });
-    else if (start > Date.now() + MEETING_MAX_AHEAD_MS) context.addIssue({ code: "custom", path: ["startsAt"], message: "invalid_date" });
+    if (start <= Date.now()) context.addIssue({ code: "custom", path: ["startsAt"], message: "meeting_past" });
+    else if (start > Date.now() + MEETING_MAX_AHEAD_MS) context.addIssue({ code: "custom", path: ["startsAt"], message: "meeting_far" });
     if (end <= start) context.addIssue({ code: "custom", path: ["endsAt"], message: "end_before_start" });
     else if (end - start > MEETING_MAX_MS) context.addIssue({ code: "custom", path: ["endsAt"], message: "invalid" });
     if (value.timezone && !canonicalTimeZone(value.timezone)) {
@@ -107,4 +107,9 @@ export function nextMeeting(
     )
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   return upcoming.find((meeting) => meeting.status !== "declined") ?? upcoming[0] ?? null;
+}
+
+/** Si la reunión ya empezó (desde ahí ya no se puede responder). */
+export function hasStarted(startsAt: string, now: number = Date.now()): boolean {
+  return Date.parse(startsAt) <= now;
 }

@@ -50,12 +50,12 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   const { estado } = await searchParams;
   const tab: Tab = (Object.keys(TABS) as Tab[]).find((key) => key === estado) ?? "received";
 
-  const [{ data: applications }, { data: questions }, t, tTabs, tProfile, format] = await Promise.all([
+  const [{ data: applications, error: applicationsError }, { data: questions }, t, tTabs, tProfile, format] = await Promise.all([
     supabase
       .from("applications")
       // Con el perfil, para ver qué requisitos cumple (las reglas de la base dejan leer el de quien se postuló).
       .select(
-        "id, status, created_at, candidate_id, application_cvs(application_id), application_answers(question_id, answer_text, answer_option), application_events(to_status, created_at), meeting_invitations(status, calendar_events(starts_at)), candidates(headline, slug, availability, languages, people(full_name), candidate_skills(skills(name_es, name_en)), candidate_experiences(title, company_name, description), candidate_projects(title, description), candidate_achievements(title, description, result), candidate_education(degree, institution))"
+        "id, status, created_at, candidate_id, application_cvs(application_id), application_answers(question_id, answer_text, answer_option), application_events(to_status, created_at), candidates(headline, slug, availability, languages, people(full_name), candidate_skills(skills(name_es, name_en)), candidate_experiences(title, company_name, description), candidate_projects(title, description), candidate_achievements(title, description, result), candidate_education(degree, institution))"
       )
       .eq("job_id", id)
       .order("created_at", { ascending: true }),
@@ -67,6 +67,8 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   ]);
   const [tJobs, tMatch] = await Promise.all([getTranslations("Jobs.requirements"), getTranslations("Applicants.matches")]);
 
+  // Si la consulta falla no se muestra «sin postulantes»: sería mentirle a la empresa.
+  if (applicationsError) throw new Error("No se pudieron cargar las postulaciones.");
   const all = applications ?? [];
   const visible = all.filter((a) => (TABS[tab] as readonly string[]).includes(a.status));
   // Solo vuelven las expectativas que la candidata eligió compartir con las empresas donde se postula (RLS).
@@ -79,10 +81,14 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   const choiceQuestions = (questions ?? []).filter((q) => q.type === "single_choice" && (q.options ?? []).length > 0);
   const jobSalary = { min: job.salary_min, max: job.salary_max, currency: job.salary_currency, period: job.salary_period, basis: job.salary_basis };
 
-  // La próxima reunión de cada postulación (la que organizó esta cuenta: la agenda es personal).
+  // La próxima reunión de cada postulación (la que organizó esta cuenta: la agenda es personal). Se pide aparte y solo con
+  // el calendario prendido: así esta pantalla no depende de la tabla de invitaciones mientras está oculto.
+  const { data: invitations } = CALENDAR_ENABLED && all.length
+    ? await supabase.from("meeting_invitations").select("application_id, status, calendar_events(starts_at)").in("application_id", all.map((a) => a.id))
+    : { data: [] };
   const nextMeetings = new Map<string, NextMeeting>();
   for (const application of all) {
-    const next = nextMeeting(application.meeting_invitations);
+    const next = nextMeeting((invitations ?? []).filter((invitation) => invitation.application_id === application.id));
     if (next) nextMeetings.set(application.id, next);
   }
 

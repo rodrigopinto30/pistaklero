@@ -27,6 +27,8 @@ const CUSTOM_CODES = [
   "timezone_required",
   "invalid_time",
   "invalid_timezone",
+  "meeting_past",
+  "meeting_far",
 ] as const;
 export type FieldErrorCode = "required" | "too_short" | "too_long" | "invalid" | (typeof CUSTOM_CODES)[number];
 export type FieldError = { code: FieldErrorCode; limit?: number };
