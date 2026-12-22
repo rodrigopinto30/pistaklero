@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { CALENDAR_ENABLED } from "@/lib/calendar/enabled";
 import { type CalendarEvent, EVENT_COLUMNS, eventInputSchema, toEvent } from "@/lib/calendar/events";
+import { toInvitedEvent } from "@/lib/calendar/invitations";
 import { dbErrorCode, type FieldError, type FormErrorCode, zodFieldErrors } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { canonicalTimeZone } from "@/lib/timezones";
@@ -67,21 +68,24 @@ const rangeSchema = z
   .object({ from: z.iso.datetime({ offset: true }), to: z.iso.datetime({ offset: true }) })
   .refine(({ from, to }) => Date.parse(to) > Date.parse(from) && Date.parse(to) - Date.parse(from) <= 10 * 86_400_000);
 
-/** Lo que cae en un rango corto (hasta 10 días): lo usa el panel rápido del encabezado. */
+/** Lo que cae en un rango corto (hasta 10 días): lo usa el panel rápido del encabezado. Incluye las reuniones a las que me invitaron. */
 export async function eventsBetween(from: unknown, to: unknown): Promise<{ status: "ok"; events: CalendarEvent[] } | { status: "error" }> {
   const profile = await getCurrentProfile();
   const parsed = rangeSchema.safeParse({ from, to });
   if (!CALENDAR_ENABLED || !profile || !parsed.success) return { status: "error" };
   const earliestStart = new Date(Date.parse(parsed.data.from) - 32 * 86_400_000).toISOString();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("calendar_events")
-    .select(EVENT_COLUMNS)
-    .lt("starts_at", parsed.data.to)
-    .gte("ends_at", parsed.data.from)
-    .gte("starts_at", earliestStart)
-    .order("starts_at")
-    .limit(100);
-  if (error) return { status: "error" };
-  return { status: "ok", events: data.map(toEvent) };
+  const [own, invited] = await Promise.all([
+    supabase
+      .from("calendar_events")
+      .select(EVENT_COLUMNS)
+      .lt("starts_at", parsed.data.to)
+      .gte("ends_at", parsed.data.from)
+      .gte("starts_at", earliestStart)
+      .order("starts_at")
+      .limit(100),
+    supabase.rpc("my_invited_events", { p_from: parsed.data.from, p_to: parsed.data.to }),
+  ]);
+  if (own.error || invited.error) return { status: "error" };
+  return { status: "ok", events: [...own.data.map(toEvent), ...invited.data.map(toInvitedEvent)] };
 }

@@ -41,7 +41,10 @@ export type FormErrorCode =
   | "file_type"
   | "required_file"
   | "unverified_limit"
-  | "expired";
+  | "expired"
+  // Reuniones con invitación: no se puede invitar (sin decir por qué) o la reunión ya pasó.
+  | "unavailable"
+  | "meeting_passed";
 
 export type FormState =
   | { status: "idle" }
