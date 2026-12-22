@@ -869,14 +869,14 @@ isOneToOne: false
                   ]
                 },"meeting_invitations": {
                   Row: {
-                    "application_id": string | null,"changed_notice_at": string | null,"company_name": string,"created_at": string,"event_id": string | null,"id": string,"invitee_id": string,"invitee_name": string,"message": string | null,"organizer_id": string,"organizer_name": string,"responded_at": string | null,"status": Database["public"]['Enums']["meeting_invitation_status"]
+                    "application_id": string | null,"changed_notice_at": string | null,"company_name": string,"created_at": string,"event_id": string | null,"id": string,"invitee_id": string,"invitee_name": string,"message": string | null,"organizer_id": string,"organizer_name": string,"responded_at": string | null,"response_message": string | null,"status": Database["public"]['Enums']["meeting_invitation_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "application_id"?: string | null,"changed_notice_at"?: string | null,"company_name": string,"created_at"?: string,"event_id"?: string | null,"id"?: string,"invitee_id": string,"invitee_name": string,"message"?: string | null,"organizer_id": string,"organizer_name": string,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_invitation_status"]
+                    "application_id"?: string | null,"changed_notice_at"?: string | null,"company_name": string,"created_at"?: string,"event_id"?: string | null,"id"?: string,"invitee_id": string,"invitee_name": string,"message"?: string | null,"organizer_id": string,"organizer_name": string,"responded_at"?: string | null,"response_message"?: string | null,"status"?: Database["public"]['Enums']["meeting_invitation_status"]
                   }
                   Update: {
-                    "application_id"?: string | null,"changed_notice_at"?: string | null,"company_name"?: string,"created_at"?: string,"event_id"?: string | null,"id"?: string,"invitee_id"?: string,"invitee_name"?: string,"message"?: string | null,"organizer_id"?: string,"organizer_name"?: string,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_invitation_status"]
+                    "application_id"?: string | null,"changed_notice_at"?: string | null,"company_name"?: string,"created_at"?: string,"event_id"?: string | null,"id"?: string,"invitee_id"?: string,"invitee_name"?: string,"message"?: string | null,"organizer_id"?: string,"organizer_name"?: string,"responded_at"?: string | null,"response_message"?: string | null,"status"?: Database["public"]['Enums']["meeting_invitation_status"]
                   }
                   Relationships: [
                     {
@@ -1727,7 +1727,7 @@ isOneToOne: false
 { Args: { "p_post_id": string,"p_reason": Database["public"]['Enums']["post_report_reason"] }; Returns: undefined
                            },
 "respond_to_invitation":
-{ Args: { "p_accept": boolean,"p_invitation": string }; Returns: undefined
+{ Args: { "p_accept": boolean,"p_invitation": string,"p_message"?: string }; Returns: undefined
                            },
 "round_salary":
 { Args: { "p_value": number }; Returns: number

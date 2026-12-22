@@ -66,6 +66,13 @@ export function EventRow({ event, onOpen }: { event: CalendarEvent; onOpen: (eve
             <GuestStatusPill status={event.guest.status} />
           </span>
         )}
+        {/* Lo que dejó escrito al rechazar: una vista previa de dos renglones, sin saltos (entero en el detalle). Se oculta a
+            los lectores de pantalla: hasta 500 letras no caben en el nombre de un botón; lo leen en el detalle. */}
+        {event.guest?.reply && (
+          <span aria-hidden="true" className="mt-1 line-clamp-2 text-sm break-words text-muted-foreground">
+            {t("invitations.replyQuote", { text: event.guest.reply })}
+          </span>
+        )}
         {pending && <span className="text-sm font-medium text-foreground">{t("invitations.pendingLabel")}</span>}
       </span>
     </button>

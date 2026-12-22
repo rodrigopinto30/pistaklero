@@ -157,8 +157,9 @@ export function EventDialog({
   const t = useTranslations("Calendar");
 
   return (
-    // El detalle se cierra con un clic en el fondo; el formulario no (se perdería lo escrito).
-    <ModalDialog open={state !== null} onClose={onClose} labelledBy={`${id}-title`} backdropCloses={state?.mode === "detail"}>
+    // El detalle se cierra con un clic en el fondo; el formulario no (se perdería lo escrito). Tampoco el de una invitación:
+    // al rechazar se puede escribir un mensaje para la empresa y un toque afuera lo borraría sin avisar.
+    <ModalDialog open={state !== null} onClose={onClose} labelledBy={`${id}-title`} backdropCloses={state?.mode === "detail" && !state.event.invitation}>
       {state?.mode === "detail" &&
         (state.event.invitation ? (
           <InvitationDetail key={state.event.id} event={state.event} titleId={`${id}-title`} onClose={onClose} onDone={onDone} />
@@ -252,6 +253,12 @@ function EventDetail({
               {event.guest.name}
               <GuestStatusPill status={event.guest.status} />
             </dd>
+          </div>
+        )}
+        {event.guest?.reply && (
+          <div className="flex flex-col gap-0.5">
+            <dt className="font-medium">{t("invitations.messageFrom", { who: event.guest.name })}</dt>
+            <dd className="break-words whitespace-pre-wrap text-muted-foreground">{event.guest.reply}</dd>
           </div>
         )}
         {event.location && (

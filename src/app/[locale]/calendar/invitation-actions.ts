@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { CALENDAR_ENABLED } from "@/lib/calendar/enabled";
-import { meetingErrorCode, meetingInputSchema } from "@/lib/calendar/invitations";
+import { declineMessageSchema, meetingErrorCode, meetingInputSchema } from "@/lib/calendar/invitations";
 import type { FieldError, FormErrorCode } from "@/lib/forms";
 import { zodFieldErrors } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
@@ -47,16 +47,23 @@ export async function scheduleMeeting(input: unknown): Promise<ScheduleResult> {
   return { status: "scheduled" };
 }
 
-const responseSchema = z.object({ id: z.uuid(), accept: z.boolean() });
+const responseSchema = z.object({ id: z.uuid(), accept: z.boolean(), message: declineMessageSchema.optional() });
 
-/** La persona invitada acepta o rechaza (puede cambiar de opinión mientras la reunión sea futura). */
-export async function respondToInvitation(invitationId: unknown, accept: unknown): Promise<RespondResult> {
+/**
+ * La persona invitada acepta o rechaza (puede cambiar de opinión mientras la reunión sea futura). Al rechazar puede dejar un
+ * mensaje para quien la invitó; al aceptar, el mensaje no cuenta.
+ */
+export async function respondToInvitation(invitationId: unknown, accept: unknown, message?: unknown): Promise<RespondResult> {
   const profile = await getCurrentProfile();
-  const parsed = responseSchema.safeParse({ id: invitationId, accept });
+  const parsed = responseSchema.safeParse({ id: invitationId, accept, message: message ?? undefined });
   if (!CALENDAR_ENABLED || !profile || profile.suspended_at || !parsed.success) return { status: "error", formError: "unknown" };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("respond_to_invitation", { p_invitation: parsed.data.id, p_accept: parsed.data.accept });
+  const { error } = await supabase.rpc("respond_to_invitation", {
+    p_invitation: parsed.data.id,
+    p_accept: parsed.data.accept,
+    p_message: parsed.data.accept ? undefined : parsed.data.message || undefined,
+  });
   if (error) return { status: "error", formError: meetingErrorCode(error) };
   return { status: "answered" };
 }

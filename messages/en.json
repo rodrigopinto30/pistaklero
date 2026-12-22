@@ -1983,6 +1983,7 @@
       "meeting_invited": "{company} invited you to a meeting about “{job}”. Answer from your calendar.",
       "meeting_accepted": "{name} accepted the meeting “{title}”.",
       "meeting_declined": "{name} declined the meeting “{title}”.",
+      "meeting_declined_message": "{name} declined the meeting “{title}” and left you a message.",
       "meeting_changed": "{company} changed the meeting “{title}”. You need to answer again.",
       "meeting_cancelled": "{company} cancelled the meeting “{title}”."
     }
@@ -2460,6 +2461,9 @@
       "pendingHint": "Until you answer, they appear in your calendar with a dashed outline.",
       "started": "This meeting has already started, so it can no longer be answered.",
       "declineConfirm": "Decline this meeting? This can't be undone from here: if you change your mind, ask the company to invite you again.",
+      "declineMessage": "Message for the company",
+      "declineMessageHint": "For example, why you can't make it or what other time works for you. The person who invited you reads it.",
+      "replyQuote": "“{text}”",
       "declineYes": "Yes, decline",
       "declineBack": "Go back",
       "messageFrom": "Message from {who}",

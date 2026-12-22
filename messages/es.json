@@ -1983,6 +1983,7 @@
       "meeting_invited": "{company} te invitó a una reunión para «{job}». Respondé desde tu calendario.",
       "meeting_accepted": "{name} aceptó la reunión «{title}».",
       "meeting_declined": "{name} rechazó la reunión «{title}».",
+      "meeting_declined_message": "{name} rechazó la reunión «{title}» y te dejó un mensaje.",
       "meeting_changed": "{company} cambió la reunión «{title}». Tenés que volver a responder.",
       "meeting_cancelled": "{company} canceló la reunión «{title}»."
     }
@@ -2460,6 +2461,9 @@
       "pendingHint": "Hasta que respondas, se ven en tu calendario con borde punteado.",
       "started": "Esta reunión ya empezó, así que ya no se puede responder.",
       "declineConfirm": "¿Rechazar esta reunión? Desde acá no se puede deshacer: si cambiás de idea, pedile a la empresa que te vuelva a invitar.",
+      "declineMessage": "Mensaje para la empresa",
+      "declineMessageHint": "Por ejemplo, por qué no podés o qué otro horario te viene bien. Lo lee quien te invitó.",
+      "replyQuote": "«{text}»",
       "declineYes": "Sí, rechazar",
       "declineBack": "Volver",
       "messageFrom": "Mensaje de {who}",

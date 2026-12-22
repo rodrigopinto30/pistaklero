@@ -52,7 +52,8 @@ function PendingCard({ event }: { event: CalendarEvent }) {
   if (!invitation) return null;
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-3 sm:flex-row sm:items-start sm:justify-between">
+    // Al pedir la confirmación de rechazar (con su caja de texto) los botones pasan abajo, a todo el ancho.
+    <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-3 sm:flex-row sm:items-start sm:justify-between sm:has-[[role=group]]:flex-col sm:has-[[role=group]]:items-stretch">
       <div className="flex min-w-0 flex-col gap-1">
         <p className="font-medium break-words">{event.title}</p>
         <p className="text-sm text-muted-foreground">{t("invitations.from", { who: inviterLabel(invitation.organizerName, invitation.companyName) })}</p>
@@ -68,7 +69,7 @@ function PendingCard({ event }: { event: CalendarEvent }) {
           </p>
         )}
       </div>
-      <div className="shrink-0 sm:max-w-72">
+      <div className="shrink-0 sm:max-w-72 sm:has-[[role=group]]:max-w-none">
         <ResponseActions title={event.title} canAccept declineLabel={t("invitations.decline")} pending={pending} answer={answer} titleForScreenReaders />
       </div>
     </div>

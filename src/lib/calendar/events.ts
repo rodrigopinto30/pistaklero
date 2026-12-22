@@ -23,14 +23,14 @@ export type CalendarEvent = {
   /** Si soy la persona invitada: de quién es la reunión y qué respondí (el evento no es mío). */
   invitation?: { id: string; status: "pending" | "accepted"; message: string; organizerName: string; companyName: string };
   /** Si soy quien organiza: a quién invité y qué respondió. */
-  guest?: { name: string; status: InvitationStatus };
+  guest?: { name: string; status: InvitationStatus; /** Lo que escribió al rechazar ("" si no escribió nada). */ reply: string };
 };
 
 /** Las columnas que se piden a la base (una sola lista para todas las consultas). */
 export const EVENT_COLUMNS = "id, kind, title, description, location, meeting_url, all_day, starts_at, ends_at, timezone";
 
 /** Lo mismo, con a quién se invitó (solo la agenda propia lo muestra; el panel rápido no lo necesita). */
-export const EVENT_WITH_GUEST_COLUMNS = "id, kind, title, description, location, meeting_url, all_day, starts_at, ends_at, timezone, meeting_invitations(status, invitee_name)";
+export const EVENT_WITH_GUEST_COLUMNS = "id, kind, title, description, location, meeting_url, all_day, starts_at, ends_at, timezone, meeting_invitations(status, invitee_name, response_message)";
 
 type EventRow = {
   id: string;
@@ -43,7 +43,7 @@ type EventRow = {
   starts_at: string;
   ends_at: string;
   timezone: string | null;
-  meeting_invitations?: { status: InvitationStatus; invitee_name: string }[] | null;
+  meeting_invitations?: { status: InvitationStatus; invitee_name: string; response_message?: string | null }[] | null;
 };
 
 export function toEvent(row: EventRow): CalendarEvent {
@@ -61,7 +61,7 @@ export function toEvent(row: EventRow): CalendarEvent {
     startsAt: new Date(row.starts_at).toISOString(),
     endsAt: new Date(row.ends_at).toISOString(),
     timezone: row.timezone,
-    ...(invited && { guest: { name: invited.invitee_name, status: invited.status } }),
+    ...(invited && { guest: { name: invited.invitee_name, status: invited.status, reply: invited.response_message ?? "" } }),
   };
 }
 

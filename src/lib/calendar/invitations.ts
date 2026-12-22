@@ -32,6 +32,9 @@ export const meetingInputSchema = eventFields
 
 export type MeetingInput = z.input<typeof meetingInputSchema>;
 
+/** Lo que la persona le escribe a la empresa al rechazar (opcional; la base también lo limita a 500). */
+export const declineMessageSchema = z.string().transform(normalizeNewlines).pipe(z.string().trim().max(500));
+
 /** Una fila de `my_invited_events`: lo único que la persona invitada puede leer de la reunión de otra cuenta. */
 export type InvitedRow = {
   invitation_id: string;
