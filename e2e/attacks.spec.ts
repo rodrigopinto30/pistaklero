@@ -69,6 +69,7 @@ const API_ROUTES: Record<string, Partial<Record<Method, number[]>>> = {
   "me/messages/[id]": { GET: [200] },
   "me/messages/[id]/read": { POST: [400] },
   "me/notifications/count": { GET: [200] },
+  "me/notifications/read": { POST: [401] },
   "me/survey": { GET: [200] },
   "applications/viewed": { POST: [400] },
   "applications/[id]/cv": { GET: [404] },
@@ -127,7 +128,7 @@ test("1) cada ruta de la API está clasificada y un visitante no obtiene nada qu
 });
 
 test("1) las rutas que escriben con la sesión no aceptan pedidos de otro sitio (CSRF)", async ({ request }) => {
-  for (const route of ["me/messages/[id]/read", "applications/viewed"]) {
+  for (const route of ["me/messages/[id]/read", "me/notifications/read", "applications/viewed"]) {
     const attempts: Record<string, string>[] = [{}, { origin: "https://evil.example.com" }, { origin: "null" }, { "sec-fetch-site": "cross-site", origin: ORIGIN }];
     for (const headers of attempts) {
       const response = await call(request, "POST", concrete(route), headers, { ids: [UUID] });
