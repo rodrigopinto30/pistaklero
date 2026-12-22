@@ -12,3 +12,9 @@ export const KIND_STYLES: Record<EventKind, { icon: LucideIcon; chip: string; do
   birthday: { icon: Cake, chip: "border-violet bg-violet/10 text-violet", dot: "bg-violet" },
   other: { icon: CalendarDays, chip: "border-muted-foreground bg-muted text-foreground", dot: "bg-muted-foreground" },
 };
+
+/**
+ * Una invitación sin responder: borde punteado y fondo liso. Además siempre se dice con texto («Invitación pendiente»),
+ * porque el estilo solo no alcanza (WCAG 1.4.1).
+ */
+export const PENDING_CHIP = "border-2 border-dashed bg-card";

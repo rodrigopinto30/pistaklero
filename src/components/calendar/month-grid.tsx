@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 import { addDays, addMonths, type DayKey, formatDay, startOfWeek, type WeekStart } from "@/lib/calendar/dates";
-import type { CalendarEvent } from "@/lib/calendar/events";
+import { type CalendarEvent, isPendingInvitation } from "@/lib/calendar/events";
 import { cn } from "@/lib/utils";
 import { EventChip } from "./event-list";
 import { KIND_STYLES } from "./kinds";
@@ -154,7 +154,7 @@ export function MonthGrid({
                     {/* Celular: un puntito del color de cada tipo (hasta tres). */}
                     <div aria-hidden="true" className="flex gap-0.5 sm:hidden">
                       {events.slice(0, 3).map((event) => (
-                        <span key={event.id} className={cn("size-1.5 rounded-full", KIND_STYLES[event.kind].dot)} />
+                        <span key={event.id} className={cn("size-1.5 rounded-full", isPendingInvitation(event) ? "bg-card ring-1 ring-primary" : KIND_STYLES[event.kind].dot)} />
                       ))}
                     </div>
                     {/* Computadora: los eventos con su hora y título. */}

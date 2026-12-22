@@ -30,9 +30,13 @@ const EMOJI = {
   survey_pending: "💬",
   complete_profile: "🧩",
   feature_announcement: "🆕",
+  meeting_invited: "📨",
+  meeting_response: "🗓️",
+  meeting_changed: "🔁",
+  meeting_cancelled: "🚫",
 } as const;
 
-type Data = Record<string, string | number | undefined>;
+type Data = Record<string, string | number | boolean | undefined>;
 
 export default async function NotificationsPage() {
   const locale = (await getLocale()) as AppLocale;
@@ -81,6 +85,18 @@ export default async function NotificationsPage() {
         return text("feature") === "job_schedule"
           ? { text: t("kinds.feature_job_schedule"), href: "/dashboard/jobs" as const }
           : { text: t("kinds.feature_generic"), href: "/" as const };
+      // Reuniones con invitación. Sin fecha ni hora en el texto: el servidor no sabe en qué zona está la persona (se ve en la agenda).
+      case "meeting_invited":
+        return { text: t("kinds.meeting_invited", { company: text("company"), job: text("job_title") }), href: { pathname: "/calendar" as const, query: { vista: "agenda" } } };
+      case "meeting_response":
+        return {
+          text: t(d.accepted === true || d.accepted === "true" ? "kinds.meeting_accepted" : "kinds.meeting_declined", { name: text("invitee"), title: text("title") }),
+          href: { pathname: "/calendar" as const, query: { vista: "agenda" } },
+        };
+      case "meeting_changed":
+        return { text: t("kinds.meeting_changed", { company: text("company"), title: text("title") }), href: { pathname: "/calendar" as const, query: { vista: "agenda" } } };
+      case "meeting_cancelled":
+        return { text: t("kinds.meeting_cancelled", { company: text("company"), title: text("title") }), href: "/calendar" as const };
       case "complete_profile":
         return text("field") === "industry"
           ? { text: t("kinds.complete_profile_industry"), href: "/dashboard/company" as const }

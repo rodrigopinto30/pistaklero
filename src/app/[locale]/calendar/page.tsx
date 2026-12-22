@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { BackLink } from "@/components/back-link";
 import { CalendarView } from "@/components/calendar/calendar-view";
+import { PendingInvitations } from "@/components/calendar/pending-invitations";
 import { Emoji } from "@/components/emoji";
 import { requireProfilePage } from "@/lib/auth/guards";
 import { fetchWindow, parseDayKey, utcTodayKey, viewFromParam, visibleRange, weekStartFor } from "@/lib/calendar/dates";
 import { CALENDAR_ENABLED } from "@/lib/calendar/enabled";
-import { EVENT_COLUMNS, toEvent } from "@/lib/calendar/events";
+import { EVENT_WITH_GUEST_COLUMNS, toEvent } from "@/lib/calendar/events";
+import { toInvitedEvent } from "@/lib/calendar/invitations";
 import { createClient } from "@/lib/supabase/server";
 import type { AppLocale } from "@/i18n/routing";
 
@@ -38,15 +40,23 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const bounds = fetchWindow(visibleRange(view, anchor, weekStart));
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("calendar_events")
-    .select(EVENT_COLUMNS)
-    .lt("starts_at", bounds.to)
-    .gte("ends_at", bounds.from)
-    // Ningún evento dura más de 31 días: así la base usa el índice por fecha de inicio.
-    .gte("starts_at", new Date(Date.parse(bounds.from) - 32 * 86_400_000).toISOString())
-    .order("starts_at")
-    .limit(1000);
+  // Mis eventos (con a quién invité), las reuniones a las que me invitaron en este período y todas mis invitaciones
+  // pendientes (aunque caigan fuera del período que miro: hay que responderlas).
+  const [own, invited, pending] = await Promise.all([
+    supabase
+      .from("calendar_events")
+      .select(EVENT_WITH_GUEST_COLUMNS)
+      .lt("starts_at", bounds.to)
+      .gte("ends_at", bounds.from)
+      // Ningún evento dura más de 31 días: así la base usa el índice por fecha de inicio.
+      .gte("starts_at", new Date(Date.parse(bounds.from) - 32 * 86_400_000).toISOString())
+      .order("starts_at")
+      .limit(1000),
+    supabase.rpc("my_invited_events", { p_from: bounds.from, p_to: bounds.to }),
+    supabase.rpc("my_invited_events", { p_from: new Date().toISOString(), p_to: "2101-01-01T00:00:00Z", p_pending_only: true }),
+  ]);
+  const error = own.error ?? invited.error ?? pending.error;
+  const events = [...(own.data ?? []).map(toEvent), ...(invited.data ?? []).map(toInvitedEvent)];
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 pt-3 pb-8">
@@ -60,7 +70,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           {t("loadError")}
         </p>
       )}
-      <CalendarView events={(data ?? []).map(toEvent)} view={view} anchor={anchor} hasDateParam={dateParam !== null} weekStart={weekStart} openNew={first(params.nuevo) === "1"} />
+      <PendingInvitations invitations={(pending.data ?? []).map(toInvitedEvent)} />
+      <CalendarView events={events} view={view} anchor={anchor} hasDateParam={dateParam !== null} weekStart={weekStart} openNew={first(params.nuevo) === "1"} />
     </div>
   );
 }

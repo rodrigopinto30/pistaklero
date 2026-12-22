@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Pencil, Trash2, X } from "lucide-react";
+import { ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useId, useRef, useState, useTransition } from "react";
 import { deleteEvent, saveEvent } from "@/app/[locale]/calendar/actions";
@@ -15,7 +15,10 @@ import { type CalendarEvent, EVENT_KINDS, type EventInput, type EventKind } from
 import type { FieldError, FormErrorCode } from "@/lib/forms";
 import { cn } from "@/lib/utils";
 import { formatWhen } from "./format";
+import { toLocal, timeOf } from "./form-utils";
+import { InvitationDetail } from "./invitation-detail";
 import { KIND_STYLES } from "./kinds";
+import { DialogCloseButton, ModalDialog } from "./modal-dialog";
 
 const DAY_MS = 86_400_000;
 
@@ -36,16 +39,6 @@ type Values = {
   meetingUrl: string;
   description: string;
 };
-
-const pad = (value: number) => String(value).padStart(2, "0");
-const timeOf = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-
-/** La fecha y la hora que escribió la persona, como un instante en la zona de este navegador (o null si falta algo). */
-function toLocal(date: string, time: string): Date | null {
-  if (!parseDayKey(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
-  const value = new Date(`${date}T${time}:00`);
-  return Number.isNaN(value.getTime()) ? null : value;
-}
 
 function initialValues(state: Extract<DialogState, { mode: "form" }>): Values {
   const { event } = state;
@@ -159,56 +152,22 @@ export function EventDialog({
   /** Se guardó o se eliminó algo: la pantalla vuelve a pedir los eventos. */
   onDone: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const pressedOnBackdrop = useRef(false);
   const id = useId();
-
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (state && !element.open) {
-      element.showModal();
-      // El <dialog> nativo no mira el autoFocus de React: el foco va al campo que lo pide (si no, al primer control).
-      // En una pantalla táctil no: enfocar el título abriría el teclado y taparía el formulario antes de verlo.
-      if (!window.matchMedia("(pointer: coarse)").matches) element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    }
-    if (!state && element.open) element.close();
-  }, [state]);
-
   const t = useTranslations("Calendar");
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby={`${id}-title`}
-      onClose={() => {
-        if (state) onClose();
-      }}
-      // Un clic en el fondo oscuro (que es el propio <dialog>) cierra el detalle, siempre que haya empezado y terminado
-      // ahí (soltar el mouse afuera después de elegir texto no cierra nada). El formulario no se cierra así: se perdería lo escrito.
-      onPointerDown={(event) => {
-        pressedOnBackdrop.current = event.target === event.currentTarget;
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget && pressedOnBackdrop.current && state?.mode === "detail") onClose();
-        pressedOnBackdrop.current = false;
-      }}
-      className="mx-auto mt-[4dvh] mb-auto max-h-[calc(96dvh-1rem)] w-[min(34rem,calc(100%-2rem))] overflow-y-auto overscroll-contain rounded-2xl bg-card p-0 text-foreground shadow-soft-lg backdrop:bg-black/50"
-    >
-      {state?.mode === "detail" && <EventDetail key={state.event.id} event={state.event} titleId={`${id}-title`} onClose={onClose} onEdit={onEdit} onDone={onDone} />}
+    // El detalle se cierra con un clic en el fondo; el formulario no (se perdería lo escrito).
+    <ModalDialog open={state !== null} onClose={onClose} labelledBy={`${id}-title`} backdropCloses={state?.mode === "detail"}>
+      {state?.mode === "detail" &&
+        (state.event.invitation ? (
+          <InvitationDetail key={state.event.id} event={state.event} titleId={`${id}-title`} onClose={onClose} onDone={onDone} />
+        ) : (
+          <EventDetail key={state.event.id} event={state.event} titleId={`${id}-title`} onClose={onClose} onEdit={onEdit} onDone={onDone} />
+        ))}
       {state?.mode === "form" && (
         <EventForm key={`${state.event?.id ?? "new"}-${state.day}-${state.minutes ?? ""}`} state={state} heading={state.event ? t("form.editTitle") : t("form.newTitle")} titleId={`${id}-title`} onClose={onClose} onDone={onDone} />
       )}
-    </dialog>
-  );
-}
-
-function CloseButton({ onClose }: { onClose: () => void }) {
-  const t = useTranslations("Calendar");
-  return (
-    <button type="button" onClick={onClose} aria-label={t("form.close")} className="-mt-1 -mr-2 flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-      <X aria-hidden="true" className="size-5" />
-    </button>
+    </ModalDialog>
   );
 }
 
@@ -277,7 +236,7 @@ function EventDetail({
           </h2>
           <p className="text-sm text-muted-foreground">{t(`kinds.${event.kind}`)}</p>
         </div>
-        <CloseButton onClose={onClose} />
+        <DialogCloseButton onClose={onClose} />
       </div>
 
       <dl className="flex flex-col gap-3 text-sm">
@@ -285,6 +244,14 @@ function EventDetail({
           <dt className="font-medium">{t("detail.when")}</dt>
           <dd className="text-muted-foreground">{formatWhen(event, locale, t("allDay"))}</dd>
         </div>
+        {event.guest && (
+          <div className="flex flex-col gap-0.5">
+            <dt className="font-medium">{t("invitations.guestLabel")}</dt>
+            <dd className="break-words text-muted-foreground">
+              {event.guest.name} · {t(`invitations.guestStatus.${event.guest.status}`)}
+            </dd>
+          </div>
+        )}
         {event.location && (
           <div className="flex flex-col gap-0.5">
             <dt className="font-medium">{t("detail.where")}</dt>
@@ -321,7 +288,7 @@ function EventDetail({
       {confirming ? (
         <div role="group" aria-labelledby={`${titleId}-confirm`} className="flex flex-col gap-3 rounded-xl bg-destructive/10 p-3">
           <p id={`${titleId}-confirm`} className="text-sm font-medium text-destructive">
-            {t("detail.confirmDelete")}
+            {event.guest ? t("invitations.confirmDeleteGuest", { name: event.guest.name }) : t("detail.confirmDelete")}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="destructive" onClick={remove} disabled={pending}>
@@ -370,6 +337,8 @@ function EventForm({
   const [formError, setFormError] = useState<FormErrorCode | null>(null);
   const [pending, startTransition] = useTransition();
   const editing = state.event?.id;
+  // Una reunión con invitada siempre es una reunión con hora: sin tipo ni «todo el día».
+  const locked = Boolean(state.event?.guest);
   // Un cumpleaños es de todo el día: al elegir ese tipo se marca solo (se puede desmarcar).
   const set = (patch: Partial<Values>) => setValues((current) => withMovedEnd(current, patch.kind === "birthday" && current.kind !== "birthday" ? { allDay: true, ...patch } : patch));
 
@@ -409,14 +378,18 @@ function EventForm({
         <h2 id={titleId} className="min-w-0 flex-1 text-lg leading-snug font-semibold">
           {heading}
         </h2>
-        <CloseButton onClose={onClose} />
+        <DialogCloseButton onClose={onClose} />
       </div>
 
       <Field id={`${id}-title`} name="title" label={t("form.title")} required error={errors.title}>
         {(p) => <Input {...p} value={values.title} maxLength={120} data-autofocus autoComplete="off" onChange={(event) => set({ title: event.target.value })} />}
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
+      {locked && (
+        <p className="rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">{t("invitations.editWarning", { name: state.event?.guest?.name ?? "" })}</p>
+      )}
+
+      <div className={cn("grid gap-4 sm:grid-cols-2 sm:items-end", locked && "hidden")}>
         <Field id={`${id}-kind`} name="kind" label={t("form.kind")} required>
           {(p) => (
             <NativeSelect {...p} value={values.kind} onChange={(event) => set({ kind: event.target.value as EventKind })}>

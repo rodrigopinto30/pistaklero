@@ -4,23 +4,27 @@ import { useLocale, useTranslations } from "next-intl";
 import { Skeleton } from "@/components/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { formatDay, type DayKey } from "@/lib/calendar/dates";
-import type { CalendarEvent } from "@/lib/calendar/events";
+import { type CalendarEvent, isPendingInvitation } from "@/lib/calendar/events";
 import { cn } from "@/lib/utils";
 import { formatSpan, formatTime } from "./format";
-import { KIND_STYLES } from "./kinds";
+import { KIND_STYLES, PENDING_CHIP } from "./kinds";
 
 /** Un evento en una celda del mes o de la grilla: una línea con su hora y su título, del color de su tipo. */
 export function EventChip({ event, onOpen, className }: { event: CalendarEvent; onOpen: (event: CalendarEvent) => void; className?: string }) {
   const t = useTranslations("Calendar");
   const locale = useLocale();
   const { icon: Icon } = KIND_STYLES[event.kind];
+  const pending = isPendingInvitation(event);
   return (
     <button
       type="button"
       onClick={() => onOpen(event)}
-      className={cn("flex h-6 w-full min-w-0 items-center gap-1 rounded-md border-l-4 px-1.5 text-left text-xs font-medium hover:brightness-95", KIND_STYLES[event.kind].chip, className)}
+      className={cn("flex h-6 w-full min-w-0 items-center gap-1 rounded-md border-l-4 px-1.5 text-left text-xs font-medium hover:brightness-95", KIND_STYLES[event.kind].chip, pending && PENDING_CHIP, className)}
     >
-      <span className="sr-only">{t(`kinds.${event.kind}`)}: </span>
+      <span className="sr-only">
+        {pending && `${t("invitations.pendingLabel")}. `}
+        {t(`kinds.${event.kind}`)}:{" "}
+      </span>
       <Icon aria-hidden="true" className="size-3 shrink-0" />
       {!event.allDay && <span className="shrink-0 tabular-nums">{formatTime(event.startsAt, locale)}</span>}
       <span className="truncate">{event.title}</span>
@@ -33,11 +37,12 @@ export function EventRow({ event, onOpen }: { event: CalendarEvent; onOpen: (eve
   const t = useTranslations("Calendar");
   const locale = useLocale();
   const { icon: Icon, chip } = KIND_STYLES[event.kind];
+  const pending = isPendingInvitation(event);
   return (
     <button
       type="button"
       onClick={() => onOpen(event)}
-      className="flex w-full items-start gap-3 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:bg-muted/60"
+      className={cn("flex w-full items-start gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-muted/60", pending ? "border-2 border-dashed border-primary" : "border-border")}
     >
       <span aria-hidden="true" className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full", chip)}>
         <Icon className="size-4" />
@@ -49,6 +54,7 @@ export function EventRow({ event, onOpen }: { event: CalendarEvent; onOpen: (eve
           {formatSpan(event, locale, t("allDay"))}
           {event.location && ` · ${event.location}`}
         </span>
+        {pending && <span className="text-sm font-medium text-foreground">{t("invitations.pendingLabel")}</span>}
       </span>
     </button>
   );

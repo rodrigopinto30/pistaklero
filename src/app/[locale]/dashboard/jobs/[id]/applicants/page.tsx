@@ -17,6 +17,10 @@ import { Check, Download, FileX, X } from "lucide-react";
 import { languageName } from "@/lib/geo";
 import { type ApplicantProfile, type MatchSource, matchRequirement, salaryInRange } from "@/lib/applicants/match";
 import { type ApplicantMeta, ApplicantsBoard } from "./_components/applicants-board";
+import { MeetingBadge } from "./_components/meeting-badge";
+import { ScheduleMeeting } from "./_components/schedule-meeting";
+import { CALENDAR_ENABLED } from "@/lib/calendar/enabled";
+import { type NextMeeting, nextMeeting } from "@/lib/calendar/invitations";
 
 const TABS = {
   received: ["received"],
@@ -51,7 +55,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
       .from("applications")
       // Con el perfil, para ver qué requisitos cumple (las reglas de la base dejan leer el de quien se postuló).
       .select(
-        "id, status, created_at, candidate_id, application_cvs(application_id), application_answers(question_id, answer_text, answer_option), application_events(to_status, created_at), candidates(headline, slug, availability, languages, people(full_name), candidate_skills(skills(name_es, name_en)), candidate_experiences(title, company_name, description), candidate_projects(title, description), candidate_achievements(title, description, result), candidate_education(degree, institution))"
+        "id, status, created_at, candidate_id, application_cvs(application_id), application_answers(question_id, answer_text, answer_option), application_events(to_status, created_at), meeting_invitations(status, calendar_events(starts_at)), candidates(headline, slug, availability, languages, people(full_name), candidate_skills(skills(name_es, name_en)), candidate_experiences(title, company_name, description), candidate_projects(title, description), candidate_achievements(title, description, result), candidate_education(degree, institution))"
       )
       .eq("job_id", id)
       .order("created_at", { ascending: true }),
@@ -74,6 +78,13 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   const requirementLabel = (r: { name: string; years: number | null }) => (r.years ? `${r.name} · ${tJobs("years_count", { years: r.years })}` : r.name);
   const choiceQuestions = (questions ?? []).filter((q) => q.type === "single_choice" && (q.options ?? []).length > 0);
   const jobSalary = { min: job.salary_min, max: job.salary_max, currency: job.salary_currency, period: job.salary_period, basis: job.salary_basis };
+
+  // La próxima reunión de cada postulación (la que organizó esta cuenta: la agenda es personal).
+  const nextMeetings = new Map<string, NextMeeting>();
+  for (const application of all) {
+    const next = nextMeeting(application.meeting_invitations);
+    if (next) nextMeetings.set(application.id, next);
+  }
 
   // Por cada postulación: qué requisitos cumple (y dónde) y los datos de los demás filtros.
   const sourcesById = new Map<string, (MatchSource | null)[]>();
@@ -173,6 +184,10 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
               {/* Contactarla directo (una postulación de por medio: el mensaje le llega sin solicitud). */}
               <div className="flex flex-wrap items-center gap-2">
                 {candidate && <MessageButton userId={application.candidate_id} name={name} />}
+                {/* Agendar una reunión: solo mientras la postulación está activa (la base lo vuelve a comprobar). */}
+                {CALENDAR_ENABLED && candidate && (OPEN as readonly string[]).includes(application.status) && (
+                  <ScheduleMeeting applicationId={application.id} candidateName={name} jobTitle={job.title} />
+                )}
                 {/* Solo el CV que adjuntó al postularse; sin CV adjunto, el botón queda desactivado. */}
                 {candidate &&
                   application.status !== "withdrawn" &&
@@ -193,6 +208,8 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                     </Button>
                   ))}
               </div>
+
+              {CALENDAR_ENABLED && nextMeetings.get(application.id) && <MeetingBadge {...nextMeetings.get(application.id)!} />}
 
               {(questions ?? []).length > 0 && (
                 <dl className="flex flex-col gap-2 rounded-xl bg-muted/60 p-3 text-sm">

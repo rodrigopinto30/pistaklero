@@ -156,7 +156,9 @@
       "hours_same": "The schedule can’t start and end at the same hour.",
       "timezone_required": "Pick the time zone: without it the hours mean nothing.",
       "invalid_time": "Enter a valid time, for example 09:00.",
-      "invalid_timezone": "Pick a time zone from the list."
+      "invalid_timezone": "Pick a time zone from the list.",
+      "unavailable": "We couldn't schedule the meeting with this person.",
+      "meeting_passed": "That meeting has already happened, so it can't be answered."
     },
     "noChanges": "Nothing to save yet"
   },
@@ -1062,6 +1064,36 @@
         "achievement": "in their achievements",
         "education": "in their education"
       }
+    },
+    "meeting": {
+      "button": "Schedule meeting",
+      "with": "with {name}",
+      "title": "Schedule a meeting with {name}",
+      "intro": "{name} receives an invitation and sees it in their calendar, with the date, place and your message. The video call link is shown once they accept.",
+      "defaultTitle": "Meeting: {job}",
+      "fields": {
+        "title": "Title",
+        "date": "Date",
+        "time": "Start time",
+        "duration": "Duration",
+        "durationOption": "{minutes} minutes",
+        "meetingUrl": "Video call link",
+        "meetingUrlHint": "Paste the Meet, Zoom or other video call link. {name} only sees it after accepting the invitation.",
+        "location": "Place",
+        "message": "Message for {name}",
+        "messageHint": "{name} reads it together with the invitation.",
+        "notes": "Private notes",
+        "notesHint": "Only you see them in your calendar: {name} does not receive them."
+      },
+      "submit": "Send invitation",
+      "sending": "Sending…",
+      "cancel": "Cancel",
+      "scheduled": "Invitation sent to {name}.",
+      "badge": {
+        "pending": "Meeting: {when} · Waiting for an answer",
+        "accepted": "Meeting: {when} · Accepted",
+        "declined": "Meeting: {when} · Declined"
+      }
     }
   },
   "Report": {
@@ -1942,7 +1974,12 @@
       "complete_profile_areas": "Complete your profile: choose your work area.",
       "complete_profile_industry": "Complete the company page: choose its industry.",
       "feature_job_schedule": "New for your jobs: you can now set the work schedule and time zone (people see it in their own time too), pick from all countries and mark «Contractor». Tap to edit them.",
-      "feature_generic": "There is news on Pistaklero."
+      "feature_generic": "There is news on Pistaklero.",
+      "meeting_invited": "{company} invited you to a meeting about “{job}”. Answer from your calendar.",
+      "meeting_accepted": "{name} accepted the meeting “{title}”.",
+      "meeting_declined": "{name} declined the meeting “{title}”.",
+      "meeting_changed": "{company} changed the meeting “{title}”. You need to answer again.",
+      "meeting_cancelled": "{company} cancelled the meeting “{title}”."
     }
   },
   "Editor": {
@@ -2399,6 +2436,32 @@
       "error": "We couldn't load your events. Try again.",
       "openCalendar": "Open calendar",
       "newEvent": "Create event"
+    },
+    "invitations": {
+      "pendingLabel": "Pending invitation",
+      "pendingTitle": "{count, plural, one {You have one pending invitation} other {You have # pending invitations}}",
+      "from": "Invited by {who}",
+      "of": "({title})",
+      "accept": "Accept",
+      "decline": "Decline",
+      "cantGo": "I can't make it",
+      "accepted": "You accepted the invitation.",
+      "declined": "You declined the invitation.",
+      "status": {
+        "pending": "Waiting for your answer",
+        "accepted": "You accepted this invitation"
+      },
+      "linkAfterAccept": "The video call link is shown once you accept the invitation.",
+      "messageFrom": "Message from {who}",
+      "guestLabel": "Invitation sent to",
+      "guestStatus": {
+        "pending": "Waiting for an answer",
+        "accepted": "Accepted",
+        "declined": "Declined",
+        "cancelled": "Cancelled"
+      },
+      "confirmDeleteGuest": "Delete this meeting? We'll tell {name} it is cancelled. This can't be undone.",
+      "editWarning": "If you change the title, date, time, place or link, {name} will be asked to answer again."
     }
   },
   "Languages": {

@@ -3,11 +3,11 @@
 import { useLocale, useTranslations } from "next-intl";
 import { type CSSProperties, type MouseEvent, useEffect, useRef, useState } from "react";
 import { type DayKey, formatDay } from "@/lib/calendar/dates";
-import { type CalendarEvent, layoutBlocks, minutesInDay } from "@/lib/calendar/events";
+import { type CalendarEvent, isPendingInvitation, layoutBlocks, minutesInDay } from "@/lib/calendar/events";
 import { cn } from "@/lib/utils";
 import { EventChip } from "./event-list";
 import { formatHourLabel, formatSpan } from "./format";
-import { KIND_STYLES } from "./kinds";
+import { KIND_STYLES, PENDING_CHIP } from "./kinds";
 
 const HOUR_PX = 48;
 const PX_PER_MINUTE = HOUR_PX / 60;
@@ -157,12 +157,13 @@ export function TimeGrid({
                     if (!event) return null;
                     const { icon: Icon, chip } = KIND_STYLES[event.kind];
                     const height = Math.max((block.end - block.start) * PX_PER_MINUTE, 22);
+                    const pending = isPendingInvitation(event);
                     return (
                       <button
                         key={block.id}
                         type="button"
                         onClick={() => onOpen(event)}
-                        className={cn("absolute z-[1] flex flex-col overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs leading-tight font-medium hover:brightness-95", chip)}
+                        className={cn("absolute z-[1] flex flex-col overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs leading-tight font-medium hover:brightness-95", chip, pending && PENDING_CHIP)}
                         style={{
                           top: block.start * PX_PER_MINUTE,
                           height,
@@ -170,7 +171,10 @@ export function TimeGrid({
                           width: `calc(${100 / block.columns}% - 3px)`,
                         }}
                       >
-                        <span className="sr-only">{t(`kinds.${event.kind}`)}: </span>
+                        <span className="sr-only">
+                          {pending && `${t("invitations.pendingLabel")}. `}
+                          {t(`kinds.${event.kind}`)}:{" "}
+                        </span>
                         <span className="flex min-w-0 items-start gap-1">
                           <Icon aria-hidden="true" className="mt-px size-3 shrink-0" />
                           {/* Si el evento es alto, el título puede ocupar dos renglones. */}

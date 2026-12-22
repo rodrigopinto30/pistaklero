@@ -1,0 +1,25 @@
+"use client";
+
+import { CalendarClock } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useSyncExternalStore } from "react";
+import { Skeleton } from "@/components/page-skeleton";
+
+const noSubscription = () => () => {};
+
+/**
+ * La próxima reunión agendada con quien se postuló y qué respondió (en texto, no solo por color). La fecha se ubica en
+ * el navegador: el servidor no sabe en qué zona está la persona.
+ */
+export function MeetingBadge({ status, startsAt }: { status: "pending" | "accepted" | "declined"; startsAt: string }) {
+  const t = useTranslations("Applicants.meeting.badge");
+  const locale = useLocale();
+  const mounted = useSyncExternalStore(noSubscription, () => true, () => false);
+  const when = mounted ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(startsAt)) : "";
+  return (
+    <p className="inline-flex min-h-7 w-fit max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium">
+      <CalendarClock aria-hidden="true" className="size-3.5 shrink-0" />
+      {mounted ? <span className="break-words">{t(status, { when })}</span> : <Skeleton className="h-4 w-44" />}
+    </p>
+  );
+}
