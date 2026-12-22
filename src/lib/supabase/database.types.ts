@@ -869,14 +869,14 @@ isOneToOne: false
                   ]
                 },"meeting_invitations": {
                   Row: {
-                    "application_id": string | null,"company_name": string,"created_at": string,"event_id": string,"id": string,"invitee_id": string,"invitee_name": string,"message": string | null,"organizer_id": string,"organizer_name": string,"responded_at": string | null,"status": Database["public"]['Enums']["meeting_invitation_status"]
+                    "application_id": string | null,"changed_notice_at": string | null,"company_name": string,"created_at": string,"event_id": string | null,"id": string,"invitee_id": string,"invitee_name": string,"message": string | null,"organizer_id": string,"organizer_name": string,"responded_at": string | null,"status": Database["public"]['Enums']["meeting_invitation_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "application_id"?: string | null,"company_name": string,"created_at"?: string,"event_id": string,"id"?: string,"invitee_id": string,"invitee_name": string,"message"?: string | null,"organizer_id": string,"organizer_name": string,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_invitation_status"]
+                    "application_id"?: string | null,"changed_notice_at"?: string | null,"company_name": string,"created_at"?: string,"event_id"?: string | null,"id"?: string,"invitee_id": string,"invitee_name": string,"message"?: string | null,"organizer_id": string,"organizer_name": string,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_invitation_status"]
                   }
                   Update: {
-                    "application_id"?: string | null,"company_name"?: string,"created_at"?: string,"event_id"?: string,"id"?: string,"invitee_id"?: string,"invitee_name"?: string,"message"?: string | null,"organizer_id"?: string,"organizer_name"?: string,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_invitation_status"]
+                    "application_id"?: string | null,"changed_notice_at"?: string | null,"company_name"?: string,"created_at"?: string,"event_id"?: string | null,"id"?: string,"invitee_id"?: string,"invitee_name"?: string,"message"?: string | null,"organizer_id"?: string,"organizer_name"?: string,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["meeting_invitation_status"]
                   }
                   Relationships: [
                     {
@@ -1620,6 +1620,12 @@ isOneToOne: false
                            },
 "mark_conversation_read":
 { Args: { "p_conversation_id": string }; Returns: undefined
+                           },
+"meeting_kept_statuses":
+{ Args: Record<PropertyKey, never>; Returns: (Database["public"]['Enums']["application_status"])[]
+                           },
+"meeting_relation_ok":
+{ Args: { "p_application": string,"p_invitee": string,"p_organizer": string,"p_statuses": (Database["public"]['Enums']["application_status"])[] }; Returns: boolean
                            },
 "message_card":
 { Args: { "p_user_id": string }; Returns: {

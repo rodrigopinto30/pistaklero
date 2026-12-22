@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(79);
+select plan(109);
 
 -- Ayudantes del test (se descartan con la transacción).
 create function tests.meet(p_app uuid, p_in interval default interval '2 days', p_len interval default interval '1 hour', p_title text default 'Entrevista')
@@ -144,8 +144,8 @@ reset role;
 -- 6) Una reunión que ya pasó no se responde ni avisa cambios.
 insert into public.calendar_events (owner_id, kind, title, starts_at, ends_at)
 values (:'rita', 'meeting', 'Reunión pasada', now() - interval '3 days', now() - interval '3 days' + interval '1 hour') returning id as past \gset
-insert into public.meeting_invitations (event_id, organizer_id, invitee_id, status, organizer_name, company_name, invitee_name)
-values (:'past', :'rita', :'ana', 'accepted', 'Rita', 'Acme Reuniones', 'Ana') returning id as past_inv \gset
+insert into public.meeting_invitations (event_id, organizer_id, invitee_id, application_id, status, organizer_name, company_name, invitee_name)
+values (:'past', :'rita', :'ana', :'app_ana', 'accepted', 'Rita', 'Acme Reuniones', 'Ana') returning id as past_inv \gset
 select tests.authenticate_as(:'ana');
 select throws_ok(format($$select public.respond_to_invitation(%L, false)$$, :'past_inv'), 'P0001', 'expired', 'una reunión que ya pasó no se responde');
 reset role;
@@ -163,6 +163,7 @@ select throws_ok(format($$select tests.meet(%L, interval '2 days', interval '-1 
 select throws_ok(format($$select tests.meet(%L, interval '2 days', interval '9 hours')$$, :'app_beto'), 'P0001', 'invalid_input', 'dura 8 horas como máximo');
 select throws_ok(format($$select tests.meet(%L, interval '400 days')$$, :'app_beto'), 'P0001', 'invalid_input', 'ni más de un año adelante');
 select throws_ok(format($$select public.schedule_meeting(%L, 'Entrevista', '', '', 'http://meet.example.com/abc', now() + interval '2 days', now() + interval '2 days 1 hour', null, '')$$, :'app_beto'), '23514', null, 'el enlace tiene que ser https');
+select throws_ok(format($$select public.schedule_meeting(%L, 'Entrevista', '', '', 'https://meet.google.com@otro.example.com/x', now() + interval '2 days', now() + interval '2 days 1 hour', null, '')$$, :'app_beto'), '23514', null, 'ni un enlace con usuario antes del dominio');
 select throws_ok(format($$select public.schedule_meeting(%L, '', '', '', '', now() + interval '2 days', now() + interval '2 days 1 hour', null, '')$$, :'app_beto'), '23514', null, 'el título no puede estar vacío');
 select throws_ok(format($$select public.schedule_meeting(%L, 'Entrevista', '', '', '', now() + interval '2 days', now() + interval '2 days 1 hour', null, %L)$$, :'app_beto', repeat('a', 501)), '23514', null, 'el mensaje tiene hasta 500 caracteres');
 reset role;
@@ -217,7 +218,7 @@ insert into public.user_blocks (blocker_id, blocked_id) values (:'cata', :'rita'
 select id as cata_inv from public.meeting_invitations where invitee_id = :'cata' \gset
 select tests.authenticate_as(:'cata');
 select is((select count(*)::int from public.my_invited_events(now(), now() + interval '2 years')), 0, 'una persona bloqueada no aparece en el calendario de quien la bloqueó');
-select throws_ok(format($$select public.respond_to_invitation(%L, true)$$, :'cata_inv'), 'P0001', 'unavailable', 'ni se le puede responder');
+select throws_ok(format($$select public.respond_to_invitation(%L, true)$$, :'cata_inv'), 'P0001', 'not_found', 'ni se le puede responder (y no se le dice por qué)');
 reset role;
 
 -- 12) La descarga de mis datos incluye las invitaciones y no las notas privadas.
@@ -240,7 +241,7 @@ select tests.authenticate_as(:'rita');
 select lives_ok(format($$delete from public.calendar_events where id = %L$$, :'ev'), 'la empresa borra la reunión');
 reset role;
 select is((select count(*)::int from public.notifications where user_id = :'ana' and kind = 'meeting_cancelled'), 1, 'la persona recibe el aviso de la cancelación');
-select is((select count(*)::int from public.meeting_invitations where event_id = :'ev'), 0, 'y la invitación desaparece');
+select is((select status::text || ':' || coalesce(event_id::text, 'sin evento') from public.meeting_invitations where id = :'inv'), 'cancelled:sin evento', 'y la invitación queda cancelada, sin el evento (así sigue contando para los topes)');
 select tests.authenticate_as(:'rita');
 select lives_ok(format($$delete from public.calendar_events where id = %L$$, :'past'), 'borrar una reunión que ya pasó funciona');
 select lives_ok(format($$delete from public.calendar_events where id in (select event_id from public.meeting_invitations where invitee_id = %L)$$, :'beto'), 'y una con la invitación ya cancelada');
@@ -248,12 +249,157 @@ reset role;
 select is((select count(*)::int from public.notifications where user_id = :'ana' and kind = 'meeting_cancelled'), 1, 'esas no avisan');
 select is((select count(*)::int from public.notifications where user_id = :'beto' and kind = 'meeting_cancelled'), 0, 'ni a quien ya no la veía');
 
+-- 14b) Endurecimiento: editar o borrar el evento no saltea las reglas del alta. Quien organiza es el equipo admin.
+create function tests.churn(p_app uuid, p_times int) returns void language plpgsql as $$
+declare v_inv uuid; v_ev uuid;
+begin
+  for i in 1..p_times loop
+    v_inv := tests.meet(p_app, interval '3 days');
+    select event_id into v_ev from public.meeting_invitations where id = v_inv;
+    delete from public.calendar_events where id = v_ev;
+  end loop;
+end $$;
+grant execute on function tests.churn(uuid, int) to authenticated;
+select tests.make_candidate('jose') as jose \gset
+select tests.make_candidate('kari') as kari \gset
+select tests.make_candidate('lola') as lola \gset
+select tests.make_candidate('maru') as maru \gset
+select tests.make_candidate('nico') as nico \gset
+select tests.make_candidate('omar') as omar \gset
+select tests.make_candidate('pia') as pia \gset
+select tests.make_candidate('quique') as quique \gset
+insert into public.applications (job_id, candidate_id) values (:'jobo', :'jose') returning id as app_jose \gset
+insert into public.applications (job_id, candidate_id) values (:'jobo', :'kari') returning id as app_kari \gset
+insert into public.applications (job_id, candidate_id) values (:'jobo', :'lola') returning id as app_lola \gset
+insert into public.applications (job_id, candidate_id) values (:'jobo', :'maru') returning id as app_maru \gset
+insert into public.applications (job_id, candidate_id) values (:'jobo', :'nico') returning id as app_nico \gset
+insert into public.applications (job_id, candidate_id) values (:'jobo', :'omar') returning id as app_omar \gset
+insert into public.applications (job_id, candidate_id) values (:'jobo', :'pia') returning id as app_pia \gset
+insert into public.applications (job_id, candidate_id) values (:'jobo', :'quique') returning id as app_quique \gset
+
+-- La persona bloquea a quien la invitó: editar el evento no le avisa ni la vuelve a pendiente.
+select tests.authenticate_as(:'adm');
+select lives_ok(format($$select tests.meet(%L)$$, :'app_jose'), 'agenda con Jose');
+reset role;
+select event_id as jose_ev from public.meeting_invitations where invitee_id = :'jose' \gset
+insert into public.user_blocks (blocker_id, blocked_id) values (:'jose', :'adm');
+select tests.authenticate_as(:'adm');
+update public.calendar_events set title = 'Otro título, con insultos' where id = :'jose_ev';
+reset role;
+select is((select count(*)::int from public.notifications where user_id = :'jose' and kind = 'meeting_changed'), 0, 'editar el evento de quien la bloqueó no le avisa');
+select is((select status::text from public.meeting_invitations where invitee_id = :'jose'), 'cancelled', 'y la invitación queda cancelada, no vuelve a pendiente');
+
+-- Lo mismo al borrar el evento.
+select tests.authenticate_as(:'adm');
+select lives_ok(format($$select tests.meet(%L)$$, :'app_kari'), 'agenda con Kari');
+reset role;
+select event_id as kari_ev from public.meeting_invitations where invitee_id = :'kari' \gset
+insert into public.user_blocks (blocker_id, blocked_id) values (:'kari', :'adm');
+select tests.authenticate_as(:'adm');
+delete from public.calendar_events where id = :'kari_ev';
+reset role;
+select is((select count(*)::int from public.notifications where user_id = :'kari' and kind = 'meeting_cancelled'), 0, 'borrar el evento de quien la bloqueó tampoco avisa');
+
+-- Rechazó y después se cerró la postulación: no revive ni se acepta.
+select tests.authenticate_as(:'adm');
+select lives_ok(format($$select tests.meet(%L)$$, :'app_lola'), 'agenda con Lola');
+reset role;
+select id as lola_inv, event_id as lola_ev from public.meeting_invitations where invitee_id = :'lola' \gset
+select tests.authenticate_as(:'lola');
+select lives_ok(format($$select public.respond_to_invitation(%L, false)$$, :'lola_inv'), 'Lola rechaza');
+reset role;
+update public.applications set status = 'rejected' where id = :'app_lola';
+select is((select status::text from public.meeting_invitations where id = :'lola_inv'), 'cancelled', 'al cerrar la postulación, también se cancela la que había rechazado');
+select tests.authenticate_as(:'adm');
+update public.calendar_events set title = 'Reunión movida' where id = :'lola_ev';
+reset role;
+select is((select count(*)::int from public.notifications where user_id = :'lola' and kind = 'meeting_changed'), 0, 'editar el evento no le avisa');
+select tests.authenticate_as(:'lola');
+select throws_ok(format($$select public.respond_to_invitation(%L, true)$$, :'lola_inv'), 'P0001', 'not_found', 'y ya no puede aceptarla');
+reset role;
+
+-- Una reunión pasada con la postulación cerrada no se reactiva moviéndola al futuro.
+insert into public.calendar_events (owner_id, kind, title, starts_at, ends_at)
+values (:'adm', 'meeting', 'Reunión vieja', now() - interval '3 days', now() - interval '3 days' + interval '1 hour') returning id as maru_ev \gset
+insert into public.meeting_invitations (event_id, organizer_id, invitee_id, application_id, status, organizer_name, company_name, invitee_name)
+values (:'maru_ev', :'adm', :'maru', :'app_maru', 'accepted', 'Alma', 'Pistaklero', 'Maru') returning id as maru_inv \gset
+update public.applications set status = 'rejected' where id = :'app_maru';
+select tests.authenticate_as(:'adm');
+update public.calendar_events set starts_at = now() + interval '3 days', ends_at = now() + interval '3 days 1 hour' where id = :'maru_ev';
+reset role;
+select is((select status::text from public.meeting_invitations where id = :'maru_inv'), 'cancelled', 'mover al futuro una reunión pasada con la postulación cerrada no la reactiva');
+select is((select count(*)::int from public.notifications where user_id = :'maru' and kind = 'meeting_changed'), 0, 'ni avisa');
+
+-- Quien organiza sale del equipo: editar el evento ya no le llega a la persona a nombre de la empresa.
+select tests.create_profile('admin2@reuniones.pgtap.test', 'admin') as adm2 \gset
+insert into public.company_members (company_id, user_id, member_role) values (public.official_company_id(), :'adm2', 'member');
+insert into public.people (user_id, first_name, last_name) values (:'adm2', 'Berta', 'Admin');
+select tests.authenticate_as(:'adm2');
+select lives_ok(format($$select tests.meet(%L)$$, :'app_quique'), 'otra persona del equipo agenda con Quique');
+reset role;
+select event_id as quique_ev from public.meeting_invitations where invitee_id = :'quique' \gset
+delete from public.company_members where user_id = :'adm2';
+select tests.authenticate_as(:'adm2');
+update public.calendar_events set title = 'Enlace nuevo', meeting_url = 'https://phishing.example.com/x' where id = :'quique_ev';
+reset role;
+select is((select status::text from public.meeting_invitations where invitee_id = :'quique'), 'cancelled', 'si quien organizó ya no está en el equipo, la invitación se cancela al editar');
+select is((select count(*)::int from public.notifications where user_id = :'quique' and kind = 'meeting_changed'), 0, 'y no se le avisa a nombre de la empresa');
+
+-- Editar una reunión con invitación no puede estirarla más allá de lo que permite el alta.
+select tests.authenticate_as(:'adm');
+select lives_ok(format($$select tests.meet(%L)$$, :'app_omar'), 'agenda con Omar');
+reset role;
+select event_id as omar_ev from public.meeting_invitations where invitee_id = :'omar' \gset
+select tests.authenticate_as(:'adm');
+select throws_ok(format($$update public.calendar_events set ends_at = starts_at + interval '10 hours' where id = %L$$, :'omar_ev'), 'P0001', 'invalid_input', 'no se estira a más de 8 horas');
+select throws_ok(format($$update public.calendar_events set all_day = true where id = %L$$, :'omar_ev'), 'P0001', 'invalid_input', 'ni a todo el día');
+reset role;
+
+-- Las rechazadas cuentan para el tope de 3 por postulación.
+select tests.authenticate_as(:'adm');
+select tests.meet(:'app_pia', interval '3 days') as pia1 \gset
+select tests.meet(:'app_pia', interval '4 days') as pia2 \gset
+select tests.meet(:'app_pia', interval '5 days') as pia3 \gset
+reset role;
+update public.meeting_invitations set status = 'declined' where application_id = :'app_pia';
+select tests.authenticate_as(:'adm');
+select throws_ok(format($$select tests.meet(%L, interval '6 days')$$, :'app_pia'), 'P0001', 'limit_reached', 'no se reinvita sin parar a quien ya rechazó tres veces');
+reset role;
+
+-- Agendar y borrar en bucle no reinicia el tope diario ni llena la campana.
+select greatest(0, 30 - count(*))::int as sobran from public.meeting_invitations where organizer_id = :'adm' and created_at > now() - interval '24 hours' \gset
+select tests.authenticate_as(:'adm');
+select tests.churn(:'app_nico', :sobran);
+select throws_ok(format($$select tests.meet(%L)$$, :'app_nico'), 'P0001', 'limit_reached', 'agendar y borrar en bucle no reinicia el tope de 30 por día');
+reset role;
+select is((select count(*)::int from public.notifications where user_id = :'nico' and kind = 'meeting_invited'), 1, 'la persona recibe un solo aviso de invitación, no uno por vuelta');
+select is((select count(*)::int from public.notifications where user_id = :'nico' and kind = 'meeting_cancelled'), 1, 'ni un aviso de cancelación por vuelta');
+
+-- La descarga de datos no muestra la agenda actual de otra cuenta.
+select tests.authenticate_as(:'jose');
+select is((select (public.export_my_data()->'meeting_invitations'->0->>'title')), null, 'una invitación cancelada no muestra el título actual del evento');
+reset role;
+select tests.authenticate_as(:'omar');
+select is((select (public.export_my_data()->'meeting_invitations'->0->>'title')), 'Entrevista', 'una pendiente sí muestra su título');
+select ok(position('meet.example.com' in public.export_my_data()::text) = 0, 'pero nunca el enlace de la videollamada');
+reset role;
+
+-- Las funciones internas no se llaman desde la API.
+select tests.authenticate_as(:'adm');
+select throws_ok(format($$select public.can_invite_to_meeting(%L, %L, %L)$$, :'adm', :'omar', :'app_omar'), '42501', null, 'can_invite_to_meeting no se ejecuta desde la API');
+select throws_ok(format($$select public.meeting_relation_ok(%L, %L, %L, public.meeting_kept_statuses())$$, :'adm', :'omar', :'app_omar'), '42501', null, 'ni meeting_relation_ok');
+reset role;
+select tests.authenticate_as_anon();
+select throws_ok(format($$select public.respond_to_invitation(%L, true)$$, :'inv'), '42501', null, 'un visitante no responde invitaciones');
+select throws_ok($$select * from public.my_invited_events(now(), now() + interval '30 days')$$, '42501', null, 'ni lee invitaciones');
+reset role;
+
 -- 15) Al borrar una cuenta se borran sus invitaciones (y si es quien organiza, se avisa de lo que quedaba pendiente).
 delete from auth.users where id = :'cata';
 select is((select count(*)::int from public.meeting_invitations where invitee_id = :'cata'), 0, 'al borrar a la persona invitada se borran sus invitaciones');
 delete from auth.users where id = :'rita';
 select is((select count(*)::int from public.meeting_invitations where organizer_id = :'rita'), 0, 'al borrar a quien organiza se borran las suyas');
-select is((select count(*)::int from public.notifications where user_id = :'ana' and kind = 'meeting_cancelled'), 3, 'y las reuniones futuras que quedaban se avisan como canceladas');
+select is((select coalesce(sum(count), 0)::int from public.notifications where user_id = :'ana' and kind = 'meeting_cancelled'), 3, 'y las reuniones futuras que quedaban se avisan como canceladas (juntas en un solo aviso)');
 
 select * from finish();
 rollback;
