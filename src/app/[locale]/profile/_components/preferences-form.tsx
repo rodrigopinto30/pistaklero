@@ -8,7 +8,7 @@ import { updatePreferences } from "../actions";
 import { SubmitButton } from "@/components/forms/submit-button";
 
 export const AVAILABILITY = ["immediate", "two_weeks", "freelance_only", "not_looking"] as const;
-export const VISIBILITY = ["companies_only", "public", "hidden"] as const;
+export const VISIBILITY = ["public", "companies_only", "hidden"] as const;
 
 export function RadioGroup<T extends string>({
   name,

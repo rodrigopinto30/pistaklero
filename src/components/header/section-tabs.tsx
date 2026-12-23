@@ -10,8 +10,8 @@ import { SECTION_HREF, type Section, sectionOf } from "./sections";
 // Publicaciones con un diario: el globo de diálogo queda para los mensajes (cuando existan).
 const ICONS = { jobs: Briefcase, companies: Building2, posts: Newspaper, talent: UsersRound } as const;
 
-/** Empleos · Empresas · Publicaciones. La actual se marca con aria-current y una línea abajo. */
-export function SectionTabs({ className, showTalent = false }: { className?: string; showTalent?: boolean }) {
+/** Empleos · Empresas · Publicaciones · Talento. La actual se marca con aria-current y una línea abajo. */
+export function SectionTabs({ className }: { className?: string }) {
   const t = useTranslations("Header");
   const current = sectionOf(usePathname());
   const nav = useRef<HTMLElement>(null);
@@ -30,7 +30,7 @@ export function SectionTabs({ className, showTalent = false }: { className?: str
     <nav ref={nav} aria-label={t("sections")} className={className}>
       {/* "center-safe": si no entran, empiezan desde la izquierda (centradas, el principio quedaría cortado). */}
       <ul className="flex w-max min-w-full items-center justify-center-safe gap-1 sm:gap-4">
-        {(Object.keys(SECTION_HREF) as Section[]).filter((section) => section !== "talent" || showTalent).map((section) => {
+        {(Object.keys(SECTION_HREF) as Section[]).map((section) => {
           const Icon = ICONS[section];
           const active = current === section;
           return (

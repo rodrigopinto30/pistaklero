@@ -16,7 +16,7 @@ import { COVER_MAX_BYTES } from "@/lib/validation/company";
 import { completeCandidateSetup } from "../actions";
 import { type BasicsValues, BasicsFields } from "./basics-form";
 import { EntryFields } from "./entries-section";
-import { AVAILABILITY, RadioGroup, VISIBILITY } from "./preferences-form";
+import { AVAILABILITY, RadioGroup } from "./preferences-form";
 import { SalaryFields } from "./salary-form";
 import { CvImport } from "./cv-import";
 import type { CvPrefill } from "@/lib/cv-import/normalize";
@@ -171,7 +171,16 @@ export function CandidateSetupForm({
       <SectionCard id="setup-preferences" title={tPrefs("title")}>
         <div className="flex flex-col gap-4">
           <RadioGroup name="availability" legend={tPrefs("availability")} options={AVAILABILITY} labels={(o) => tPrefs(`availabilityOptions.${o}`)} saved="immediate" />
-          <RadioGroup name="visibility" legend={tPrefs("visibility")} options={VISIBILITY} labels={(o) => tPrefs(`visibilityOptions.${o}`)} saved="companies_only" />
+          {/* El perfil nace público; esta casilla lo deja solo para las empresas registradas (después se cambia desde el perfil). */}
+          <label className="flex min-h-10 cursor-pointer items-start gap-3 rounded-lg bg-secondary px-3 py-2 text-sm has-checked:bg-primary/10">
+            <input type="checkbox" name="privateProfile" defaultChecked={value("privateProfile") === "on"} aria-describedby="setup-private-hint" className="mt-0.5 size-4 shrink-0 accent-primary" />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-medium">{tPrefs("privateProfile")}</span>
+              <span id="setup-private-hint" className="text-muted-foreground">
+                {tPrefs("privateProfileHint")}
+              </span>
+            </span>
+          </label>
         </div>
       </SectionCard>
 

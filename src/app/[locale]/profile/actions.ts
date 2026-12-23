@@ -349,7 +349,8 @@ export async function completeCandidateSetup(_prev: FormState, formData: FormDat
   const fieldErrors: Record<string, FieldError> = {};
   const basics = basicsSchema.safeParse({ ...values, languages });
   if (!basics.success) Object.assign(fieldErrors, zodFieldErrors(basics.error));
-  const preferences = preferencesSchema.safeParse(values);
+  // El perfil nace público; la casilla «solo empresas registradas» lo deja privado (después se cambia desde el perfil).
+  const preferences = preferencesSchema.safeParse({ ...values, visibility: values.privateProfile === "on" ? "companies_only" : "public" });
   if (!preferences.success) Object.assign(fieldErrors, zodFieldErrors(preferences.error));
   const salary = values.amount ? salarySchema.safeParse(values) : null;
   if (salary && !salary.success) Object.assign(fieldErrors, zodFieldErrors(salary.error));

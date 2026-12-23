@@ -7,15 +7,18 @@
  * porque la usan componentes de servidor y los tests.
  */
 
-/** Disposición de la lista: "grid" (Empleos, hasta 3 columnas) o "masonry" (Empresas y Publicaciones, hasta 4). */
-export type PreviewLayout = "grid" | "masonry";
+/**
+ * Disposición de la lista: "grid" (Empleos, grilla de hasta 3 columnas), "masonry" (Empresas y Publicaciones, columnas
+ * intercaladas de hasta 4) o "masonry3" (Talento, intercaladas de hasta 3).
+ */
+export type PreviewLayout = "grid" | "masonry" | "masonry3";
 
 /** Tarjetas reales que se piden por visitante: las de 2 filas en el ancho máximo de cada lista. */
-export const GUEST_LIMIT: Record<PreviewLayout, number> = { grid: 6, masonry: 8 };
+export const GUEST_LIMIT: Record<PreviewLayout, number> = { grid: 6, masonry: 8, masonry3: 6 };
 
 /** Tarjetas nítidas por ancho: celular 3 (una columna), tablet 4 (2 × 2), compu 6 (3 × 2) y pantalla ancha 8 (4 × 2). */
 function sharpCards(layout: PreviewLayout) {
-  return { base: 3, sm: 4, lg: 6, xl: layout === "grid" ? 6 : 8 };
+  return { base: 3, sm: 4, lg: 6, xl: layout === "masonry" ? 8 : 6 };
 }
 
 /**

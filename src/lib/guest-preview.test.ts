@@ -13,7 +13,7 @@ describe("previewItemClass", () => {
 
   it("las tarjetas nítidas de cada ancho son 2 filas completas", () => {
     // celular 3 (1 columna), tablet 4 (2 × 2), compu 6 (3 × 2) y pantalla ancha 8 (4 × 2, solo en las listas intercaladas)
-    expect(GUEST_LIMIT).toEqual({ grid: 6, masonry: 8 });
+    expect(GUEST_LIMIT).toEqual({ grid: 6, masonry: 8, masonry3: 6 });
   });
 });
 
@@ -37,6 +37,11 @@ describe("guestPreview", () => {
     expect(guestPreview("grid", 6, 6).zoneClass).toBe("block sm:block lg:hidden xl:hidden");
     // 8 resultados en una lista intercalada: todos se ven recién en pantalla ancha.
     expect(guestPreview("masonry", 8, 8).zoneClass).toBe("block sm:block lg:block xl:hidden");
+  });
+
+  it("Talento (intercaladas de hasta 3 columnas) llega a 6 nítidas, como Empleos", () => {
+    expect(guestPreview("masonry3", 6, 6).zoneClass).toBe("block sm:block lg:hidden xl:hidden");
+    expect(guestPreview("masonry3", 6, 100).zoneClass).toBe("block sm:block lg:block xl:block");
   });
 
   it("el aviso usa las mismas reglas pero como fila (flex)", () => {

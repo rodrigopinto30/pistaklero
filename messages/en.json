@@ -187,6 +187,8 @@
       "title": "Availability and privacy",
       "availability": "Availability",
       "visibility": "Who can see your profile?",
+      "privateProfile": "Only registered companies can see my profile",
+      "privateProfileHint": "If you leave it unchecked, your profile is public: it shows up in the Talent tab and anyone with the link can see it, including from search engines. You can change this at any time from your profile.",
       "availabilityOptions": {
         "immediate": "Immediately",
         "two_weeks": "In 2 weeks",
@@ -195,7 +197,7 @@
       },
       "visibilityOptions": {
         "companies_only": "Registered companies only",
-        "public": "Anyone with the link (and search engines)",
+        "public": "Public: shows up in Talent and anyone can see it, including from search engines",
         "hidden": "Only companies I apply to"
       }
     },
@@ -893,12 +895,14 @@
     "note": {
       "jobs": "A sample of the jobs. Sign in to see them all.",
       "companies": "A sample of the companies. Sign in to see them all.",
-      "posts": "A sample of the posts. Sign in to see them all."
+      "posts": "A sample of the posts. Sign in to see them all.",
+      "talent": "A sample of the profiles. Sign in to see them all."
     },
     "title": {
       "jobs": "Sign in to see all jobs",
       "companies": "Sign in to see all companies",
-      "posts": "Sign in to see all posts"
+      "posts": "Sign in to see all posts",
+      "talent": "Sign in to see all profiles"
     },
     "body": "Create your free account or sign in and keep exploring.",
     "status": {
@@ -1452,7 +1456,7 @@
         },
         "visibility": {
           "title": "Who sees what",
-          "body": "By default, your profile is visible only to registered companies; you can make it public or hide it. Companies you block never see it. Your salary expectation is private unless you choose to share it with the companies you apply to. If you answer the optional questionnaire (\"What do you expect from a company?\"), your answers are private: nobody sees yours, and only anonymous totals are shown, once there are at least 20 answers."
+          "body": "When you create your account, your profile is public: it appears in the Talent tab and anyone with the link can see it, including from search engines. At that point you can choose that only registered companies see it, and later change it at any time from your profile (you can also hide it and share it only with the companies you apply to). Accounts created before this change keep the visibility they already had (by default, registered companies only). Companies you block never see it. Your salary expectation is private unless you choose to share it with the companies you apply to. If you answer the optional questionnaire (\"What do you expect from a company?\"), your answers are private: nobody sees yours, and only anonymous totals are shown, once there are at least 20 answers."
         },
         "cookies": {
           "title": "Cookies",
@@ -2053,7 +2057,7 @@
   },
   "Talent": {
     "title": "Talent",
-    "subtitle": "People looking for a job who let companies see their profile. Open one to see everything and get in touch.",
+    "subtitle": "People looking for a job who chose to show their profile. Open one to see everything.",
     "skill": "Skill",
     "country": "Country",
     "availability": "Availability",

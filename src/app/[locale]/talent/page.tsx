@@ -4,6 +4,7 @@ import { CountryPicker } from "@/components/forms/country-picker";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Emoji } from "@/components/emoji";
+import { GuestPreviewNote, GuestPreviewZone, GuestResultsStatus } from "@/components/guest-preview";
 import { Masonry } from "@/components/masonry";
 import { TalentCard } from "@/components/talent/talent-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -12,8 +13,9 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { countryName, countryOptions } from "@/lib/geo";
+import { GUEST_LIMIT, guestPreview, previewItemClass } from "@/lib/guest-preview";
 import { createClient } from "@/lib/supabase/server";
-import { getPathname, Link, redirect } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { FilterChips, queryWithout } from "@/components/filter-chips";
 
@@ -26,15 +28,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Talento: las empresas exploran perfiles (los que no están ocultos y no las bloquearon).
- * La tarjeta muestra lo justo; el perfil completo se abre aparte (y cuenta como visita).
+ * Talento: cualquiera explora perfiles. Las empresas ven los públicos y los «solo empresas» (nunca los ocultos ni los
+ * de quien las bloqueó); el resto, solo los públicos; y quien no ingresó, una muestra difuminada sin el total (lo
+ * recorta también la base). La tarjeta muestra lo justo; el perfil completo se abre aparte.
  */
 export default async function TalentPage({ searchParams }: PageProps<"/[locale]/talent">) {
   await connection();
   const locale = (await getLocale()) as AppLocale;
-  if (!(await getCurrentUser())) redirect({ href: { pathname: "/sign-in", query: { next: getPathname({ locale, href: "/talent" }) } }, locale });
-  const profile = await getCurrentProfile();
-  if (profile?.role !== "recruiter" && profile?.role !== "admin") redirect({ href: "/", locale });
+  const guest = !(await getCurrentUser());
+  const profile = guest ? null : await getCurrentProfile();
+  // Guardar el perfil y escribirle son cosas de las empresas.
+  const isCompany = profile?.role === "recruiter" || profile?.role === "admin";
 
   const t = await getTranslations("Talent");
   const tSearch = await getTranslations("Search");
@@ -45,7 +49,7 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
   const skill = text("skill");
   const country = text("country");
   const availability = AVAILABILITY.find((a) => a === text("availability"));
-  const page = Math.min(Math.max(Number(params.page) || 1, 1), 20);
+  const page = guest ? 1 : Math.min(Math.max(Number(params.page) || 1, 1), 20);
 
   const supabase = await createClient();
   const [{ data }, { data: skills }] = await Promise.all([
@@ -54,12 +58,13 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
       p_skill: skill || undefined,
       p_country: country || undefined,
       p_availability: availability,
-      p_limit: PAGE_SIZE * page,
+      p_limit: guest ? GUEST_LIMIT.masonry3 : PAGE_SIZE * page,
     }),
     supabase.from("skills").select("slug, name_es, name_en").order("slug"),
   ]);
   const people = data ?? [];
   const total = Number(people[0]?.total_count ?? 0);
+  const preview = guest ? guestPreview("masonry3", people.length, total) : null;
   const skillName = (s: { name_es: string; name_en: string }) => (locale === "en" ? s.name_en : s.name_es);
   const filters = { ...(q ? { q } : {}), ...(skill ? { skill } : {}), ...(country ? { country } : {}), ...(availability ? { availability } : {}) };
 
@@ -121,15 +126,22 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
         clearHref="/talent"
       />
 
-      <p role="status" className="text-sm text-muted-foreground">
-        {q ? t("countFor", { count: total, query: q }) : t("count", { count: total })}
-      </p>
+      {preview ? (
+        <>
+          <GuestResultsStatus query={q || undefined} />
+          {preview.visible && <GuestPreviewNote kind="talent" noteClass={preview.noteClass} />}
+        </>
+      ) : (
+        <p role="status" className="text-sm text-muted-foreground">
+          {q ? t("countFor", { count: total, query: q }) : t("count", { count: total })}
+        </p>
+      )}
 
       {people.length > 0 ? (
         <Masonry label={t("title")} className="xl:columns-3">
-          {people.map((person) => (
-            <li key={person.user_id}>
-              <TalentCard person={person} locale={locale} saved={person.saved} />
+          {people.map((person, index) => (
+            <li key={person.user_id} className={guest ? previewItemClass(index) : undefined}>
+              <TalentCard person={person} locale={locale} saved={isCompany ? person.saved : undefined} />
             </li>
           ))}
         </Masonry>
@@ -145,7 +157,8 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
         </div>
       )}
 
-      {people.length < total && (
+      {preview?.visible && <GuestPreviewZone kind="talent" layout="masonry3" zoneClass={preview.zoneClass} returnTo="/talent" params={params} />}
+      {!guest && people.length < total && (
         <Link href={{ pathname: "/talent", query: { ...filters, page: String(page + 1) } }} className={buttonVariants({ variant: "outline", className: "self-center" })}>
           {t("more")}
         </Link>
