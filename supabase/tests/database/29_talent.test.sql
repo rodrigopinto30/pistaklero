@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(6);
+select plan(11);
 
 select tests.create_user('rrhh@talento.pgtap.test') as owner \gset
 select tests.authenticate_as(:'owner');
@@ -31,16 +31,39 @@ select tests.authenticate_as(:'owner');
 select is((select count(*)::int from public.talent_cards('talentopgtap')), 1, 'los bloqueos se respetan');
 reset role;
 
--- Ni candidatas ni visitantes pueden explorar.
-select tests.authenticate_as(:'pub');
-select throws_ok($$select * from public.talent_cards()$$, 'P0001', 'not_authorized', 'una candidata no explora talento');
+-- Quien no es empresa también explora, pero ve solo los perfiles públicos (no los «solo empresas» ni los ocultos).
+select tests.authenticate_as(:'emp');
+select is((select full_name from public.talent_cards('talentopgtap')), 'Paula Talentopgtap', 'una candidata ve solo a quienes son públicos');
 reset role;
 select tests.authenticate_as_anon();
-select throws_ok($$select * from public.talent_cards()$$, '42501', null, 'un visitante tampoco');
+select is((select count(*)::int from public.talent_cards('talentopgtap')), 1, 'un visitante también, y solo ve públicos');
 reset role;
 
 select tests.authenticate_as(:'owner');
 select is((select count(*)::int from public.talent_cards('talentopgtap', p_availability => 'not_looking')), 0, 'filtra por disponibilidad');
+reset role;
+
+-- Diez perfiles públicos más: el visitante recibe una muestra (8 filas, sin desplazamiento y sin el total).
+do $$
+declare
+  v_id uuid;
+begin
+  for i in 1..10 loop
+    v_id := tests.create_profile(format('cap%s@talento.pgtap.test', i), 'candidate');
+    insert into public.people (user_id, first_name, last_name) values (v_id, 'Cap' || i, 'Capatalento');
+    insert into public.candidates (user_id, slug, headline, visibility) values (v_id, format('cap-%s-talento-pgtap', i), 'Datos', 'public');
+  end loop;
+end $$;
+
+select tests.authenticate_as_anon();
+select is((select count(*)::int from public.talent_cards('capatalento', p_limit => 60)), 8, 'el visitante recibe como máximo 8 filas');
+select is((select max(total_count)::int from public.talent_cards('capatalento')), 9, 'y el total queda tapado: 9 quiere decir «hay más de 8»');
+select is((select count(*)::int from public.talent_cards('capatalento', p_offset => 8)), 8, 'el desplazamiento no le sirve para ver el resto');
+reset role;
+
+select tests.authenticate_as(:'emp');
+select is((select count(*)::int from public.talent_cards('capatalento')), 10, 'con sesión se ven todos');
+select is((select max(total_count)::int from public.talent_cards('capatalento')), 10, 'con el total real');
 reset role;
 
 select * from finish();
