@@ -3,7 +3,7 @@ import { chooseArea, codeFromEmail, expect, expectNoA11yViolations, fillNewPassw
 test("registro en tres pasos: qué buscás, la cuenta (con código) y los datos personales", async ({ page }) => {
   const email = uniqueEmail("registro");
   await page.goto("/es");
-  await page.getByRole("link", { name: "Crear cuenta" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Crear cuenta" }).click();
 
   // Paso 1: qué buscás
   await expect(page.getByRole("heading", { level: 1, name: "¿Qué venís a buscar?" })).toBeVisible();

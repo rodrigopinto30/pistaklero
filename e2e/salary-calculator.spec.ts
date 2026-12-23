@@ -63,7 +63,7 @@ whenOn("en el celular el ícono entra en el encabezado sin tapar nada ni agranda
     await waitForHydration(page);
     const open = page.getByRole("button", { name: "Calculadora de salario" });
     await expect(open).toBeVisible();
-    const boxes = await Promise.all([page.getByRole("link", { name: "Pistaklero", exact: false }).first(), open, page.getByRole("link", { name: "ENG – English" }), page.getByRole("link", { name: "Ingresar" })].map((l) => l.boundingBox()));
+    const boxes = await Promise.all([page.getByRole("link", { name: "Pistaklero", exact: false }).first(), open, page.getByRole("link", { name: "ENG – English" }), page.getByRole("banner").getByRole("link", { name: "Ingresar" })].map((l) => l.boundingBox()));
     for (const [index, box] of boxes.entries()) {
       expect(box, `el elemento ${index} se ve`).not.toBeNull();
       expect(box!.x, `a ${width} px el elemento ${index} no se sale por la izquierda`).toBeGreaterThanOrEqual(0);

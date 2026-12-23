@@ -1,0 +1,129 @@
+import { admin, expect, expectNoA11yViolations, seedCandidate, seedCompanyWithJobs, signInAsReader, test, uniqueEmail, waitForHydration } from "./support/fixtures";
+
+// Quien no inició sesión ve solo una muestra de Empleos, Empresas y Publicaciones: unas 2 filas nítidas (en el celular,
+// lo que entra en la pantalla) y, debajo, tarjetas de relleno difuminadas con la invitación a ingresar. Sin el total
+// de cada sección ni «Cargar más». Con sesión, todo igual que siempre.
+
+const token = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+/** Datos únicos por worker (todo se busca con `?q=`, así no importa lo que ya haya en la base). */
+async function seed() {
+  const words = { jobs: `zj${token()}`, companies: `zc${token()}`, posts: `zp${token()}`, few: `zf${token()}` };
+  const authorId = await seedCandidate(uniqueEmail("autora"));
+  await Promise.all([
+    seedCompanyWithJobs("Muestra SA", Array.from({ length: 10 }, (_, i) => ({ title: `${words.jobs} Oferta ${i + 1}` }))),
+    ...Array.from({ length: 9 }, (_, i) => seedCompanyWithJobs(`${words.companies} Empresa ${i + 1}`, [{ title: `Puesto de ${words.companies} ${i + 1}` }])),
+    admin
+      .from("posts")
+      .insert(Array.from({ length: 9 }, (_, i) => ({ author_id: authorId, slug: `muestra-${token()}-${i}`, title: `${words.posts} Consejo ${i + 1}`, body: "Un cuerpo con suficiente texto para publicar." })))
+      .then(({ error }) => {
+        if (error) throw error;
+      }),
+    seedCompanyWithJobs("Pocos SA", [{ title: `${words.few} Oferta A` }, { title: `${words.few} Oferta B` }]),
+  ]);
+  return words;
+}
+
+let seeded: ReturnType<typeof seed> | undefined;
+const data = () => (seeded ??= seed());
+
+test.setTimeout(120_000);
+
+test("un visitante ve 6 empleos nítidos, el aviso en vez del total y una zona difuminada con la invitación a ingresar", async ({ page }) => {
+  const { jobs } = await data();
+  await page.goto(`/es?q=${jobs}`);
+  await waitForHydration(page);
+
+  // En compu: 2 filas de 3. Hay 10, pero solo se mandan 6.
+  await expect(page.getByRole("article")).toHaveCount(6);
+  await expect(page.getByText("Una muestra de los empleos. Ingresá para verlos todos.")).toBeVisible();
+  // Ni el total ni «Cargar más»; y pedir otra página no trae más.
+  await expect(page.getByText(/\b\d+ empleos?\b/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Cargar más" })).toHaveCount(0);
+  await page.goto(`/es?q=${jobs}&page=2`);
+  await expect(page.getByRole("article")).toHaveCount(6);
+
+  // La zona difuminada es relleno: fuera del teclado y de los lectores de pantalla, y sin ningún dato real.
+  const filler = page.locator('[inert][aria-hidden="true"]');
+  await expect(filler).toHaveCount(1);
+  await expect(filler).toHaveText("");
+  await expect(filler.locator("a, button, input")).toHaveCount(0);
+
+  // La invitación es contenido real y acompaña al scroll.
+  const invite = page.getByRole("region", { name: "Ingresá para ver todos los empleos" });
+  await invite.scrollIntoViewIfNeeded();
+  await expect(invite).toBeInViewport({ ratio: 1 });
+  await expect(invite.getByRole("link", { name: "Ingresar" })).toHaveAttribute("href", /\/es\/ingresar\?next=%2Fes$/);
+  await expect(invite.getByRole("link", { name: "Crear cuenta" })).toHaveAttribute("href", /\/es\/registro\?next=%2Fes$/);
+  await expectNoA11yViolations(page);
+
+  // Un toque en «Ingresar» lleva al ingreso.
+  await invite.getByRole("link", { name: "Ingresar" }).click();
+  await expect(page).toHaveURL(/\/es\/ingresar\?next=%2Fes$/);
+});
+
+test("en el celular se ven 3 tarjetas nítidas (lo que entra en la pantalla) y la invitación", async ({ page }) => {
+  const { jobs } = await data();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/es?q=${jobs}`);
+  await waitForHydration(page);
+
+  await expect(page.getByRole("article")).toHaveCount(3);
+  const invite = page.getByRole("region", { name: "Ingresá para ver todos los empleos" });
+  await invite.scrollIntoViewIfNeeded();
+  await expect(invite).toBeInViewport({ ratio: 1 });
+  // Nada se desborda hacia el costado.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expectNoA11yViolations(page);
+});
+
+test("Empresas y Publicaciones: 8 tarjetas nítidas en pantalla ancha, sin total, con la invitación", async ({ page }) => {
+  const { companies, posts } = await data();
+
+  await page.goto(`/es/empresas?q=${companies}`);
+  await waitForHydration(page);
+  await expect(page.getByRole("article")).toHaveCount(8);
+  await expect(page.getByText("Una muestra de las empresas. Ingresá para verlas todas.")).toBeVisible();
+  await expect(page.getByText(/\b\d+ empresas?\b/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Cargar más" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Ingresá para ver todas las empresas" })).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  await page.goto(`/es/publicaciones?q=${posts}`);
+  await waitForHydration(page);
+  await expect(page.getByRole("article")).toHaveCount(8);
+  await expect(page.getByText("Una muestra de las publicaciones. Ingresá para verlas todas.")).toBeVisible();
+  await expect(page.getByText(/\b\d+ publicaciones?\b/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Cargar más" })).toHaveCount(0);
+  const invite = page.getByRole("region", { name: "Ingresá para ver todas las publicaciones" });
+  await expect(invite.getByRole("link", { name: "Ingresar" })).toHaveAttribute("href", /\/es\/ingresar\?next=%2Fes%2Fpublicaciones$/);
+  await expectNoA11yViolations(page);
+});
+
+test("con pocos resultados se ven todos y no hay aviso ni zona difuminada", async ({ page }) => {
+  const { few } = await data();
+  await page.goto(`/es?q=${few}`);
+  await waitForHydration(page);
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await expect(page.getByText(/Una muestra de/)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /Ingresá para ver todos/ })).toHaveCount(0);
+  await expect(page.locator('[inert][aria-hidden="true"]')).toHaveCount(0);
+});
+
+test("con sesión no cambia nada: el total, todas las tarjetas y sin invitación", async ({ page }) => {
+  const { jobs, companies, posts } = await data();
+
+  await signInAsReader(page, `/es?q=${jobs}`);
+  await expect(page.getByRole("status").filter({ hasText: "10 empleos" })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(10);
+  await expect(page.getByText(/Una muestra de/)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /Ingresá para ver todos/ })).toHaveCount(0);
+
+  await page.goto(`/es/empresas?q=${companies}`);
+  await expect(page.getByRole("status").filter({ hasText: "9 empresas" })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(9);
+
+  await page.goto(`/es/publicaciones?q=${posts}`);
+  await expect(page.getByRole("status").filter({ hasText: "9 publicaciones" })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(9);
+});

@@ -86,7 +86,7 @@ test("eliminar la cuenta pide la contraseña y borra todo", async ({ page }) => 
   await password.fill(secret);
   await confirm.click();
   await page.waitForURL("/es");
-  await expect(page.getByRole("link", { name: "Ingresar" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Ingresar" })).toBeVisible();
 
   // Con el mismo email, la cuenta es nueva: vuelve a la bienvenida
   await signIn(page, email);
