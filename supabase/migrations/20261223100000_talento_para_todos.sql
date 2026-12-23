@@ -4,9 +4,12 @@
 --   públicos. Las empresas siguen viendo los públicos y los «solo empresas»; los ocultos y los de quien bloqueó
 --   a la empresa, nunca. Esa regla ya estaba en el filtro de la consulta: lo único que cambia es que se saca la
 --   puerta que exigía ser empresa.
--- - Un visitante (sin sesión) también puede llamarla, pero solo para una muestra: como máximo 8 filas, sin
---   desplazamiento (p_offset se ignora) y sin el total (total_count queda tapado en 9 = «hay más de 8»). Lo
---   hace la base y no solo la página: la clave anónima de la API es pública y esto lista datos personales.
+-- - Un visitante recibe solo una muestra: como máximo 8 filas, sin desplazamiento (p_offset se ignora) y sin el
+--   total (total_count queda tapado en 9 = «hay más de 8»). «Visitante» es quien no tiene sesión, no terminó la
+--   bienvenida o está suspendido (auth_role() nulo): se le concede EXECUTE a anon, pero esos casos no reciben la lista
+--   completa. Ojo: esto limita lo que devuelve ESTA función; no impide leer directo las tablas de perfiles públicos
+--   con la clave anónima (eso ya se podía, igual que /p/[slug] y el mapa del sitio), así que el recorte es de
+--   presentación y no un freno contra quien quiera copiar todo.
 -- - Quien no es empresa recibe `saved = false` (no tiene empresa a la que guardar).
 --
 -- Misma firma y mismo resultado que antes: se reemplaza solo el cuerpo. Los perfiles que ya existen no cambian
@@ -31,7 +34,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_guest boolean := auth.uid() is null;
+  v_guest boolean := public.auth_role() is null;
 begin
   return query
   with q as (select public.like_needle(p_query) as needle)

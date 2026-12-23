@@ -172,6 +172,8 @@ export function CandidateSetupForm({
         <div className="flex flex-col gap-4">
           <RadioGroup name="availability" legend={tPrefs("availability")} options={AVAILABILITY} labels={(o) => tPrefs(`availabilityOptions.${o}`)} saved="immediate" />
           {/* El perfil nace público; esta casilla lo deja solo para las empresas registradas (después se cambia desde el perfil). */}
+          {/* La señal le dice a la acción que la casilla se mostró: sin ella, el perfil queda privado. */}
+          <input type="hidden" name="visibilityChoice" value="1" />
           <label className="flex min-h-10 cursor-pointer items-start gap-3 rounded-lg bg-secondary px-3 py-2 text-sm has-checked:bg-primary/10">
             <input type="checkbox" name="privateProfile" defaultChecked={value("privateProfile") === "on"} aria-describedby="setup-private-hint" className="mt-0.5 size-4 shrink-0 accent-primary" />
             <span className="flex flex-col gap-0.5">

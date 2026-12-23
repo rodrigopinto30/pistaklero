@@ -188,7 +188,7 @@
       "availability": "Availability",
       "visibility": "Who can see your profile?",
       "privateProfile": "Only registered companies can see my profile",
-      "privateProfileHint": "If you leave it unchecked, your profile is public: it shows up in the Talent tab and anyone with the link can see it, including from search engines. You can change this at any time from your profile.",
+      "privateProfileHint": "If you leave it unchecked, your profile is public: it shows up in the Talent tab, and anyone with the link, including from search engines, can see your name, photo, city, experience, education, links and availability. You can change this at any time from your profile.",
       "availabilityOptions": {
         "immediate": "Immediately",
         "two_weeks": "In 2 weeks",
@@ -320,7 +320,7 @@
     },
     "blocked": {
       "title": "Blocked companies",
-      "hint": "These companies never see your profile, even if it's public. Useful for your current employer.",
+      "hint": "These companies don't see your profile from their account. If your profile is public, anyone can still see it without signing in: to keep your current employer from seeing it, choose “Registered companies only” on your profile.",
       "empty": "You haven't blocked any company.",
       "search": "Search a company by name or website",
       "searchButton": "Search",
@@ -331,7 +331,7 @@
     "downloadCv": "Download CV",
     "person": {
       "title": "Personal details",
-      "hint": "This is how companies and readers of your posts see you."
+      "hint": "This is how companies and readers of your posts see you (and, if your profile is public, anyone)."
     },
     "previewCv": "View CV",
     "cvHint": "Harvard format, as a PDF. Built from what you entered here.",
@@ -1456,7 +1456,7 @@
         },
         "visibility": {
           "title": "Who sees what",
-          "body": "When you create your account, your profile is public: it appears in the Talent tab and anyone with the link can see it, including from search engines. At that point you can choose that only registered companies see it, and later change it at any time from your profile (you can also hide it and share it only with the companies you apply to). Accounts created before this change keep the visibility they already had (by default, registered companies only). Companies you block never see it. Your salary expectation is private unless you choose to share it with the companies you apply to. If you answer the optional questionnaire (\"What do you expect from a company?\"), your answers are private: nobody sees yours, and only anonymous totals are shown, once there are at least 20 answers."
+          "body": "When you create your account, your profile is public: it appears in the Talent tab and anyone with the link can see it, including from search engines. At that point you can choose that only registered companies see it, and later change it at any time from your profile (you can also hide it and share it only with the companies you apply to). Accounts created before this change keep the visibility they already had (by default, registered companies only). Companies you block don't see it from their account, but if your profile is public anyone can see it without signing in: to keep your current employer from seeing it, choose “registered companies only”. If you make it private again, we stop showing it, but search engines may take a while to forget it. Your salary expectation is private unless you choose to share it with the companies you apply to. If you answer the optional questionnaire (\"What do you expect from a company?\"), your answers are private: nobody sees yours, and only anonymous totals are shown, once there are at least 20 answers."
         },
         "cookies": {
           "title": "Cookies",

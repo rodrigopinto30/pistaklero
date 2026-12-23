@@ -35,10 +35,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TalentPage({ searchParams }: PageProps<"/[locale]/talent">) {
   await connection();
   const locale = (await getLocale()) as AppLocale;
-  const guest = !(await getCurrentUser());
-  const profile = guest ? null : await getCurrentProfile();
-  // Guardar el perfil y escribirle son cosas de las empresas.
-  const isCompany = profile?.role === "recruiter" || profile?.role === "admin";
+  const profile = (await getCurrentUser()) ? await getCurrentProfile() : null;
+  // Igual que la base: sin sesión, sin la bienvenida terminada o suspendida, es solo la muestra.
+  const guest = !profile || Boolean(profile.suspended_at);
+  // Guardar el perfil es cosa de las empresas (y escribirle desde la tarjeta también; desde su perfil público puede
+  // escribirle cualquiera con sesión, como siempre).
+  const isCompany = !guest && (profile.role === "recruiter" || profile.role === "admin");
 
   const t = await getTranslations("Talent");
   const tSearch = await getTranslations("Search");

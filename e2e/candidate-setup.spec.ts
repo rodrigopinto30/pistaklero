@@ -78,3 +78,16 @@ test("en el alta, marcar la casilla deja el perfil solo para las empresas regist
   expect((await admin.from("candidates").select("visibility").eq("user_id", userId).single()).data?.visibility).toBe("companies_only");
   await expect(page.getByRole("region", { name: "Disponibilidad y privacidad" }).getByLabel(/^Solo empresas registradas/)).toBeChecked();
 });
+
+test("un envío del alta sin la señal de la casilla (formulario viejo) deja el perfil privado, nunca público", async ({ page }) => {
+  await signIn(page, uniqueEmail("alta-vieja"));
+  await onboardAsCandidate(page, "Vi Ejo", { finishSetup: false });
+  await page.getByRole("region", { name: "Datos básicos" }).getByLabel(/Titular/).fill("Soporte técnico");
+  // Como si el formulario no hubiera mostrado la casilla: sin la señal, no hay elección de hacerlo público.
+  await page.evaluate(() => document.querySelector('input[name="visibilityChoice"]')?.remove());
+  await page.getByRole("main").getByRole("button", { name: "Finalizar registro" }).click();
+  await expectToast(page, "Tu perfil ya está en Pistaklero");
+
+  const userId = await userIdOf(page);
+  expect((await admin.from("candidates").select("visibility").eq("user_id", userId).single()).data?.visibility).toBe("companies_only");
+});

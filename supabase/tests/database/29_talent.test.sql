@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(11);
+select plan(14);
 
 select tests.create_user('rrhh@talento.pgtap.test') as owner \gset
 select tests.authenticate_as(:'owner');
@@ -59,6 +59,18 @@ select tests.authenticate_as_anon();
 select is((select count(*)::int from public.talent_cards('capatalento', p_limit => 60)), 8, 'el visitante recibe como máximo 8 filas');
 select is((select max(total_count)::int from public.talent_cards('capatalento')), 9, 'y el total queda tapado: 9 quiere decir «hay más de 8»');
 select is((select count(*)::int from public.talent_cards('capatalento', p_offset => 8)), 8, 'el desplazamiento no le sirve para ver el resto');
+reset role;
+
+-- Con sesión pero sin bienvenida terminada, o con la cuenta suspendida, también es solo la muestra.
+select tests.create_user('sinperfil@talento.pgtap.test') as sinperfil \gset
+select tests.create_profile('susp@talento.pgtap.test', 'candidate') as susp \gset
+update public.profiles set suspended_at = now() where id = :'susp';
+select tests.authenticate_as(:'sinperfil');
+select is((select count(*)::int from public.talent_cards('capatalento', p_limit => 60)), 8, 'sin la bienvenida terminada, solo la muestra');
+select is((select max(total_count)::int from public.talent_cards('capatalento')), 9, 'con el total tapado');
+reset role;
+select tests.authenticate_as(:'susp');
+select is((select count(*)::int from public.talent_cards('capatalento', p_limit => 60)), 8, 'una cuenta suspendida, también solo la muestra');
 reset role;
 
 select tests.authenticate_as(:'emp');
