@@ -102,6 +102,9 @@ test("una cuenta que no es admin no entra al panel de admin", async ({ page }) =
 });
 
 test("el admin modera desde cada página: oferta, publicación, empresa y perfil", async ({ page, browser }) => {
+  // Recorre cuatro páginas con varias acciones cada una: acá tarda ~40 s de los 60 s, y en el CI (más lento)
+  // se quedaba sin tiempo. Se triplica el límite en lugar de partir el recorrido.
+  test.slow();
   const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
   const companyName = `Moderable ${run}`;
   const companyId = await seedCompanyWithJobs(companyName, []);
