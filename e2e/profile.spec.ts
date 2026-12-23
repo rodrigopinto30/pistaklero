@@ -131,7 +131,7 @@ test.describe("perfil del candidato", () => {
 
     // Lo hace público: el anónimo ya lo ve.
     const preferences = page.getByRole("region", { name: "Disponibilidad y privacidad" });
-    await preferences.getByLabel(/Cualquiera con el enlace/).check();
+    await preferences.getByLabel(/^Público/).check();
     await preferences.getByRole("button", { name: "Guardar" }).click();
     await expectToast(page, "Cambios guardados.");
     // Con la suite cargada, el servidor de desarrollo puede tardar en reflejarlo: se reintenta unos segundos.
@@ -169,7 +169,7 @@ test.describe("perfil del candidato", () => {
 
     // El perfil público la muestra.
     const preferences = page.getByRole("region", { name: "Disponibilidad y privacidad" });
-    await preferences.getByLabel(/Cualquiera con el enlace/).check();
+    await preferences.getByLabel(/^Público/).check();
     await preferences.getByRole("button", { name: "Guardar" }).click();
     await expectToast(page, "Cambios guardados.");
     await page.getByRole("link", { name: "Vista previa" }).click();
@@ -194,7 +194,7 @@ test.describe("perfil del candidato", () => {
 
     // El perfil público la muestra arriba, con la foto (o las iniciales) montada sobre el borde.
     const preferences = page.getByRole("region", { name: "Disponibilidad y privacidad" });
-    await preferences.getByLabel(/Cualquiera con el enlace/).check();
+    await preferences.getByLabel(/^Público/).check();
     await preferences.getByRole("button", { name: "Guardar" }).click();
     await expectToast(page, "Cambios guardados.");
     await page.getByRole("link", { name: "Vista previa" }).click();
