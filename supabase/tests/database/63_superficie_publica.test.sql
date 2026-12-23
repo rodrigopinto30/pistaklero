@@ -5,7 +5,7 @@ begin;
 -- (mapeo de la base, descarga masiva, inyección, llenar la base). Las listas están escritas a mano a
 -- propósito: si una migración expone algo nuevo a los visitantes, este test falla hasta que se agregue
 -- acá, revisado.
-select plan(22);
+select plan(24);
 
 -- 1) Un visitante no escribe en ninguna tabla (ni completa, ni por columnas).
 select is(
@@ -17,26 +17,37 @@ select is(
    where grantee = 'anon' and table_schema = 'public' and privilege_type in ('INSERT', 'UPDATE')),
   0, 'ni en ninguna columna');
 
--- 2) Solo lee estas tablas (y RLS decide qué filas: perfiles públicos, ofertas publicadas…).
+-- 2) Solo lee estas tablas (y RLS decide qué filas: ofertas publicadas…). Las personas no están: los perfiles se leen
+--    solo con sesión (`candidates`, `candidate_*` y `people`); la muestra de Talento y el autor de cada publicación
+--    llegan por funciones `security definer` (`talent_cards`, `post_cards`).
 select is(
   (select array_agg(distinct table_name::text order by table_name::text) from information_schema.role_table_grants
    where grantee = 'anon' and table_schema = 'public' and privilege_type = 'SELECT'),
-  array['candidate_achievements', 'candidate_certifications', 'candidate_education', 'candidate_experiences', 'candidate_projects',
-        'candidate_skills', 'candidates', 'companies', 'company_response_stats', 'company_skills', 'job_questions', 'job_requirements',
-        'jobs', 'people', 'posts', 'region_countries', 'skills'],
+  array['companies', 'company_response_stats', 'company_skills', 'job_questions', 'job_requirements',
+        'jobs', 'posts', 'region_countries', 'skills'],
   'un visitante solo lee las tablas públicas');
+-- Lo mismo, dicho a las claras: ninguna tabla de personas, aunque el perfil sea público.
+select is(
+  (select count(*)::int from unnest(array['candidates', 'candidate_skills', 'candidate_experiences', 'candidate_education',
+     'candidate_certifications', 'candidate_projects', 'candidate_achievements', 'people']) as t
+   where has_table_privilege('anon', 'public.' || t, 'SELECT')),
+  0, 'un visitante no lee perfiles de personas con la clave pública');
+select is(
+  (select count(*)::int from pg_policies
+   where schemaname = 'public' and roles && array['anon', 'public']::name[] and (tablename in ('candidates', 'people') or tablename like 'candidate\_%')),
+  0, 'y esas tablas no tienen políticas abiertas a visitantes (ni sin rol, que también los alcanza)');
 
--- 3) Solo llama estas funciones (las de trigger no se pueden llamar sueltas). Ninguna escribe salvo
---    register_profile_view, que con un visitante no hace nada (solo cuenta reclutadores).
+-- 3) Solo llama estas funciones (las de trigger no se pueden llamar sueltas). Ninguna escribe.
+--    Las del perfil (`can_view_candidate`, `visible_candidate_id`, `register_profile_view`) son solo para quien ingresó.
 --    talent_cards (Talento para todos): a un visitante le devuelve solo perfiles públicos, 8 filas como máximo, sin
 --    desplazamiento y con el total tapado (lo prueba 29_talent).
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'EXECUTE')),
-  array['applied_to_job', 'auth_role', 'can_view_candidate', 'clean_post_tags', 'company_cards', 'company_job_cards', 'distinct_options',
+  array['applied_to_job', 'auth_role', 'clean_post_tags', 'company_cards', 'company_job_cards', 'distinct_options',
         'domain_from_url', 'email_matches_domain', 'feedback_error', 'is_admin', 'is_free_email_domain', 'is_job_public', 'is_safe_cv_file_name',
         'is_suspended', 'job_poster', 'job_salary_estimate', 'languages_valid', 'like_needle', 'my_company_id', 'normalize_post_tag',
-        'plain_inline', 'post_cards', 'prefix_tsquery', 'random_slug', 'register_profile_view', 'round_salary', 'salary_reference', 'search_jobs', 'short_labels', 'slugify', 'talent_cards', 'valid_post_tags', 'visible_candidate_id'],
+        'plain_inline', 'post_cards', 'prefix_tsquery', 'random_slug', 'round_salary', 'salary_reference', 'search_jobs', 'short_labels', 'slugify', 'talent_cards', 'valid_post_tags'],
   'un visitante solo llama las funciones públicas');
 
 -- 4) Las funciones nuevas no nacen ejecutables por visitantes.

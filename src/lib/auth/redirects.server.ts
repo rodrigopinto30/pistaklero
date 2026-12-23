@@ -35,6 +35,10 @@ export async function destinationAfterSignIn(supabase: Awaited<ReturnType<typeof
   const welcome = getPathname({ locale: localeFromPath(next), href: "/welcome" });
   // Desde el registro, `next` ya es la bienvenida con el rol elegido (?role=…): se conserva.
   if (new URL(next, "http://placeholder.invalid").pathname === welcome) return next;
+  // Si venía a ver una página (un perfil, un empleo…), la bienvenida la recuerda y vuelve ahí al terminar el alta.
+  // El inicio no cuenta (es el destino por defecto) y una ruta /api/ nunca se dispara desde acá.
+  const home = getPathname({ locale: localeFromPath(next), href: "/" });
+  if (next !== home && !next.startsWith("/api/")) return `${welcome}?${new URLSearchParams({ next })}`;
   return welcome;
 }
 

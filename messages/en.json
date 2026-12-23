@@ -39,7 +39,8 @@
     "gated": {
       "job": "Sign in or create an account to see this job.",
       "company": "Sign in or create an account to see this company.",
-      "post": "Sign in or create an account to see this post."
+      "post": "Sign in or create an account to see this post.",
+      "profile": "Sign in or create an account to see this profile."
     },
     "continueWith": "Continue with {provider}",
     "or": "or with your email",
@@ -188,7 +189,7 @@
       "availability": "Availability",
       "visibility": "Who can see your profile?",
       "privateProfile": "Only registered companies can see my profile",
-      "privateProfileHint": "If you leave it unchecked, your profile is public: it shows up in Talent and anyone can see it, including on Google (even your current employer). Everything you add is shown, except your email and your salary. You can change this at any time.",
+      "privateProfileHint": "If you leave it unchecked, your profile is public: it shows up in Talent and anyone with a Pistaklero account can see it (even your current employer). People without an account only see a sample of cards. Everything you add is shown, except your email and your salary. You can change this at any time.",
       "availabilityOptions": {
         "immediate": "Immediately",
         "two_weeks": "In 2 weeks",
@@ -197,7 +198,7 @@
       },
       "visibilityOptions": {
         "companies_only": "Registered companies only",
-        "public": "Public: shows up in Talent and anyone can see it, including on Google",
+        "public": "Public: shows up in Talent and anyone with an account can see it",
         "hidden": "Only companies I apply to"
       }
     },
@@ -320,7 +321,7 @@
     },
     "blocked": {
       "title": "Blocked companies",
-      "hint": "These companies don't see your profile from their account. If your profile is public, anyone can still see it without signing in: to keep your current employer from seeing it, choose “Registered companies only” on your profile.",
+      "hint": "These companies don't see your profile from their account. If your profile is public, anyone with an account can still see it (for example, someone from that company using another one): to keep your current employer from seeing it, choose “Registered companies only” on your profile.",
       "empty": "You haven't blocked any company.",
       "search": "Search a company by name or website",
       "searchButton": "Search",
@@ -331,7 +332,7 @@
     "downloadCv": "Download CV",
     "person": {
       "title": "Personal details",
-      "hint": "This is how companies and readers of your posts see you (and, if your profile is public, anyone)."
+      "hint": "This is how companies and readers of your posts see you (and, if your profile is public, anyone with an account)."
     },
     "previewCv": "View CV",
     "cvHint": "Harvard format, as a PDF. Built from what you entered here.",
@@ -1456,7 +1457,7 @@
         },
         "visibility": {
           "title": "Who sees what",
-          "body": "Your profile is public by default: it appears in the Talent tab and anyone with the link can see it, including from search engines. You can choose that only registered companies see it (when you create your account or later, from your profile), or only the companies you apply to. Until December 23, 2026 the default was “registered companies only”: from that date, profiles that were still set that way became public, and you can choose that option again at any time. Companies you block don't see it from their account, but if your profile is public anyone can see it without signing in: to keep your current employer from seeing it, choose “registered companies only”. If you make it private again, we stop showing it, but search engines may take a while to forget it. Your salary expectation is private unless you choose to share it with the companies you apply to. If you answer the optional questionnaire (\"What do you expect from a company?\"), your answers are private: nobody sees yours, and only anonymous totals are shown, once there are at least 20 answers."
+          "body": "Your profile is public by default: it appears in the Talent tab and anyone with a Pistaklero account can see it. People without an account only see a sample of cards in Talent, and search engines do not index profiles. You can choose that only registered companies see it (when you create your account or later, from your profile), or only the companies you apply to. Until December 23, 2026 the default was “registered companies only”: from that date, profiles that were still set that way became public, and you can choose that option again at any time. Companies you block don't see it from their account, but if your profile is public anyone with an account can see it, for example someone from that company using another account: to keep your current employer from seeing it, choose “registered companies only”. If you make it private again, we stop showing it. Profiles are not indexed by search engines; if yours was public before, a search engine may take a while to forget an old copy. Your salary expectation is private unless you choose to share it with the companies you apply to. If you answer the optional questionnaire (\"What do you expect from a company?\"), your answers are private: nobody sees yours, and only anonymous totals are shown, once there are at least 20 answers."
         },
         "cookies": {
           "title": "Cookies",

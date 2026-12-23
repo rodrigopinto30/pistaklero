@@ -7,9 +7,10 @@ test("un reclutador ve hasta 200 perfiles por día", async ({ browser }) => {
   await onboardAsCandidate(candidate, "Vera Límite");
   const publicHref = await candidate.getByRole("link", { name: "Vista previa" }).getAttribute("href");
 
-  // Sin cuenta, no existe
+  // Sin cuenta, ni se llega: el perfil es solo con sesión y lleva a ingresar
   const visitor = await (await browser.newContext()).newPage();
-  expect((await visitor.goto(publicHref!))?.status()).toBe(404);
+  await visitor.goto(publicHref!);
+  await expect(visitor).toHaveURL(/\/es\/ingresar\?.*motivo=profile/);
 
   // Un reclutador lo ve
   const recruiter = await (await browser.newContext()).newPage();

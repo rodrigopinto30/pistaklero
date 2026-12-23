@@ -16,7 +16,7 @@ export async function LegalPage({ namespace, sections }: { namespace: Namespace;
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">
-          {tLegal("updated", { date: format.dateTime(new Date("2026-11-27T12:00:00Z"), { dateStyle: "long" }) })}
+          {tLegal("updated", { date: format.dateTime(new Date("2026-12-23T12:00:00Z"), { dateStyle: "long" }) })}
         </p>
         <p className="text-muted-foreground">{t("intro")}</p>
       </header>
