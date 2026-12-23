@@ -42,5 +42,23 @@ export function guestPreview(layout: PreviewLayout, returned: number, total: num
   const lg = more || returned > sharp.lg;
   const xl = more || returned > sharp.xl;
   const zoneClass = [base ? "block" : "hidden", sm ? "sm:block" : "sm:hidden", lg ? "lg:block" : "lg:hidden", xl ? "xl:block" : "xl:hidden"].join(" ");
-  return { zoneClass, visible: base || sm || lg || xl };
+  // Lo mismo para el aviso, que es una fila (ícono + texto): se muestra con `flex` en vez de `block`.
+  const noteClass = [base ? "flex" : "hidden", sm ? "sm:flex" : "sm:hidden", lg ? "lg:flex" : "lg:hidden", xl ? "xl:flex" : "xl:hidden"].join(" ");
+  return { zoneClass, noteClass, visible: base || sm || lg || xl };
+}
+
+export type SearchParams = Record<string, string | string[] | undefined>;
+
+/**
+ * A dónde vuelve el visitante después de ingresar: la misma lista con su búsqueda y sus filtros (sin `page`, que para él
+ * no existe). Si quedara demasiado larga para el destino seguro (`safeNextPath`, 512), vuelve a la lista sin filtros.
+ */
+export function guestReturnPath(path: string, params: SearchParams) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (key === "page" || value === undefined) continue;
+    for (const item of Array.isArray(value) ? value : [value]) query.append(key, item);
+  }
+  const full = query.size > 0 ? `${path}?${query}` : path;
+  return full.length <= 500 ? full : path;
 }

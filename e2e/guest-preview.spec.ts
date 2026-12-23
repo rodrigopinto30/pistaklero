@@ -1,4 +1,4 @@
-import { admin, expect, expectNoA11yViolations, seedCandidate, seedCompanyWithJobs, signInAsReader, test, uniqueEmail, waitForHydration } from "./support/fixtures";
+import { admin, expect, expectNoA11yViolations, seedCandidate, seedCandidateWithPassword, seedCompanyWithJobs, signInAsReader, signInWithPassword, test, uniqueEmail, waitForHydration } from "./support/fixtures";
 
 // Quien no inició sesión ve solo una muestra de Empleos, Empresas y Publicaciones: unas 2 filas nítidas (en el celular,
 // lo que entra en la pantalla) y, debajo, tarjetas de relleno difuminadas con la invitación a ingresar. Sin el total
@@ -39,6 +39,8 @@ test("un visitante ve 6 empleos nítidos, el aviso en vez del total y una zona d
   await expect(page.getByText("Una muestra de los empleos. Ingresá para verlos todos.")).toBeVisible();
   // Ni el total ni «Cargar más»; y pedir otra página no trae más.
   await expect(page.getByText(/\b\d+ empleos?\b/)).toHaveCount(0);
+  // Los lectores de pantalla siguen recibiendo un aviso por búsqueda, sin el número (WCAG 4.1.3).
+  await expect(page.getByRole("status").filter({ hasText: `Resultados para «${jobs}».` })).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Cargar más" })).toHaveCount(0);
   await page.goto(`/es?q=${jobs}&page=2`);
   await expect(page.getByRole("article")).toHaveCount(6);
@@ -53,13 +55,32 @@ test("un visitante ve 6 empleos nítidos, el aviso en vez del total y una zona d
   const invite = page.getByRole("region", { name: "Ingresá para ver todos los empleos" });
   await invite.scrollIntoViewIfNeeded();
   await expect(invite).toBeInViewport({ ratio: 1 });
-  await expect(invite.getByRole("link", { name: "Ingresar" })).toHaveAttribute("href", /\/es\/ingresar\?next=%2Fes$/);
-  await expect(invite.getByRole("link", { name: "Crear cuenta" })).toHaveAttribute("href", /\/es\/registro\?next=%2Fes$/);
+  // Al ingresar o crear la cuenta vuelve a la misma búsqueda (sin la página).
+  await expect(invite.getByRole("link", { name: "Ingresar" })).toHaveAttribute("href", new RegExp(`/es/ingresar\\?next=%2Fes%3Fq%3D${jobs}$`));
+  await expect(invite.getByRole("link", { name: "Crear cuenta" })).toHaveAttribute("href", new RegExp(`/es/registro\\?next=%2Fes%3Fq%3D${jobs}$`));
   await expectNoA11yViolations(page);
 
   // Un toque en «Ingresar» lleva al ingreso.
   await invite.getByRole("link", { name: "Ingresar" }).click();
-  await expect(page).toHaveURL(/\/es\/ingresar\?next=%2Fes$/);
+  await expect(page).toHaveURL(/\/es\/ingresar\?next=%2Fes%3Fq%3D/);
+});
+
+test("el visitante que busca, ingresa y vuelve a su búsqueda, ya con todos los resultados y el total", async ({ page }) => {
+  const { jobs } = await data();
+  const email = uniqueEmail("vuelve");
+  await seedCandidateWithPassword(email, "Frase-De-La-Candidata-1", "Vera Vuelve");
+
+  await page.goto(`/es?q=${jobs}&page=4`);
+  await waitForHydration(page);
+  await expect(page.getByRole("article")).toHaveCount(6);
+  await page.getByRole("region", { name: "Ingresá para ver todos los empleos" }).getByRole("link", { name: "Ingresar" }).click();
+  await signInWithPassword(page, email, "Frase-De-La-Candidata-1");
+
+  // Vuelve a la misma búsqueda (no a la lista pelada ni a la página 4) y ahora ve todo.
+  await page.waitForURL(new RegExp(`/es\\?q=${jobs}$`));
+  await expect(page.getByRole("status").filter({ hasText: "10 empleos" })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(10);
+  await expect(page.getByRole("region", { name: /Ingresá para ver todos/ })).toHaveCount(0);
 });
 
 test("en el celular se ven 3 tarjetas nítidas (lo que entra en la pantalla) y la invitación", async ({ page }) => {
@@ -96,7 +117,7 @@ test("Empresas y Publicaciones: 8 tarjetas nítidas en pantalla ancha, sin total
   await expect(page.getByText(/\b\d+ publicaciones?\b/)).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Cargar más" })).toHaveCount(0);
   const invite = page.getByRole("region", { name: "Ingresá para ver todas las publicaciones" });
-  await expect(invite.getByRole("link", { name: "Ingresar" })).toHaveAttribute("href", /\/es\/ingresar\?next=%2Fes%2Fpublicaciones$/);
+  await expect(invite.getByRole("link", { name: "Ingresar" })).toHaveAttribute("href", new RegExp(`/es/ingresar\\?next=%2Fes%2Fpublicaciones%3Fq%3D${posts}$`));
   await expectNoA11yViolations(page);
 });
 

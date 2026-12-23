@@ -2,7 +2,7 @@ import { PenLine } from "lucide-react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
-import { GuestPreviewNote, GuestPreviewZone } from "@/components/guest-preview";
+import { GuestPreviewNote, GuestPreviewZone, GuestResultsStatus } from "@/components/guest-preview";
 import { Masonry } from "@/components/masonry";
 import { PostCard } from "@/components/posts/post-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -63,7 +63,10 @@ export default async function PostsPage({ searchParams }: PageProps<"/[locale]/p
         clearHref="/posts"
       />
       {preview ? (
-        preview.visible && <GuestPreviewNote kind="posts" zoneClass={preview.zoneClass} />
+        <>
+          <GuestResultsStatus query={tag ? `#${tag}` : q || undefined} />
+          {preview.visible && <GuestPreviewNote kind="posts" noteClass={preview.noteClass} />}
+        </>
       ) : (
         <p role="status" className="text-sm text-muted-foreground">
           {q ? t("countFor", { count: total, query: q }) : t("count", { count: total })}
@@ -89,7 +92,7 @@ export default async function PostsPage({ searchParams }: PageProps<"/[locale]/p
         </div>
       )}
 
-      {preview?.visible && <GuestPreviewZone kind="posts" layout="masonry" zoneClass={preview.zoneClass} returnTo="/posts" />}
+      {preview?.visible && <GuestPreviewZone kind="posts" layout="masonry" zoneClass={preview.zoneClass} returnTo="/posts" params={params} />}
       {signedIn && total > posts.length && page < 20 && (
         <Link
           href={{ pathname: "/posts", query: { ...(q ? { q } : {}), ...(tag ? { tag } : {}), page: String(page + 1) } }}

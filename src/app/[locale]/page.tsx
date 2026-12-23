@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { JobCard } from "@/components/jobs/job-card";
 import { ActiveFilters } from "@/components/jobs/active-filters";
-import { GuestPreviewNote, GuestPreviewZone } from "@/components/guest-preview";
+import { GuestPreviewNote, GuestPreviewZone, GuestResultsStatus } from "@/components/guest-preview";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
 import { GUEST_LIMIT, guestPreview, previewItemClass } from "@/lib/guest-preview";
@@ -60,7 +60,10 @@ export default async function Home({ searchParams }: PageProps<"/[locale]">) {
         </h2>
         {/* Se anuncia el resultado de cada búsqueda (WCAG 4.1.3). */}
         {preview ? (
-          preview.visible && <GuestPreviewNote kind="jobs" zoneClass={preview.zoneClass} symbol="💼" />
+          <>
+            <GuestResultsStatus query={filters.q || undefined} />
+            {preview.visible && <GuestPreviewNote kind="jobs" noteClass={preview.noteClass} symbol="💼" />}
+          </>
         ) : (
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <Emoji symbol="💼" />
@@ -100,7 +103,7 @@ export default async function Home({ searchParams }: PageProps<"/[locale]">) {
             </ul>
           </section>
         )}
-        {preview?.visible && <GuestPreviewZone kind="jobs" layout="grid" zoneClass={preview.zoneClass} returnTo="/" />}
+        {preview?.visible && <GuestPreviewZone kind="jobs" layout="grid" zoneClass={preview.zoneClass} returnTo="/" params={params} />}
         {hasMore && (
           // Sin scroll infinito: un enlace alcanzable con teclado que lleva al primer resultado nuevo.
           <a href={`?${nextPageQuery(params, filters.page)}#resultado-${PAGE_SIZE * filters.page + 1}`} className={buttonVariants({ variant: "outline", className: "self-center" })}>

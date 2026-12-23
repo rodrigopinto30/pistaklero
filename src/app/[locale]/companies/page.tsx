@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CompanyCard } from "@/components/companies/company-card";
-import { GuestPreviewNote, GuestPreviewZone } from "@/components/guest-preview";
+import { GuestPreviewNote, GuestPreviewZone, GuestResultsStatus } from "@/components/guest-preview";
 import { Masonry } from "@/components/masonry";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -44,7 +44,10 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/[local
       </div>
       <FilterChips chips={q ? [{ key: "q", label: tSearch("chips.query", { q }), href: "/companies" }] : []} clearHref="/companies" />
       {preview ? (
-        preview.visible && <GuestPreviewNote kind="companies" zoneClass={preview.zoneClass} />
+        <>
+          <GuestResultsStatus query={q || undefined} />
+          {preview.visible && <GuestPreviewNote kind="companies" noteClass={preview.noteClass} />}
+        </>
       ) : (
         <p role="status" className="text-sm text-muted-foreground">
           {q ? t("countFor", { count: total, query: q }) : t("count", { count: total })}
@@ -68,7 +71,7 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/[local
           )}
         </div>
       )}
-      {preview?.visible && <GuestPreviewZone kind="companies" layout="masonry" zoneClass={preview.zoneClass} returnTo="/companies" />}
+      {preview?.visible && <GuestPreviewZone kind="companies" layout="masonry" zoneClass={preview.zoneClass} returnTo="/companies" params={params} />}
       {signedIn && total > companies.length && page < 20 && (
         <Link
           href={{ pathname: "/companies", query: { ...(q ? { q } : {}), page: String(page + 1) } }}

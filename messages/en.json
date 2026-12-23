@@ -901,6 +901,10 @@
       "posts": "Sign in to see all posts"
     },
     "body": "Create your free account or sign in and keep exploring.",
+    "status": {
+      "updated": "Results updated.",
+      "forQuery": "Results for “{query}”."
+    },
     "signIn": "Sign in",
     "signUp": "Create account"
   },

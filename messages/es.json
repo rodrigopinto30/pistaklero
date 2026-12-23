@@ -901,6 +901,10 @@
       "posts": "Ingresá para ver todas las publicaciones"
     },
     "body": "Creá tu cuenta gratis o ingresá y seguí explorando.",
+    "status": {
+      "updated": "Resultados actualizados.",
+      "forQuery": "Resultados para «{query}»."
+    },
     "signIn": "Ingresar",
     "signUp": "Crear cuenta"
   },

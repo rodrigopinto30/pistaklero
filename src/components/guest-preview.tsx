@@ -4,7 +4,7 @@ import { Masonry } from "@/components/masonry";
 import { buttonVariants } from "@/components/ui/button";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
-import { GUEST_LIMIT, type PreviewLayout, previewItemClass } from "@/lib/guest-preview";
+import { GUEST_LIMIT, guestReturnPath, type PreviewLayout, previewItemClass, type SearchParams } from "@/lib/guest-preview";
 import { cn } from "@/lib/utils";
 
 export type PreviewKind = "jobs" | "companies" | "posts";
@@ -42,12 +42,25 @@ function GhostCard({ lines }: { lines: number }) {
 }
 
 /** El aviso que reemplaza al total de la lista («22 empleos») para quien no ingresó. */
-export async function GuestPreviewNote({ kind, zoneClass, symbol }: { kind: PreviewKind; zoneClass: string; symbol?: string }) {
+export async function GuestPreviewNote({ kind, noteClass, symbol }: { kind: PreviewKind; noteClass: string; symbol?: string }) {
   const t = await getTranslations("Guest");
   return (
-    <p role="status" className={cn("text-sm text-muted-foreground", zoneClass)}>
-      {symbol && <Emoji symbol={symbol} className="mr-1.5" />}
-      {t(`note.${kind}`)}
+    <p className={cn("items-start gap-1.5 text-sm text-muted-foreground", noteClass)}>
+      {symbol && <Emoji symbol={symbol} />}
+      <span>{t(`note.${kind}`)}</span>
+    </p>
+  );
+}
+
+/**
+ * Lo que el total anunciaba a los lectores de pantalla en cada búsqueda (WCAG 4.1.3), sin el número: el visitante no lo
+ * recibe. Siempre está en la página y su texto cambia con la búsqueda (`query`: lo que se buscó, si algo).
+ */
+export async function GuestResultsStatus({ query }: { query?: string }) {
+  const t = await getTranslations("Guest");
+  return (
+    <p role="status" className="sr-only">
+      {query ? t("status.forQuery", { query }) : t("status.updated")}
     </p>
   );
 }
@@ -62,16 +75,19 @@ export async function GuestPreviewZone({
   layout,
   zoneClass,
   returnTo,
+  params,
 }: {
   kind: PreviewKind;
   layout: PreviewLayout;
   zoneClass: string;
   /** La ruta de la lista a la que se vuelve después de ingresar (sin el idioma). */
   returnTo: "/" | "/companies" | "/posts";
+  /** Lo que el visitante buscó o filtró: vuelve a eso, no a la lista pelada. */
+  params: SearchParams;
 }) {
   const t = await getTranslations("Guest");
   const locale = (await getLocale()) as AppLocale;
-  const next = getPathname({ locale, href: returnTo });
+  const next = guestReturnPath(getPathname({ locale, href: returnTo }), params);
   const ghosts = Array.from({ length: GUEST_LIMIT[layout] }, (_, index) => (
     <li key={index} className={previewItemClass(index)}>
       <GhostCard lines={LINES[index % LINES.length]} />
@@ -92,16 +108,17 @@ export async function GuestPreviewZone({
           aria-labelledby={`guest-preview-${kind}`}
           className="sticky top-[calc(var(--header-height,4rem)+1.5rem)] mt-8 flex h-fit w-full max-w-md flex-col items-center gap-3 rounded-2xl bg-card p-6 text-center shadow-soft-lg ring-1 ring-border"
         >
-          <h2 id={`guest-preview-${kind}`} className="text-lg font-semibold tracking-tight">
+          <h2 id={`guest-preview-${kind}`} className="text-balance text-lg font-semibold tracking-tight">
             {t(`title.${kind}`)}
           </h2>
           <p className="text-sm text-muted-foreground">{t("body")}</p>
           <div className="flex flex-wrap justify-center gap-2">
-            <Link href={{ pathname: "/sign-in", query: { next } }} className={buttonVariants({ className: "rounded-full" })}>
-              {t("signIn")}
-            </Link>
-            <Link href={{ pathname: "/sign-up", query: { next } }} className={buttonVariants({ variant: "outline", className: "rounded-full" })}>
+            {/* Igual que el encabezado: «Crear cuenta» es la acción principal y «Ingresar» la secundaria. */}
+            <Link href={{ pathname: "/sign-up", query: { next } }} className={buttonVariants({ className: "rounded-full" })}>
               {t("signUp")}
+            </Link>
+            <Link href={{ pathname: "/sign-in", query: { next } }} className={buttonVariants({ variant: "outline", className: "rounded-full" })}>
+              {t("signIn")}
             </Link>
           </div>
         </section>
