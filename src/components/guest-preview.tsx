@@ -45,7 +45,7 @@ function GhostCard({ lines }: { lines: number }) {
 export async function GuestPreviewNote({ kind, zoneClass, symbol }: { kind: PreviewKind; zoneClass: string; symbol?: string }) {
   const t = await getTranslations("Guest");
   return (
-    <p className={cn("text-sm text-muted-foreground", zoneClass)}>
+    <p role="status" className={cn("text-sm text-muted-foreground", zoneClass)}>
       {symbol && <Emoji symbol={symbol} className="mr-1.5" />}
       {t(`note.${kind}`)}
     </p>

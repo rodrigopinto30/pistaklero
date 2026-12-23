@@ -127,3 +127,19 @@ test("con sesión no cambia nada: el total, todas las tarjetas y sin invitación
   await expect(page.getByRole("status").filter({ hasText: "9 publicaciones" })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(9);
 });
+
+test("la respuesta del servidor trae solo la muestra: ni tarjetas de más ni el total, aunque se pida otra página", async ({ request }) => {
+  const { jobs, companies, posts } = await data();
+  // Sin sesión y mirando el cuerpo tal cual llega (no la página ya armada): lo que está oculto con CSS también viaja.
+  const check = async (path: string, word: string, expected: number) => {
+    const response = await request.get(`${path}?q=${word}&page=2`);
+    expect(response.status(), path).toBe(200);
+    const body = await response.text();
+    const titles = new Set(body.match(new RegExp(`${word} (?:Oferta|Empresa|Consejo) \\d+`, "g")));
+    expect(titles.size, `${path}: tarjetas reales en la respuesta`).toBe(expected);
+    expect(body, `${path}: total`).not.toContain("total_count");
+  };
+  await check("/es", jobs, 6);
+  await check("/es/empresas", companies, 8);
+  await check("/es/publicaciones", posts, 8);
+});
