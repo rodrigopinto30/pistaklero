@@ -3,11 +3,13 @@
 -- La página del perfil (/p/<slug>) ya pide sesión, pero la base seguía entregando los perfiles públicos completos
 -- (nombre, bio, ciudad, enlaces, historial laboral, estudios, logros) a cualquiera que usara la clave pública de
 -- Supabase: `anon` tenía `select` sobre `candidates`, las tablas `candidate_*` y `people`. Los textos de privacidad
--- dicen que quien no tiene cuenta solo ve una muestra de tarjetas: ahora la base lo cumple.
+-- dicen que quien no tiene cuenta solo ve una muestra de tarjetas: con esto no se lee ningún perfil completo.
 --
 -- Lo que un visitante sigue viendo, sin cambios, sale de funciones `security definer` que no dependen de este
--- permiso: `talent_cards` (la muestra de Talento: hasta 8 perfiles públicos, sin total) y `post_cards` (autor de cada
--- publicación). Con sesión no cambia nada: las políticas siguen igual, solo que ahora son para `authenticated`.
+-- permiso y que muestran solo lo de una tarjeta (nombre, foto, titular, ciudad, puesto actual y algunas habilidades;
+-- sin bio, historial, estudios, enlaces ni logros): `talent_cards` (la muestra de Talento: hasta 8 perfiles públicos
+-- por pedido y sin total), `post_cards` (el autor de cada publicación) y `job_poster` (quién publicó una oferta).
+-- Con sesión no cambia nada: las políticas siguen igual, solo que ahora son para `authenticated`.
 
 -- 1) Sin lectura directa para visitantes.
 revoke select on
@@ -36,7 +38,7 @@ begin
   for v_policy in
     select tablename, policyname from pg_policies
     where schemaname = 'public'
-      and 'anon' = any (roles)
+      and roles && array['anon', 'public']::name[]
       and (tablename in ('candidates', 'people') or tablename like 'candidate\_%')
   loop
     execute format('alter policy %I on public.%I to authenticated', v_policy.policyname, v_policy.tablename);
@@ -46,7 +48,7 @@ begin
   if exists (
     select 1 from pg_policies
     where schemaname = 'public'
-      and 'anon' = any (roles)
+      and roles && array['anon', 'public']::name[]
       and (tablename in ('candidates', 'people') or tablename like 'candidate\_%')
   ) then
     raise exception 'quedaron políticas de perfiles abiertas a visitantes';

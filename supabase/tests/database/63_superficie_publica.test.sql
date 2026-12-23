@@ -34,8 +34,8 @@ select is(
   0, 'un visitante no lee perfiles de personas con la clave pública');
 select is(
   (select count(*)::int from pg_policies
-   where schemaname = 'public' and 'anon' = any (roles) and (tablename in ('candidates', 'people') or tablename like 'candidate\_%')),
-  0, 'y esas tablas no tienen políticas abiertas a visitantes');
+   where schemaname = 'public' and roles && array['anon', 'public']::name[] and (tablename in ('candidates', 'people') or tablename like 'candidate\_%')),
+  0, 'y esas tablas no tienen políticas abiertas a visitantes (ni sin rol, que también los alcanza)');
 
 -- 3) Solo llama estas funciones (las de trigger no se pueden llamar sueltas). Ninguna escribe.
 --    Las del perfil (`can_view_candidate`, `visible_candidate_id`, `register_profile_view`) son solo para quien ingresó.
