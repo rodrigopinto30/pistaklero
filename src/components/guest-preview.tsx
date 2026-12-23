@@ -7,7 +7,7 @@ import type { AppLocale } from "@/i18n/routing";
 import { GUEST_LIMIT, guestReturnPath, type PreviewLayout, previewItemClass, type SearchParams } from "@/lib/guest-preview";
 import { cn } from "@/lib/utils";
 
-export type PreviewKind = "jobs" | "companies" | "posts";
+export type PreviewKind = "jobs" | "companies" | "posts" | "talent";
 
 /** Cuántos renglones de texto tiene cada tarjeta de relleno: las listas intercaladas no miden todas lo mismo. */
 const LINES = [3, 2, 4, 2, 3, 4, 2, 3];
@@ -81,7 +81,7 @@ export async function GuestPreviewZone({
   layout: PreviewLayout;
   zoneClass: string;
   /** La ruta de la lista a la que se vuelve después de ingresar (sin el idioma). */
-  returnTo: "/" | "/companies" | "/posts";
+  returnTo: "/" | "/companies" | "/posts" | "/talent";
   /** Lo que el visitante buscó o filtró: vuelve a eso, no a la lista pelada. */
   params: SearchParams;
 }) {
@@ -101,7 +101,11 @@ export async function GuestPreviewZone({
         // Se muestra borroso desde el primer renglón y se desvanece hacia abajo: la lista «termina» sin un corte seco.
         className="pointer-events-none select-none blur-[7px] [mask-image:linear-gradient(to_bottom,transparent,black_14%,black_58%,transparent)]"
       >
-        {layout === "grid" ? <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{ghosts}</ul> : <Masonry>{ghosts}</Masonry>}
+        {layout === "grid" ? (
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{ghosts}</ul>
+        ) : (
+          <Masonry className={layout === "masonry3" ? "xl:columns-3" : undefined}>{ghosts}</Masonry>
+        )}
       </div>
       <div className="absolute inset-0 flex justify-center px-2">
         <section

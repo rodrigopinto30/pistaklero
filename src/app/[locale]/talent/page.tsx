@@ -4,6 +4,7 @@ import { CountryPicker } from "@/components/forms/country-picker";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Emoji } from "@/components/emoji";
+import { GuestPreviewNote, GuestPreviewZone, GuestResultsStatus } from "@/components/guest-preview";
 import { Masonry } from "@/components/masonry";
 import { TalentCard } from "@/components/talent/talent-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -12,8 +13,9 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { countryName, countryOptions } from "@/lib/geo";
+import { GUEST_LIMIT, guestPreview, previewItemClass } from "@/lib/guest-preview";
 import { createClient } from "@/lib/supabase/server";
-import { getPathname, Link, redirect } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { FilterChips, queryWithout } from "@/components/filter-chips";
 
@@ -26,18 +28,23 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Talento: las empresas exploran perfiles (los que no están ocultos y no las bloquearon).
- * La tarjeta muestra lo justo; el perfil completo se abre aparte (y cuenta como visita).
+ * Talento: cualquiera explora perfiles. Las empresas ven los públicos y los «solo empresas» (nunca los ocultos ni los
+ * de quien las bloqueó); el resto, solo los públicos; y quien no ingresó, una muestra difuminada sin el total (lo
+ * recorta también la base). La tarjeta muestra lo justo; el perfil completo se abre aparte.
  */
 export default async function TalentPage({ searchParams }: PageProps<"/[locale]/talent">) {
   await connection();
   const locale = (await getLocale()) as AppLocale;
-  if (!(await getCurrentUser())) redirect({ href: { pathname: "/sign-in", query: { next: getPathname({ locale, href: "/talent" }) } }, locale });
-  const profile = await getCurrentProfile();
-  if (profile?.role !== "recruiter" && profile?.role !== "admin") redirect({ href: "/", locale });
+  const profile = (await getCurrentUser()) ? await getCurrentProfile() : null;
+  // Igual que la base: sin sesión, sin la bienvenida terminada o suspendida, es solo la muestra.
+  const guest = !profile || Boolean(profile.suspended_at);
+  // Guardar el perfil es cosa de las empresas (y escribirle desde la tarjeta también; desde su perfil público puede
+  // escribirle cualquiera con sesión, como siempre).
+  const isCompany = !guest && (profile.role === "recruiter" || profile.role === "admin");
 
   const t = await getTranslations("Talent");
   const tSearch = await getTranslations("Search");
+  const tGuest = await getTranslations("Guest");
   const tAvailability = await getTranslations("Profile.preferences.availabilityOptions");
   const params = await searchParams;
   const text = (key: string) => (typeof params[key] === "string" ? (params[key] as string).trim().slice(0, 100) : "");
@@ -45,7 +52,7 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
   const skill = text("skill");
   const country = text("country");
   const availability = AVAILABILITY.find((a) => a === text("availability"));
-  const page = Math.min(Math.max(Number(params.page) || 1, 1), 20);
+  const page = guest ? 1 : Math.min(Math.max(Number(params.page) || 1, 1), 20);
 
   const supabase = await createClient();
   const [{ data }, { data: skills }] = await Promise.all([
@@ -54,12 +61,13 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
       p_skill: skill || undefined,
       p_country: country || undefined,
       p_availability: availability,
-      p_limit: PAGE_SIZE * page,
+      p_limit: guest ? GUEST_LIMIT.masonry3 : PAGE_SIZE * page,
     }),
     supabase.from("skills").select("slug, name_es, name_en").order("slug"),
   ]);
   const people = data ?? [];
   const total = Number(people[0]?.total_count ?? 0);
+  const preview = guest ? guestPreview("masonry3", people.length, total) : null;
   const skillName = (s: { name_es: string; name_en: string }) => (locale === "en" ? s.name_en : s.name_es);
   const filters = { ...(q ? { q } : {}), ...(skill ? { skill } : {}), ...(country ? { country } : {}), ...(availability ? { availability } : {}) };
 
@@ -121,31 +129,49 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
         clearHref="/talent"
       />
 
-      <p role="status" className="text-sm text-muted-foreground">
-        {q ? t("countFor", { count: total, query: q }) : t("count", { count: total })}
-      </p>
+      {preview ? (
+        <>
+          <GuestResultsStatus query={q || undefined} />
+          {preview.visible && <GuestPreviewNote kind="talent" noteClass={preview.noteClass} />}
+        </>
+      ) : (
+        <p role="status" className="text-sm text-muted-foreground">
+          {q ? t("countFor", { count: total, query: q }) : t("count", { count: total })}
+        </p>
+      )}
 
       {people.length > 0 ? (
         <Masonry label={t("title")} className="xl:columns-3">
-          {people.map((person) => (
-            <li key={person.user_id}>
-              <TalentCard person={person} locale={locale} saved={person.saved} />
+          {people.map((person, index) => (
+            <li key={person.user_id} className={guest ? previewItemClass(index) : undefined}>
+              <TalentCard person={person} locale={locale} saved={isCompany ? person.saved : undefined} />
             </li>
           ))}
         </Masonry>
       ) : (
         <div className="flex flex-col items-start gap-3 rounded-2xl bg-card p-6 shadow-soft">
+          {/* Sin filtros ni búsqueda, «vacío» no es culpa de lo que se pidió: todavía no hay perfiles públicos
+              (los que ya existían quedaron «solo empresas»). Ahí no tiene sentido «Ver todos». */}
           <p>
-            <Emoji symbol="🔍" className="mr-1.5" />
-            {t("empty")}
+            <Emoji symbol={q || skill || country || availability ? "🔍" : "🌱"} className="mr-1.5" />
+            {q || skill || country || availability ? t("empty") : t("emptyAll")}
           </p>
-          <Link href="/talent" className={buttonVariants({ variant: "outline" })}>
-            {t("clear")}
-          </Link>
+          {q || skill || country || availability ? (
+            <Link href="/talent" className={buttonVariants({ variant: "outline" })}>
+              {t("clear")}
+            </Link>
+          ) : (
+            guest && (
+              <Link href="/sign-up" className={buttonVariants()}>
+                {tGuest("signUp")}
+              </Link>
+            )
+          )}
         </div>
       )}
 
-      {people.length < total && (
+      {preview?.visible && <GuestPreviewZone kind="talent" layout="masonry3" zoneClass={preview.zoneClass} returnTo="/talent" params={params} />}
+      {!guest && people.length < total && (
         <Link href={{ pathname: "/talent", query: { ...filters, page: String(page + 1) } }} className={buttonVariants({ variant: "outline", className: "self-center" })}>
           {t("more")}
         </Link>

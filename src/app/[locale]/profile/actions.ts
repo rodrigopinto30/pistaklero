@@ -349,7 +349,11 @@ export async function completeCandidateSetup(_prev: FormState, formData: FormDat
   const fieldErrors: Record<string, FieldError> = {};
   const basics = basicsSchema.safeParse({ ...values, languages });
   if (!basics.success) Object.assign(fieldErrors, zodFieldErrors(basics.error));
-  const preferences = preferencesSchema.safeParse(values);
+  // El perfil nace público; la casilla «solo empresas registradas» lo deja privado (después se cambia desde el perfil).
+  // Solo si el formulario avisa que mostró la casilla (`visibilityChoice`): un envío de un formulario viejo, o a medias,
+  // nunca deja público a alguien que no lo eligió.
+  const visibility = values.visibilityChoice === "1" && values.privateProfile !== "on" ? "public" : "companies_only";
+  const preferences = preferencesSchema.safeParse({ ...values, visibility });
   if (!preferences.success) Object.assign(fieldErrors, zodFieldErrors(preferences.error));
   const salary = values.amount ? salarySchema.safeParse(values) : null;
   if (salary && !salary.success) Object.assign(fieldErrors, zodFieldErrors(salary.error));
@@ -382,7 +386,6 @@ export async function completeCandidateSetup(_prev: FormState, formData: FormDat
       linkedin_url: b.linkedinUrl ?? null,
       website_url: b.websiteUrl ?? null,
       availability: preferences.data.availability,
-      visibility: preferences.data.visibility,
     })
     .eq("user_id", auth.userId);
   if (error) return errorState(values, {}, dbErrorCode(error));
@@ -422,6 +425,12 @@ export async function completeCandidateSetup(_prev: FormState, formData: FormDat
 
   const done = await auth.supabase.rpc("complete_candidate_setup");
   if (done.error) return errorState(values, {}, dbErrorCode(done.error));
+
+  // La visibilidad se guarda recién ahora, con el alta ya terminada: si algo falló antes, el perfil sigue privado (el
+  // valor por defecto de la base) y nunca queda público a medio completar. Si esto fallara, queda privado y se elige
+  // después desde el perfil.
+  const shown = await auth.supabase.from("candidates").update({ visibility: preferences.data.visibility }).eq("user_id", auth.userId);
+  if (shown.error) console.error("No se pudo guardar la visibilidad del alta", { code: shown.error.code });
 
   await flash("profileReady");
   refresh();

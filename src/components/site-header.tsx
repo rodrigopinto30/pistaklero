@@ -78,8 +78,9 @@ export async function SiteHeader() {
     { href: "/", label: tPalette("home") },
     { href: "/companies", label: t("companies") },
     { href: "/posts", label: t("posts") },
+    { href: "/talent", label: t("talent") },
     ...entries.map(({ href, label }) => ({ href, label })),
-    ...(actsAsCompany ? [{ href: "/dashboard/jobs/new" as const, label: tPalette("newJob") }, { href: "/talent" as const, label: t("talent") }] : []),
+    ...(actsAsCompany ? [{ href: "/dashboard/jobs/new" as const, label: tPalette("newJob") }] : []),
   ];
   if (!user) paletteLinks.push({ href: "/sign-in", label: tAuth("signIn") }, { href: "/sign-up", label: tAuth("createAccount") });
 
@@ -103,7 +104,7 @@ export async function SiteHeader() {
               Pista<span className="text-primary">klero</span>
             </span>
           </Link>
-          <SectionTabs className="hidden lg:block" showTalent={actsAsCompany} />
+          <SectionTabs className="hidden lg:block" />
           <div className={cn("ml-auto flex items-center justify-self-end", showCalculator ? "gap-1 sm:gap-2" : "gap-2")}>
             {user && !profile && (
               <Link href="/welcome" className={buttonVariants({ className: "rounded-full" })}>
@@ -148,7 +149,7 @@ export async function SiteHeader() {
         </div>
         {/* Sin Suspense a propósito: el buscador tiene que llegar en el HTML inicial (funciona sin JavaScript). */}
         <SearchBar countries={countryOptions(locale)} />
-        <SectionTabs className="-mx-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:hidden" showTalent={actsAsCompany} />
+        <SectionTabs className="-mx-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:hidden" />
       </div>
       <CommandPalette links={paletteLinks} />
     </header>

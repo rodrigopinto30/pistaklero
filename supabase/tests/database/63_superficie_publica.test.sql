@@ -28,13 +28,15 @@ select is(
 
 -- 3) Solo llama estas funciones (las de trigger no se pueden llamar sueltas). Ninguna escribe salvo
 --    register_profile_view, que con un visitante no hace nada (solo cuenta reclutadores).
+--    talent_cards (Talento para todos): a un visitante le devuelve solo perfiles públicos, 8 filas como máximo, sin
+--    desplazamiento y con el total tapado (lo prueba 29_talent).
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'EXECUTE')),
   array['applied_to_job', 'auth_role', 'can_view_candidate', 'clean_post_tags', 'company_cards', 'company_job_cards', 'distinct_options',
         'domain_from_url', 'email_matches_domain', 'feedback_error', 'is_admin', 'is_free_email_domain', 'is_job_public', 'is_safe_cv_file_name',
         'is_suspended', 'job_poster', 'job_salary_estimate', 'languages_valid', 'like_needle', 'my_company_id', 'normalize_post_tag',
-        'plain_inline', 'post_cards', 'prefix_tsquery', 'random_slug', 'register_profile_view', 'round_salary', 'salary_reference', 'search_jobs', 'short_labels', 'slugify', 'valid_post_tags', 'visible_candidate_id'],
+        'plain_inline', 'post_cards', 'prefix_tsquery', 'random_slug', 'register_profile_view', 'round_salary', 'salary_reference', 'search_jobs', 'short_labels', 'slugify', 'talent_cards', 'valid_post_tags', 'visible_candidate_id'],
   'un visitante solo llama las funciones públicas');
 
 -- 4) Las funciones nuevas no nacen ejecutables por visitantes.

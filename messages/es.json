@@ -187,6 +187,8 @@
       "title": "Disponibilidad y privacidad",
       "availability": "Disponibilidad",
       "visibility": "¿Quién puede ver tu perfil?",
+      "privateProfile": "Que mi perfil lo vean solo las empresas registradas",
+      "privateProfileHint": "Si no lo marcás, tu perfil es público: aparece en Talento y lo puede ver cualquiera, también en Google (incluso tu empleador actual). Se muestra todo lo que cargues, menos tu email y tu salario. Podés cambiarlo cuando quieras.",
       "availabilityOptions": {
         "immediate": "Inmediata",
         "two_weeks": "En 15 días",
@@ -195,7 +197,7 @@
       },
       "visibilityOptions": {
         "companies_only": "Solo empresas registradas",
-        "public": "Cualquiera con el enlace (y los buscadores)",
+        "public": "Público: aparece en Talento y lo ve cualquiera, también en Google",
         "hidden": "Solo las empresas donde me postulo"
       }
     },
@@ -318,7 +320,7 @@
     },
     "blocked": {
       "title": "Empresas bloqueadas",
-      "hint": "Estas empresas nunca ven tu perfil, aunque sea público. Útil para tu empleador actual.",
+      "hint": "Estas empresas no ven tu perfil desde su cuenta. Si tu perfil es público, igual lo puede ver cualquier persona sin ingresar: para que tu empleador actual no lo vea, elegí «Solo empresas registradas» en tu perfil.",
       "empty": "No bloqueaste ninguna empresa.",
       "search": "Buscar empresa por nombre o sitio",
       "searchButton": "Buscar",
@@ -329,7 +331,7 @@
     "downloadCv": "Descargar CV",
     "person": {
       "title": "Datos personales",
-      "hint": "Así te ven las empresas y quienes lean tus publicaciones."
+      "hint": "Así te ven las empresas y quienes lean tus publicaciones (y, si tu perfil es público, cualquier persona)."
     },
     "previewCv": "Ver CV",
     "cvHint": "Formato Harvard, en PDF. Se arma con lo que cargaste acá.",
@@ -893,12 +895,14 @@
     "note": {
       "jobs": "Una muestra de los empleos. Ingresá para verlos todos.",
       "companies": "Una muestra de las empresas. Ingresá para verlas todas.",
-      "posts": "Una muestra de las publicaciones. Ingresá para verlas todas."
+      "posts": "Una muestra de las publicaciones. Ingresá para verlas todas.",
+      "talent": "Una muestra de los perfiles. Ingresá para verlos todos."
     },
     "title": {
       "jobs": "Ingresá para ver todos los empleos",
       "companies": "Ingresá para ver todas las empresas",
-      "posts": "Ingresá para ver todas las publicaciones"
+      "posts": "Ingresá para ver todas las publicaciones",
+      "talent": "Ingresá para ver todos los perfiles"
     },
     "body": "Creá tu cuenta gratis o ingresá y seguí explorando.",
     "status": {
@@ -1452,7 +1456,7 @@
         },
         "visibility": {
           "title": "Quién ve qué",
-          "body": "Por defecto, tu perfil lo ven solo las empresas registradas; podés hacerlo público u ocultarlo. Las empresas que bloquees nunca lo ven. Tu expectativa salarial es privada salvo que elijas compartirla con las empresas donde te postulás. Si respondés el cuestionario opcional («¿Qué esperás de una empresa?»), tus respuestas son privadas: nadie ve las tuyas, y afuera solo se muestran totales anónimos, cuando hay al menos 20 respuestas."
+          "body": "Al crear tu cuenta, tu perfil es público: aparece en la pestaña Talento y lo puede ver cualquier persona con el enlace, también desde los buscadores. En ese momento podés elegir que lo vean solo las empresas registradas, y después cambiarlo cuando quieras desde tu perfil (también podés ocultarlo y compartirlo solo con las empresas donde te postulás). Las cuentas creadas antes de este cambio mantienen la visibilidad que ya tenían (por defecto, solo las empresas registradas). Las empresas que bloquees no lo ven desde su cuenta, pero si tu perfil es público lo puede ver cualquiera sin ingresar: para que tu empleador actual no lo vea, elegí «solo empresas registradas». Si lo volvés privado, dejamos de mostrarlo, pero los buscadores pueden tardar en olvidarlo. Tu expectativa salarial es privada salvo que elijas compartirla con las empresas donde te postulás. Si respondés el cuestionario opcional («¿Qué esperás de una empresa?»), tus respuestas son privadas: nadie ve las tuyas, y afuera solo se muestran totales anónimos, cuando hay al menos 20 respuestas."
         },
         "cookies": {
           "title": "Cookies",
@@ -2053,7 +2057,7 @@
   },
   "Talent": {
     "title": "Talento",
-    "subtitle": "Personas que buscan trabajo y aceptan que las empresas vean su perfil. Abrí uno para ver todo y contactarla.",
+    "subtitle": "Personas que buscan trabajo y eligieron mostrar su perfil. Abrí uno para ver todo.",
     "skill": "Habilidad",
     "country": "País",
     "availability": "Disponibilidad",
@@ -2066,7 +2070,8 @@
     "skills": "Habilidades",
     "empty": "No encontramos perfiles con esos filtros.",
     "clear": "Ver todos",
-    "more": "Ver más"
+    "more": "Ver más",
+    "emptyAll": "Todavía no hay perfiles públicos. Cuando alguien arme el suyo y lo deje público, lo vas a ver acá."
   },
   "MyJobs": {
     "metaTitle": "Mis ofertas",

@@ -1,4 +1,4 @@
-import { expect, expectNoA11yViolations, expectToast, onboardAsCandidate, PNG, signIn, test, uniqueEmail } from "./support/fixtures";
+import { admin, expect, expectNoA11yViolations, expectToast, onboardAsCandidate, PNG, signIn, test, uniqueEmail, userIdOf } from "./support/fixtures";
 
 test("el alta de la candidata es un solo formulario con 'Finalizar registro'", async ({ page }) => {
   await signIn(page, uniqueEmail("alta-candidata"));
@@ -33,9 +33,17 @@ test("el alta de la candidata es un solo formulario con 'Finalizar registro'", a
   await page.getByRole("region", { name: "Proyectos" }).getByRole("button", { name: "Agregar proyecto" }).click();
   await page.getByRole("region", { name: "Proyectos" }).getByLabel(/Título/).fill("Mi portfolio");
 
+  // El perfil nace público: la casilla lo deja solo para las empresas registradas. La marca no se pierde con un error.
+  const privateProfile = page.getByRole("region", { name: "Disponibilidad y privacidad" }).getByLabel("Que mi perfil lo vean solo las empresas registradas");
+  await expect(privateProfile).not.toBeChecked();
+  await expect(privateProfile).toHaveAccessibleDescription(/Si no lo marcás, tu perfil es público/);
+  await privateProfile.check();
+
   await main.getByRole("button", { name: "Finalizar registro" }).click();
   await expect(first.getByText("La fecha de fin no puede ser anterior a la de inicio.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Proyectos" }).getByLabel(/Título/)).toHaveValue("Mi portfolio");
+  await expect(privateProfile).toBeChecked();
+  await privateProfile.uncheck();
   await first.getByLabel(/Fin/).fill("31/12/2025");
   await main.getByRole("button", { name: "Finalizar registro" }).click();
 
@@ -51,4 +59,35 @@ test("el alta de la candidata es un solo formulario con 'Finalizar registro'", a
   await expect(page.getByRole("region", { name: "Proyectos" }).getByRole("heading", { name: "Mi portfolio" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Habilidades" }).getByRole("listitem").filter({ hasText: "React" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Datos personales" }).locator("img[src*='/avatars/']")).toBeVisible();
+  // Sin marcar la casilla, el perfil quedó público (y se ve así en sus preferencias).
+  const userId = await userIdOf(page);
+  expect((await admin.from("candidates").select("visibility").eq("user_id", userId).single()).data?.visibility).toBe("public");
+  await expect(page.getByRole("region", { name: "Disponibilidad y privacidad" }).getByLabel(/^Público/)).toBeChecked();
+});
+
+test("en el alta, marcar la casilla deja el perfil solo para las empresas registradas", async ({ page }) => {
+  await signIn(page, uniqueEmail("alta-privada"));
+  await onboardAsCandidate(page, "Pri Vada", { finishSetup: false });
+  const main = page.getByRole("main");
+  await page.getByRole("region", { name: "Datos básicos" }).getByLabel(/Titular/).fill("Backend Trainee");
+  await page.getByRole("region", { name: "Disponibilidad y privacidad" }).getByLabel("Que mi perfil lo vean solo las empresas registradas").check();
+  await main.getByRole("button", { name: "Finalizar registro" }).click();
+  await expectToast(page, "Tu perfil ya está en Pistaklero");
+
+  const userId = await userIdOf(page);
+  expect((await admin.from("candidates").select("visibility").eq("user_id", userId).single()).data?.visibility).toBe("companies_only");
+  await expect(page.getByRole("region", { name: "Disponibilidad y privacidad" }).getByLabel(/^Solo empresas registradas/)).toBeChecked();
+});
+
+test("un envío del alta sin la señal de la casilla (formulario viejo) deja el perfil privado, nunca público", async ({ page }) => {
+  await signIn(page, uniqueEmail("alta-vieja"));
+  await onboardAsCandidate(page, "Vi Ejo", { finishSetup: false });
+  await page.getByRole("region", { name: "Datos básicos" }).getByLabel(/Titular/).fill("Soporte técnico");
+  // Como si el formulario no hubiera mostrado la casilla: sin la señal, no hay elección de hacerlo público.
+  await page.evaluate(() => document.querySelector('input[name="visibilityChoice"]')?.remove());
+  await page.getByRole("main").getByRole("button", { name: "Finalizar registro" }).click();
+  await expectToast(page, "Tu perfil ya está en Pistaklero");
+
+  const userId = await userIdOf(page);
+  expect((await admin.from("candidates").select("visibility").eq("user_id", userId).single()).data?.visibility).toBe("companies_only");
 });
