@@ -39,7 +39,8 @@
     "gated": {
       "job": "Ingresá o creá tu cuenta para ver este empleo.",
       "company": "Ingresá o creá tu cuenta para ver esta empresa.",
-      "post": "Ingresá o creá tu cuenta para ver esta publicación."
+      "post": "Ingresá o creá tu cuenta para ver esta publicación.",
+      "profile": "Ingresá o creá tu cuenta para ver este perfil."
     },
     "continueWith": "Continuar con {provider}",
     "or": "o con tu email",
@@ -188,7 +189,7 @@
       "availability": "Disponibilidad",
       "visibility": "¿Quién puede ver tu perfil?",
       "privateProfile": "Que mi perfil lo vean solo las empresas registradas",
-      "privateProfileHint": "Si no lo marcás, tu perfil es público: aparece en Talento y lo puede ver cualquiera, también en Google (incluso tu empleador actual). Se muestra todo lo que cargues, menos tu email y tu salario. Podés cambiarlo cuando quieras.",
+      "privateProfileHint": "Si no lo marcás, tu perfil es público: aparece en Talento y lo puede ver cualquier persona con una cuenta en Pistaklero (incluso tu empleador actual). Quien no tiene cuenta solo ve una muestra de tarjetas. Se muestra todo lo que cargues, menos tu email y tu salario. Podés cambiarlo cuando quieras.",
       "availabilityOptions": {
         "immediate": "Inmediata",
         "two_weeks": "En 15 días",
@@ -197,7 +198,7 @@
       },
       "visibilityOptions": {
         "companies_only": "Solo empresas registradas",
-        "public": "Público: aparece en Talento y lo ve cualquiera, también en Google",
+        "public": "Público: aparece en Talento y lo ve cualquier persona con cuenta",
         "hidden": "Solo las empresas donde me postulo"
       }
     },
@@ -1456,7 +1457,7 @@
         },
         "visibility": {
           "title": "Quién ve qué",
-          "body": "Tu perfil es público por defecto: aparece en la pestaña Talento y lo puede ver cualquier persona con el enlace, también desde los buscadores. Podés elegir que lo vean solo las empresas registradas (al crear la cuenta o después, desde tu perfil), o que lo vean solo las empresas donde te postulás. Hasta el 23 de diciembre de 2026 el valor por defecto era «solo empresas registradas»: desde esa fecha, los perfiles que seguían así pasaron a ser públicos, y podés volver a elegir esa opción cuando quieras. Las empresas que bloquees no lo ven desde su cuenta, pero si tu perfil es público lo puede ver cualquiera sin ingresar: para que tu empleador actual no lo vea, elegí «solo empresas registradas». Si lo volvés privado, dejamos de mostrarlo, pero los buscadores pueden tardar en olvidarlo. Tu expectativa salarial es privada salvo que elijas compartirla con las empresas donde te postulás. Si respondés el cuestionario opcional («¿Qué esperás de una empresa?»), tus respuestas son privadas: nadie ve las tuyas, y afuera solo se muestran totales anónimos, cuando hay al menos 20 respuestas."
+          "body": "Tu perfil es público por defecto: aparece en la pestaña Talento y lo puede ver cualquier persona con una cuenta en Pistaklero. Quien no tiene cuenta solo ve una muestra de tarjetas en Talento, y los buscadores no indexan los perfiles. Podés elegir que lo vean solo las empresas registradas (al crear la cuenta o después, desde tu perfil), o que lo vean solo las empresas donde te postulás. Hasta el 23 de diciembre de 2026 el valor por defecto era «solo empresas registradas»: desde esa fecha, los perfiles que seguían así pasaron a ser públicos, y podés volver a elegir esa opción cuando quieras. Las empresas que bloquees no lo ven desde su cuenta, pero si tu perfil es público lo puede ver cualquier persona con una cuenta, por ejemplo alguien de esa empresa con otra cuenta: para que tu empleador actual no lo vea, elegí «solo empresas registradas». Si lo volvés privado, dejamos de mostrarlo. Los perfiles no se indexan en buscadores; si el tuyo estuvo público antes, un buscador puede tardar en olvidar una copia vieja. Tu expectativa salarial es privada salvo que elijas compartirla con las empresas donde te postulás. Si respondés el cuestionario opcional («¿Qué esperás de una empresa?»), tus respuestas son privadas: nadie ve las tuyas, y afuera solo se muestran totales anónimos, cuando hay al menos 20 respuestas."
         },
         "cookies": {
           "title": "Cookies",

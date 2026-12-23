@@ -1,4 +1,4 @@
-import { admin, expect, expectNoA11yViolations, signInAsReadyCandidate, test } from "./support/fixtures";
+import { admin, expect, expectNoA11yViolations, signInAsReader, signInAsReadyCandidate, test } from "./support/fixtures";
 
 /* "Logros": lo que la persona hizo y consiguió, aunque no haya sido en un trabajo. Hasta 10. */
 test("agrega un logro, se ve en su perfil público y hay un máximo de 10", async ({ page, browser }) => {
@@ -25,10 +25,10 @@ test("agrega un logro, se ve en su perfil público y hay un máximo de 10", asyn
   await expect(section.getByRole("heading", { name: "Primer puesto en la Hackatón Ciudad Abierta" })).toBeVisible();
   await expect(section.locator("li p").filter({ hasText: /^Hackatón$/ })).toBeVisible();
 
-  // En el perfil público, con lo que hizo, el resultado y el enlace.
+  // En el perfil público (lo ve otra persona con cuenta: el perfil es solo con sesión), con lo que hizo, el resultado y el enlace.
   const slug = (await admin.from("candidates").select("slug").eq("user_id", userId).single()).data!.slug;
   const visitor = await (await browser.newContext()).newPage();
-  await visitor.goto(`/es/p/${slug}`);
+  await signInAsReader(visitor, `/es/p/${slug}`);
   const card = visitor.getByRole("region", { name: "Logros" });
   await expect(card.getByRole("link", { name: /Primer puesto en la Hackatón Ciudad Abierta/ })).toHaveAttribute("href", "https://ciudadabierta.example.com");
   await expect(card).toContainText("Armamos en 48 horas");

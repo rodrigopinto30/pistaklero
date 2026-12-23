@@ -1,6 +1,10 @@
 import {
   admin,
+  chooseArea,
+  codeFromEmail,
   expect,
+  fillNewPassword,
+  fillPersonName,
   jobSlug,
   seedCandidate,
   seedCandidateWithPassword,
@@ -13,7 +17,7 @@ import {
   waitForHydration,
 } from "./support/fixtures";
 
-// Quien no inició sesión ve las listas de empleos, empresas y publicaciones, pero no puede abrir el detalle ni postularse:
+// Quien no inició sesión ve las listas de empleos, empresas y publicaciones (y las tarjetas de Talento), pero no puede abrir el detalle ni postularse:
 // tocar una tarjeta (o abrir un enlace directo) lleva a ingresar y, al entrar, vuelve a esa página. Me gusta y guardar
 // quedan visibles y llevan a ingresar.
 
@@ -27,6 +31,14 @@ async function seedPost(title: string) {
   const { error } = await admin.from("posts").insert({ author_id: authorId, slug, title, body: "Un cuerpo con suficiente texto para publicar." });
   if (error) throw error;
   return slug;
+}
+
+// Un perfil público, con su dirección.
+async function seedPublicProfile(name: string) {
+  const userId = await seedCandidate(uniqueEmail("publica"), name);
+  const { data, error } = await admin.from("candidates").update({ visibility: "public" }).eq("user_id", userId).select("slug").single();
+  if (error) throw error;
+  return data.slug;
 }
 
 test("un visitante ve la tarjeta del empleo sin el botón de postularse; tocarla lo lleva a ingresar y vuelve", async ({ page }) => {
@@ -54,7 +66,7 @@ test("un visitante ve la tarjeta del empleo sin el botón de postularse; tocarla
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 });
 
-test("el enlace directo a un empleo, una empresa o una publicación pide ingresar, sin adelantar nada", async ({ request }) => {
+test("el enlace directo a un empleo, una empresa, una publicación o un perfil pide ingresar, sin adelantar nada", async ({ request }) => {
   const title = `Secreto ${token()}`;
   const company = `Reservada ${token()}`;
   const companyId = await seedCompanyWithJobs(company, [{ title }]);
@@ -63,11 +75,15 @@ test("el enlace directo a un empleo, una empresa o una publicación pide ingresa
   const postTitle = `Consejo ${token()}`;
   const postPath = `/es/publicaciones/${await seedPost(postTitle)}`;
   const companyPath = `/es/empresas/${row!.slug}`;
+  // Un perfil público (el más expuesto antes de esta barrera): tampoco se adelanta el nombre.
+  const personName = `Persona Pública ${token()}`;
+  const profilePath = `/es/p/${await seedPublicProfile(personName)}`;
 
   for (const [path, motivo, secret] of [
     [jobPath, "job", title],
     [companyPath, "company", company],
     [postPath, "post", postTitle],
+    [profilePath, "profile", personName],
   ] as const) {
     // Sin seguir la redirección: la respuesta es solo un salto al ingreso, sin el contenido.
     const response = await request.get(path, { maxRedirects: 0 });
@@ -79,7 +95,7 @@ test("el enlace directo a un empleo, una empresa o una publicación pide ingresa
     expect(await response.text(), path).not.toContain(secret);
   }
   // Exista o no, la respuesta es la misma (307 a ingresar): un 404 solo para lo que no existe dejaría enumerar contenido.
-  for (const [prefix, motivo] of [["empleos", "job"], ["empresas", "company"], ["publicaciones", "post"]] as const) {
+  for (const [prefix, motivo] of [["empleos", "job"], ["empresas", "company"], ["publicaciones", "post"], ["p", "profile"]] as const) {
     const missing = await request.get(`/es/${prefix}/no-existe-${token()}`, { maxRedirects: 0 });
     expect(missing.status(), prefix).toBe(307);
     expect(missing.headers()["location"] ?? "", prefix).toContain(`motivo=${motivo}`);
@@ -88,6 +104,59 @@ test("el enlace directo a un empleo, una empresa o una publicación pide ingresa
   const english = await request.get(`/en/jobs/${await jobSlug(title)}`, { maxRedirects: 0 });
   expect(english.status()).toBe(307);
   expect(english.headers()["location"]).toContain("/en/sign-in");
+  const englishProfile = await request.get(profilePath.replace("/es/", "/en/"), { maxRedirects: 0 });
+  expect(englishProfile.status()).toBe(307);
+  expect(englishProfile.headers()["location"]).toContain("/en/sign-in");
+});
+
+test("Talento: un visitante toca la tarjeta de un perfil, va a ingresar y al entrar vuelve a ese perfil", async ({ page }) => {
+  const word = token();
+  const name = `Perfil ${word}`;
+  const slug = await seedPublicProfile(name);
+  const email = uniqueEmail("lectora");
+  await seedCandidateWithPassword(email, PASSWORD, "Lía Lectora");
+
+  await page.goto(`/es/talento?q=${word}`);
+  await waitForHydration(page);
+  const card = page.getByRole("article", { name });
+  await expect(card).toBeVisible();
+  await card.getByRole("link", { name }).click();
+  await expect(page).toHaveURL(/\/es\/ingresar\?next=.*motivo=profile/);
+  await expect(page.getByText("Ingresá o creá tu cuenta para ver este perfil.")).toBeVisible();
+  // Todavía no se ve el perfil (por rol: la pantalla anterior, con la tarjeta, queda guardada oculta).
+  await expect(page.getByRole("heading", { level: 1, name })).toHaveCount(0);
+
+  await signInWithPassword(page, email, PASSWORD);
+  await page.waitForURL(new RegExp(`/es/p/${slug}$`));
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+});
+
+test("si crea la cuenta desde un perfil, al terminar el alta vuelve a ese perfil", async ({ page }) => {
+  const name = `Perfil ${token()}`;
+  const slug = await seedPublicProfile(name);
+
+  await page.goto(`/es/p/${slug}`);
+  await expect(page).toHaveURL(/\/es\/ingresar\?next=.*motivo=profile/);
+  await page.getByRole("link", { name: "Creá tu cuenta" }).click();
+  await page.getByRole("link", { name: /Busco trabajo/ }).click();
+  await expect(page).toHaveURL(/motivo=profile/);
+
+  const email = uniqueEmail("registro-perfil");
+  const created = new Date(Date.now() - 1000);
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await fillNewPassword(page, "Frase-Del-Perfil-1");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await page.getByLabel("Código de 6 dígitos").fill(await codeFromEmail(email, /confirmar el email/, created));
+  await page.getByRole("button", { name: "Confirmar" }).click();
+
+  await expect(page).toHaveURL(/\/es\/bienvenida\?role=candidate/);
+  await fillPersonName(page, "Rita Registro");
+  await page.getByLabel(/Titular/).fill("Data Analyst Jr");
+  await chooseArea(page, "Datos y analítica");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  // Termina el alta y vuelve al perfil que quería ver (no al suyo).
+  await page.waitForURL(new RegExp(`/es/p/${slug}$`));
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 });
 
 test("empresas y publicaciones: las tarjetas se ven, tocarlas lleva a ingresar y vuelve; me gusta sigue pidiendo ingresar", async ({ page }) => {
@@ -137,12 +206,15 @@ test("con sesión, la tarjeta sí tiene postularse y el detalle se abre", async 
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 });
 
-test("el mapa del sitio ya no lista los detalles, pero sí las páginas de listas", async ({ request }) => {
+test("el mapa del sitio ya no lista los detalles (ni los perfiles públicos), pero sí las páginas de listas", async ({ request }) => {
   const title = `Mapa ${token()}`;
   await seedCompanyWithJobs("Mapa SA", [{ title }]);
   const slug = await jobSlug(title);
+  const profileSlug = await seedPublicProfile(`Perfil ${token()}`);
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).not.toContain(`/empleos/${slug}`);
+  expect(sitemap).not.toContain(profileSlug);
+  expect(sitemap).not.toContain("/p/");
   expect(sitemap).not.toMatch(/\/es\/empresas\/[^<]/);
   expect(sitemap).not.toMatch(/\/es\/publicaciones\/[^<]/);
   expect(sitemap).toContain("/es/empresas</loc>");

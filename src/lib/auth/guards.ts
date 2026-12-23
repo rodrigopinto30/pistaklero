@@ -24,7 +24,7 @@ export async function requireRecruiterPage(locale: AppLocale, href: Href) {
 
 /**
  * Páginas de cualquier cuenta con perfil (por ejemplo, Mensajes). Sin sesión, al ingreso y de vuelta.
- * Con `gated`, el ingreso además explica qué se quería ver (empleos, empresas y publicaciones: el detalle es solo con sesión).
+ * Con `gated`, el ingreso además explica qué se quería ver (empleos, empresas, publicaciones y perfiles: el detalle es solo con sesión).
  */
 export async function requireProfilePage(locale: AppLocale, href: Href, gated?: GatedKind) {
   const user = await getCurrentUser();

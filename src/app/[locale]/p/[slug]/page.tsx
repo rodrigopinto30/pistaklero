@@ -11,7 +11,9 @@ import { Avatar } from "@/components/avatar";
 import { PersonCover } from "@/components/talent/person-cover";
 import { Masonry } from "@/components/masonry";
 import { PostCard } from "@/components/posts/post-card";
-import { getCurrentProfile, getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
+import { requireProfilePage } from "@/lib/auth/guards";
+import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
+import type { AppLocale } from "@/i18n/routing";
 import { SaveCandidateButton } from "@/components/talent/save-candidate-button";
 import { MessageButton } from "@/components/messages/message-button";
 import { countryName, formatMonth } from "@/lib/geo";
@@ -22,7 +24,8 @@ import { BackLink } from "@/components/back-link";
 import { AccountModeration } from "@/components/admin/account-moderation";
 
 /*
- * Un reclutador primero registra la vista del día: la base limita a 200 perfiles "solo empresas" por día
+ * El perfil se ve solo con sesión (como el detalle de una oferta): quien no ingresó va al ingreso y vuelve acá, y ni se
+ * registra una vista. Un reclutador primero registra la vista del día: la base limita a 200 perfiles "solo empresas" por día
  * (contra el robo masivo de perfiles). Después, RLS decide si puede verlo: si no, no hay fila y es un 404.
  * cache(): la metadata y la página comparten el mismo registro y la misma lectura.
  */
@@ -39,13 +42,15 @@ const loadCandidate = cache(async (slug: string) => {
 });
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/p/[slug]">): Promise<Metadata> {
+  // Solo con sesión: a un visitante no se le adelanta nada (ni el nombre) y no se registra la vista.
+  if (!(await getCurrentUser())) return { robots: { index: false } };
   const { candidate } = await loadCandidate((await params).slug);
   if (!candidate) return {};
   return {
     title: candidate.people?.full_name,
     description: candidate.headline || undefined,
-    // Solo los perfiles públicos se indexan.
-    robots: { index: candidate.visibility === "public", follow: candidate.visibility === "public" },
+    // Ningún perfil se indexa: un buscador solo vería el ingreso.
+    robots: { index: false },
   };
 }
 
@@ -71,6 +76,8 @@ function safeHost(url: string) {
 
 export default async function PublicProfilePage({ params }: PageProps<"/[locale]/p/[slug]">) {
   const { slug } = await params;
+  // El perfil es solo con sesión: un visitante va a ingresar (o a crear la cuenta) y vuelve acá.
+  const { user: viewer, profile: viewerProfile } = await requireProfilePage((await getLocale()) as AppLocale, { pathname: "/p/[slug]", params: { slug } }, "profile");
   const { limited, candidate } = await loadCandidate(slug);
   if (limited) {
     const tLimit = await getTranslations("PublicProfile.limit");
@@ -105,16 +112,14 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
       .order("achieved_on", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false }),
   ]);
-  const signedIn = Boolean(await getCurrentUser());
   // Las empresas pueden guardar el perfil (para todo su equipo).
-  const viewerRole = signedIn ? (await getCurrentProfile())?.role : null;
+  const viewerRole = viewerProfile.role;
   const viewerIsRecruiter = viewerRole === "recruiter";
   // El admin ve si la cuenta está suspendida (RLS le deja leer todos los perfiles).
   const moderated = viewerRole === "admin" && (await isActiveAdmin()) ? (await supabase.from("profiles").select("id, suspended_at").eq("id", id).maybeSingle()).data : null;
   const saved = viewerIsRecruiter ? Boolean((await supabase.rpc("is_candidate_saved", { p_candidate_id: id })).data) : false;
-  // "Mensaje": sin sesión lleva al ingreso; con sesión, si le puede escribir (y no es su propio perfil).
-  const viewer = await getCurrentUser();
-  const canMessage = !viewer || (viewer.id !== id && Boolean((await supabase.rpc("can_i_message", { p_recipient: id })).data));
+  // "Mensaje": si le puede escribir (y no es su propio perfil).
+  const canMessage = viewer.id !== id && Boolean((await supabase.rpc("can_i_message", { p_recipient: id })).data);
 
   const period = (start: string, end: string | null) =>
     `${formatMonth(start, locale)} – ${end ? formatMonth(end, locale) : tp("entries.present")}`;
@@ -370,7 +375,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/[locale]
           <Masonry className="lg:columns-3 xl:columns-3">
             {posts.data!.map((post) => (
               <li key={post.id}>
-                <PostCard post={post} locale={locale} signedIn={signedIn} />
+                <PostCard post={post} locale={locale} signedIn />
               </li>
             ))}
           </Masonry>

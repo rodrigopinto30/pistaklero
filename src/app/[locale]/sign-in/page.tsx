@@ -37,7 +37,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
   const t = await getTranslations("Auth");
   const next = safeNextPath(params.next, `/${locale}`);
   const error = CALLBACK_ERRORS.find((code) => code === params.error);
-  // Si venía de un empleo, una empresa o una publicación (solo se ven con sesión), se le dice por qué está acá.
+  // Si venía de un empleo, una empresa, una publicación o un perfil (solo se ven con sesión), se le dice por qué está acá.
   const gated = parseGatedKind(params.motivo);
 
   return (

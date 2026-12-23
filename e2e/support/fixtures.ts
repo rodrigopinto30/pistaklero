@@ -32,7 +32,7 @@ export async function signIn(page: Page, email: string, next = "/es") {
 }
 
 /**
- * Una candidata con sesión abierta en `page`. Los detalles de empleos, empresas y publicaciones son solo con sesión:
+ * Una candidata con sesión abierta en `page`. Los detalles de empleos, empresas, publicaciones y perfiles son solo con sesión:
  * los tests que los miran entran así (un visitante anónimo solo ve el ingreso).
  */
 export async function signInAsReader(page: Page, next = "/es") {
