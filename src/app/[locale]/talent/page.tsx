@@ -44,6 +44,7 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
 
   const t = await getTranslations("Talent");
   const tSearch = await getTranslations("Search");
+  const tGuest = await getTranslations("Guest");
   const tAvailability = await getTranslations("Profile.preferences.availabilityOptions");
   const params = await searchParams;
   const text = (key: string) => (typeof params[key] === "string" ? (params[key] as string).trim().slice(0, 100) : "");
@@ -149,13 +150,23 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
         </Masonry>
       ) : (
         <div className="flex flex-col items-start gap-3 rounded-2xl bg-card p-6 shadow-soft">
+          {/* Sin filtros ni búsqueda, «vacío» no es culpa de lo que se pidió: todavía no hay perfiles públicos
+              (los que ya existían quedaron «solo empresas»). Ahí no tiene sentido «Ver todos». */}
           <p>
-            <Emoji symbol="🔍" className="mr-1.5" />
-            {t("empty")}
+            <Emoji symbol={q || skill || country || availability ? "🔍" : "🌱"} className="mr-1.5" />
+            {q || skill || country || availability ? t("empty") : t("emptyAll")}
           </p>
-          <Link href="/talent" className={buttonVariants({ variant: "outline" })}>
-            {t("clear")}
-          </Link>
+          {q || skill || country || availability ? (
+            <Link href="/talent" className={buttonVariants({ variant: "outline" })}>
+              {t("clear")}
+            </Link>
+          ) : (
+            guest && (
+              <Link href="/sign-up" className={buttonVariants()}>
+                {tGuest("signUp")}
+              </Link>
+            )
+          )}
         </div>
       )}
 

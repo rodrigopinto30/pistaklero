@@ -35,10 +35,10 @@ function coverHeight(id: string) {
 }
 
 /**
- * Tarjeta de una persona para las empresas (Talento y perfiles guardados), como en LinkedIn: su
+ * Tarjeta de una persona (Talento y perfiles guardados), como en LinkedIn: su
  * portada arriba y la foto montada sobre el borde; nombre, titular, puesto actual, dónde está,
  * disponibilidad y sus habilidades principales. Toda la tarjeta abre el perfil; los botones (por
- * encima del enlace) le escriben o la guardan para el equipo.
+ * encima del enlace) le escriben o la guardan para el equipo; solo los ven las empresas.
  */
 export async function TalentCard({ person, locale, saved, note, headingLevel = 2 }: { person: Person; locale: string; saved?: boolean; note?: string; headingLevel?: 2 | 3 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";

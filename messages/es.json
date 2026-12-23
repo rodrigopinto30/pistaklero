@@ -188,7 +188,7 @@
       "availability": "Disponibilidad",
       "visibility": "¿Quién puede ver tu perfil?",
       "privateProfile": "Que mi perfil lo vean solo las empresas registradas",
-      "privateProfileHint": "Si no lo marcás, tu perfil es público: aparece en la pestaña Talento y cualquier persona con el enlace, también desde los buscadores, puede ver tu nombre, foto, ciudad, experiencia, estudios, enlaces y disponibilidad. Podés cambiarlo cuando quieras desde tu perfil.",
+      "privateProfileHint": "Si no lo marcás, tu perfil es público: aparece en Talento y lo puede ver cualquiera, también en Google (incluso tu empleador actual). Se muestra todo lo que cargues, menos tu email y tu salario. Podés cambiarlo cuando quieras.",
       "availabilityOptions": {
         "immediate": "Inmediata",
         "two_weeks": "En 15 días",
@@ -197,7 +197,7 @@
       },
       "visibilityOptions": {
         "companies_only": "Solo empresas registradas",
-        "public": "Público: aparece en Talento y lo ve cualquiera, también desde los buscadores",
+        "public": "Público: aparece en Talento y lo ve cualquiera, también en Google",
         "hidden": "Solo las empresas donde me postulo"
       }
     },
@@ -2070,7 +2070,8 @@
     "skills": "Habilidades",
     "empty": "No encontramos perfiles con esos filtros.",
     "clear": "Ver todos",
-    "more": "Ver más"
+    "more": "Ver más",
+    "emptyAll": "Todavía no hay perfiles públicos. Cuando alguien arme el suyo y lo deje público, lo vas a ver acá."
   },
   "MyJobs": {
     "metaTitle": "Mis ofertas",

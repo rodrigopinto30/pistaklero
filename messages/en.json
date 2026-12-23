@@ -188,7 +188,7 @@
       "availability": "Availability",
       "visibility": "Who can see your profile?",
       "privateProfile": "Only registered companies can see my profile",
-      "privateProfileHint": "If you leave it unchecked, your profile is public: it shows up in the Talent tab, and anyone with the link, including from search engines, can see your name, photo, city, experience, education, links and availability. You can change this at any time from your profile.",
+      "privateProfileHint": "If you leave it unchecked, your profile is public: it shows up in Talent and anyone can see it, including on Google (even your current employer). Everything you add is shown, except your email and your salary. You can change this at any time.",
       "availabilityOptions": {
         "immediate": "Immediately",
         "two_weeks": "In 2 weeks",
@@ -197,7 +197,7 @@
       },
       "visibilityOptions": {
         "companies_only": "Registered companies only",
-        "public": "Public: shows up in Talent and anyone can see it, including from search engines",
+        "public": "Public: shows up in Talent and anyone can see it, including on Google",
         "hidden": "Only companies I apply to"
       }
     },
@@ -2070,7 +2070,8 @@
     "skills": "Skills",
     "empty": "We couldn't find profiles with those filters.",
     "clear": "See all",
-    "more": "See more"
+    "more": "See more",
+    "emptyAll": "There are no public profiles yet. When someone builds theirs and makes it public, you'll see it here."
   },
   "MyJobs": {
     "metaTitle": "My jobs",
