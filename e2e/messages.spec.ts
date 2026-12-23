@@ -110,6 +110,17 @@ test("el chat ocupa la pantalla, separa los globos, guarda qué hace Enter, se c
   ]);
   await admin.from("messages").insert({ conversation_id: conversation!.id, sender_id: candidateId, body: `Hola, ¿cómo va? ${run}` });
 
+  // El chat consulta lo nuevo cada 4 segundos. Se guarda la última respuesta real para poder congelarla más abajo
+  // (ver «otra cuenta»): hasta entonces las consultas pasan tal cual.
+  let lastPoll = "";
+  let freezePoll = false;
+  await page.route(/\/api\/me\/messages\/[0-9a-f-]{36}(\?|$)/, async (route) => {
+    if (freezePoll && lastPoll) return route.fulfill({ json: { messages: [], receipts: JSON.parse(lastPoll).receipts } });
+    const response = await route.fetch();
+    const body = await response.text();
+    if (response.ok() && body.includes('"receipts"')) lastPoll = body;
+    await route.fulfill({ response, body });
+  });
   await page.goto(`/es/mensajes/${conversation!.id}`);
   const log = page.getByRole("log", { name: `Mensajes con ${name}` });
   const box = page.getByRole("textbox", { name: "Escribí un mensaje" });
@@ -179,6 +190,10 @@ test("el chat ocupa la pantalla, separa los globos, guarda qué hace Enter, se c
   await expect(page.getByRole("textbox", { name: "Escribí un mensaje" })).toHaveValue("un borrador");
 
   // Si en otra pestaña (mismo navegador) se entra con otra cuenta, esta avisa y no manda nada.
+  // Con la sesión de la otra cuenta, esa consulta del chat ve un cambio, la página se refresca y salta sola a la
+  // bienvenida de la cuenta nueva: en CI, más lento, el clic llegaba tarde y el aviso ya no estaba. Se le devuelve
+  // la misma respuesta de siempre para probar el aviso y el rechazo del envío sin depender de la velocidad.
+  freezePoll = true;
   const otherTab = await page.context().newPage();
   await signIn(otherTab, uniqueEmail("otra-cuenta"));
   await expect(page.getByRole("alert").filter({ hasText: "Entraste con otra cuenta en otra pestaña" })).toBeVisible();
