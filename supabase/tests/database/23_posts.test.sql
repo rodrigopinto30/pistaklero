@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(18);
+select plan(19);
 
 select tests.create_user('ana@posts.pgtap.test') as ana \gset
 select tests.create_user('rrhh@posts.pgtap.test') as rrhh \gset
@@ -24,7 +24,14 @@ select tests.authenticate_as_anon();
 select is((select title from public.post_cards() where slug = :'slug'), 'Cómo armar tu CV', 'se ve sin sesión');
 select is((select author_name from public.post_cards() where slug = :'slug'), 'Ana Consejos', 'con el nombre de quien la escribió');
 select is((select author_profile_slug from public.post_cards() where slug = :'slug'), null, 'pero sin enlace a un perfil oculto');
-select is((select full_name from public.people where user_id = :'ana'), 'Ana Consejos', 'publicar hace visible el nombre');
+-- Pero la tabla de nombres no se lee sin sesión: el nombre del autor sale solo por la tarjeta.
+select throws_ok(
+  format($$select full_name from public.people where user_id = %L$$, :'ana'),
+  '42501', null, 'un visitante no lee la tabla de nombres'
+);
+reset role;
+select tests.authenticate_as(:'c1');
+select is((select full_name from public.people where user_id = :'ana'), 'Ana Consejos', 'con sesión, publicar hace visible el nombre');
 reset role;
 
 -- Un reclutador también publica: su nombre lleva a la empresa --------------------------

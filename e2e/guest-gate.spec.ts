@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js";
 import {
   admin,
   chooseArea,
@@ -245,6 +246,38 @@ test("con sesión pero sin el alta terminada, abrir un perfil lleva a la bienven
   await finishWelcome(page, "Nuri Nueva");
   await page.waitForURL(new RegExp(`/es/p/${slug}$`));
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+});
+
+test("con la clave pública de la API, un visitante no lee perfiles de personas, ni siquiera los públicos", async () => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  expect(key, "falta la clave pública en el entorno de los tests").toBeTruthy();
+  const visitor = createClient(url, key!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const name = `Perfil ${token()}`;
+  const slug = await seedPublicProfile(name);
+
+  // Lo que la página ya no entrega a un visitante, la base tampoco: nada de perfiles (nombre, historial, estudios, logros…).
+  for (const table of [
+    "candidates",
+    "candidate_skills",
+    "candidate_experiences",
+    "candidate_education",
+    "candidate_certifications",
+    "candidate_projects",
+    "candidate_achievements",
+    "people",
+  ] as const) {
+    const { data, error } = await visitor.from(table).select("*").limit(1);
+    expect(error?.code, `${table} debería negar el permiso`).toBe("42501");
+    expect(data, table).toBeNull();
+  }
+  const lookup = await visitor.rpc("visible_candidate_id", { p_slug: slug });
+  expect(lookup.error?.code).toBe("42501");
+  expect(JSON.stringify(lookup)).not.toContain(name);
+
+  // Lo público de siempre sigue a la vista: las empresas se listan.
+  const companies = await visitor.from("companies").select("id").limit(1);
+  expect(companies.error).toBeNull();
 });
 
 test("el mapa del sitio ya no lista los detalles (ni los perfiles públicos), pero sí las páginas de listas", async ({ request }) => {

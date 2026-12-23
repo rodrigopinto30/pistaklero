@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(11);
+select plan(12);
 
 select tests.create_user('ana.maria@people.pgtap.test') as ana \gset
 select tests.create_user('beto@people.pgtap.test') as beto \gset
@@ -35,8 +35,11 @@ reset role;
 select tests.authenticate_as(:'ana');
 update public.candidates set visibility = 'public' where user_id = auth.uid();
 reset role;
+select tests.authenticate_as(:'beto');
+select is((select full_name from public.people where user_id = :'ana'), 'Ana Gómez', 'el nombre de un perfil público lo ve cualquier cuenta');
+reset role;
 select tests.authenticate_as_anon();
-select is((select full_name from public.people where user_id = :'ana'), 'Ana Gómez', 'el nombre de un perfil público se ve sin sesión');
+select throws_ok($$select full_name from public.people$$, '42501', null, 'un visitante no lee los nombres, ni los de perfiles públicos');
 select throws_ok($$select public.save_my_name('Intrusa', '', 'Anónima')$$, '42501', null, 'un visitante no puede guardar un nombre');
 reset role;
 

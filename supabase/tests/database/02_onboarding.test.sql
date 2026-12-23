@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(22);
+select plan(23);
 
 -- Utilidades ------------------------------------------------------------------
 select is(public.slugify('Ana Pérez Ñandú!'), 'ana-perez-nandu', 'slugify quita acentos y símbolos');
@@ -76,8 +76,15 @@ select is((select count(*)::int from public.candidates where user_id = :'ana'), 
 reset role;
 
 update public.candidates set visibility = 'public' where user_id = :'ana';
+-- Un perfil público lo ve cualquier cuenta, pero no un visitante (ni por la API con la clave pública).
+select tests.authenticate_as(:'beto');
+select is((select count(*)::int from public.candidates where user_id = :'ana'), 1, 'un perfil público lo ve cualquier cuenta');
+reset role;
 select tests.authenticate_as_anon();
-select is((select count(*)::int from public.candidates where user_id = :'ana'), 1, 'un perfil público lo ve cualquiera');
+select throws_ok(
+  $$select count(*) from public.candidates$$,
+  '42501', null, 'un visitante no lee perfiles, ni siquiera los públicos'
+);
 select is((select count(*)::int from public.companies where id = :'acme_company'), 1, 'las empresas activas son públicas');
 reset role;
 
