@@ -3,7 +3,10 @@ import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { JobCard } from "@/components/jobs/job-card";
 import { ActiveFilters } from "@/components/jobs/active-filters";
+import { GuestPreviewNote, GuestPreviewZone } from "@/components/guest-preview";
 import { buttonVariants } from "@/components/ui/button";
+import { getCurrentUser } from "@/lib/auth/session";
+import { GUEST_LIMIT, guestPreview, previewItemClass } from "@/lib/guest-preview";
 import { getJobViewer } from "@/lib/jobs/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { nextPageQuery, PAGE_SIZE, parseSearchParams, toSearchArgs } from "@/lib/validation/search";
@@ -26,17 +29,21 @@ export default async function Home({ searchParams }: PageProps<"/[locale]">) {
   const t = await getTranslations("Search");
   const tHeader = await getTranslations("Header");
 
+  // Un visitante ve solo una muestra (unas 2 filas) y sin el total: el resto se le pide con la cuenta.
+  const guest = !(await getCurrentUser());
+
   const supabase = await createClient();
-  const { data: jobs, error } = await supabase.rpc("search_jobs", toSearchArgs(filters));
+  const { data: jobs, error } = await supabase.rpc("search_jobs", guest ? { ...toSearchArgs({ ...filters, page: 1 }), p_limit: GUEST_LIMIT.grid } : toSearchArgs(filters));
   if (error) console.error("La búsqueda falló", { code: error.code, message: error.message });
   const results = jobs ?? [];
   const total = Number(results[0]?.total_count ?? 0);
-  const hasMore = total > results.length && filters.page < 20;
+  const hasMore = !guest && total > results.length && filters.page < 20;
+  const preview = guest ? guestPreview("grid", results.length, total) : null;
 
   // Sin resultados para una búsqueda: se sugieren las ofertas más recientes en vez de una página vacía.
   let suggestions: typeof results = [];
   if (!error && results.length === 0 && filters.q) {
-    const { data } = await supabase.rpc("search_jobs", { p_limit: 6 });
+    const { data } = await supabase.rpc("search_jobs", { p_limit: guest ? 3 : 6 });
     suggestions = data ?? [];
   }
   const viewer = await getJobViewer([...results, ...suggestions].map((job) => job.id));
@@ -52,14 +59,18 @@ export default async function Home({ searchParams }: PageProps<"/[locale]">) {
           {t("results")}
         </h2>
         {/* Se anuncia el resultado de cada búsqueda (WCAG 4.1.3). */}
-        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <Emoji symbol="💼" />
-          <p role="status">{t("count", { count: total })}</p>
-        </div>
+        {preview ? (
+          preview.visible && <GuestPreviewNote kind="jobs" zoneClass={preview.zoneClass} symbol="💼" />
+        ) : (
+          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Emoji symbol="💼" />
+            <p role="status">{t("count", { count: total })}</p>
+          </div>
+        )}
         {results.length > 0 ? (
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {results.map((job, index) => (
-              <li key={job.id}>
+              <li key={job.id} className={guest ? previewItemClass(index) : undefined}>
                 <JobCard job={job} locale={locale} index={index + 1} viewer={viewer} />
               </li>
             ))}
@@ -89,6 +100,7 @@ export default async function Home({ searchParams }: PageProps<"/[locale]">) {
             </ul>
           </section>
         )}
+        {preview?.visible && <GuestPreviewZone kind="jobs" layout="grid" zoneClass={preview.zoneClass} returnTo="/" />}
         {hasMore && (
           // Sin scroll infinito: un enlace alcanzable con teclado que lleva al primer resultado nuevo.
           <a href={`?${nextPageQuery(params, filters.page)}#resultado-${PAGE_SIZE * filters.page + 1}`} className={buttonVariants({ variant: "outline", className: "self-center" })}>

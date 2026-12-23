@@ -889,6 +889,21 @@
     "activeFiltersLabel": "Applied filters",
     "removeFilter": "Remove the {filter} filter"
   },
+  "Guest": {
+    "note": {
+      "jobs": "A sample of the jobs. Sign in to see them all.",
+      "companies": "A sample of the companies. Sign in to see them all.",
+      "posts": "A sample of the posts. Sign in to see them all."
+    },
+    "title": {
+      "jobs": "Sign in to see all jobs",
+      "companies": "Sign in to see all companies",
+      "posts": "Sign in to see all posts"
+    },
+    "body": "Create your free account or sign in and keep exploring.",
+    "signIn": "Sign in",
+    "signUp": "Create account"
+  },
   "Apply": {
     "apply": "Quick apply",
     "send": "Send application",

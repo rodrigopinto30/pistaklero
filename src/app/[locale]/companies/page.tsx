@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CompanyCard } from "@/components/companies/company-card";
+import { GuestPreviewNote, GuestPreviewZone } from "@/components/guest-preview";
 import { Masonry } from "@/components/masonry";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
+import { GUEST_LIMIT, guestPreview, previewItemClass } from "@/lib/guest-preview";
 import { createClient } from "@/lib/supabase/server";
 import { Link } from "@/i18n/navigation";
 import { Emoji } from "@/components/emoji";
@@ -28,9 +30,11 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/[local
   const signedIn = Boolean(await getCurrentUser());
 
   const supabase = await createClient();
-  const { data } = await supabase.rpc("company_cards", { p_query: q || undefined, p_limit: PAGE_SIZE * page });
+  // Un visitante ve solo una muestra (unas 2 filas) y sin el total: el resto se le pide con la cuenta.
+  const { data } = await supabase.rpc("company_cards", { p_query: q || undefined, p_limit: signedIn ? PAGE_SIZE * page : GUEST_LIMIT.masonry });
   const companies = data ?? [];
   const total = Number(companies[0]?.total_count ?? 0);
+  const preview = signedIn ? null : guestPreview("masonry", companies.length, total);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
@@ -39,13 +43,17 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/[local
         <p className="text-muted-foreground">{t("subtitle")}</p>
       </div>
       <FilterChips chips={q ? [{ key: "q", label: tSearch("chips.query", { q }), href: "/companies" }] : []} clearHref="/companies" />
-      <p role="status" className="text-sm text-muted-foreground">
-        {q ? t("countFor", { count: total, query: q }) : t("count", { count: total })}
-      </p>
+      {preview ? (
+        preview.visible && <GuestPreviewNote kind="companies" zoneClass={preview.zoneClass} />
+      ) : (
+        <p role="status" className="text-sm text-muted-foreground">
+          {q ? t("countFor", { count: total, query: q }) : t("count", { count: total })}
+        </p>
+      )}
       {companies.length > 0 ? (
         <Masonry label={t("title")}>
-          {companies.map((company) => (
-            <li key={company.id}>
+          {companies.map((company, index) => (
+            <li key={company.id} className={signedIn ? undefined : previewItemClass(index)}>
               <CompanyCard company={company} locale={locale} signedIn={signedIn} />
             </li>
           ))}
@@ -60,7 +68,8 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/[local
           )}
         </div>
       )}
-      {total > companies.length && page < 20 && (
+      {preview?.visible && <GuestPreviewZone kind="companies" layout="masonry" zoneClass={preview.zoneClass} returnTo="/companies" />}
+      {signedIn && total > companies.length && page < 20 && (
         <Link
           href={{ pathname: "/companies", query: { ...(q ? { q } : {}), page: String(page + 1) } }}
           scroll={false}

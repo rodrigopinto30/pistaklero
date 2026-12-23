@@ -2,10 +2,12 @@ import { PenLine } from "lucide-react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
+import { GuestPreviewNote, GuestPreviewZone } from "@/components/guest-preview";
 import { Masonry } from "@/components/masonry";
 import { PostCard } from "@/components/posts/post-card";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
+import { GUEST_LIMIT, guestPreview, previewItemClass } from "@/lib/guest-preview";
 import { createClient } from "@/lib/supabase/server";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
@@ -34,9 +36,11 @@ export default async function PostsPage({ searchParams }: PageProps<"/[locale]/p
   const signedIn = Boolean(await getCurrentUser());
 
   const supabase = await createClient();
-  const { data } = await supabase.rpc("post_cards", { p_query: q || undefined, p_tag: tag ?? undefined, p_limit: PAGE_SIZE * page });
+  // Un visitante ve solo una muestra (unas 2 filas) y sin el total: el resto se le pide con la cuenta.
+  const { data } = await supabase.rpc("post_cards", { p_query: q || undefined, p_tag: tag ?? undefined, p_limit: signedIn ? PAGE_SIZE * page : GUEST_LIMIT.masonry });
   const posts = data ?? [];
   const total = Number(posts[0]?.total_count ?? 0);
+  const preview = signedIn ? null : guestPreview("masonry", posts.length, total);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
@@ -58,14 +62,18 @@ export default async function PostsPage({ searchParams }: PageProps<"/[locale]/p
         ]}
         clearHref="/posts"
       />
-      <p role="status" className="text-sm text-muted-foreground">
-        {q ? t("countFor", { count: total, query: q }) : t("count", { count: total })}
-      </p>
+      {preview ? (
+        preview.visible && <GuestPreviewNote kind="posts" zoneClass={preview.zoneClass} />
+      ) : (
+        <p role="status" className="text-sm text-muted-foreground">
+          {q ? t("countFor", { count: total, query: q }) : t("count", { count: total })}
+        </p>
+      )}
 
       {posts.length > 0 ? (
         <Masonry label={t("title")}>
-          {posts.map((post) => (
-            <li key={post.id}>
+          {posts.map((post, index) => (
+            <li key={post.id} className={signedIn ? undefined : previewItemClass(index)}>
               <PostCard post={post} locale={locale} signedIn={signedIn} />
             </li>
           ))}
@@ -81,7 +89,8 @@ export default async function PostsPage({ searchParams }: PageProps<"/[locale]/p
         </div>
       )}
 
-      {total > posts.length && page < 20 && (
+      {preview?.visible && <GuestPreviewZone kind="posts" layout="masonry" zoneClass={preview.zoneClass} returnTo="/posts" />}
+      {signedIn && total > posts.length && page < 20 && (
         <Link
           href={{ pathname: "/posts", query: { ...(q ? { q } : {}), ...(tag ? { tag } : {}), page: String(page + 1) } }}
           scroll={false}

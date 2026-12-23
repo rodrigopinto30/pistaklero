@@ -1,0 +1,46 @@
+/**
+ * La muestra que ve un visitante (sin sesión) en Empleos, Empresas y Publicaciones: unas 2 filas nítidas y, debajo,
+ * una zona difuminada de relleno con la invitación a ingresar.
+ *
+ * El servidor no sabe el ancho de la pantalla, así que pide siempre las tarjetas de la pantalla más ancha y el CSS
+ * oculta las que no entran en 2 filas (en el celular, lo que entra en la pantalla). Es lógica pura y sin `server-only`
+ * porque la usan componentes de servidor y los tests.
+ */
+
+/** Disposición de la lista: "grid" (Empleos, hasta 3 columnas) o "masonry" (Empresas y Publicaciones, hasta 4). */
+export type PreviewLayout = "grid" | "masonry";
+
+/** Tarjetas reales que se piden por visitante: las de 2 filas en el ancho máximo de cada lista. */
+export const GUEST_LIMIT: Record<PreviewLayout, number> = { grid: 6, masonry: 8 };
+
+/** Tarjetas nítidas por ancho: celular 3 (una columna), tablet 4 (2 × 2), compu 6 (3 × 2) y pantalla ancha 8 (4 × 2). */
+function sharpCards(layout: PreviewLayout) {
+  return { base: 3, sm: 4, lg: 6, xl: layout === "grid" ? 6 : 8 };
+}
+
+/**
+ * Para la tarjeta número `index` (desde 0): la clase que la oculta en los anchos donde ya no entra en las 2 filas.
+ * Las clases van completas en el texto para que Tailwind las encuentre.
+ */
+export function previewItemClass(index: number) {
+  if (index < 3) return "";
+  if (index === 3) return "max-sm:hidden";
+  if (index < 6) return "max-lg:hidden";
+  return "max-xl:hidden";
+}
+
+/**
+ * Qué hay más allá de lo que se ve: `zoneClass` muestra u oculta (por ancho de pantalla) la zona difuminada y el aviso
+ * que reemplaza al total de la lista. Se muestran donde falta contenido por ver: hay más resultados de los que se
+ * piden, o algunos quedaron ocultos por no entrar en 2 filas. Nunca incluye el total: ese número es solo de quien ingresó.
+ */
+export function guestPreview(layout: PreviewLayout, returned: number, total: number) {
+  const more = total > returned;
+  const sharp = sharpCards(layout);
+  const base = more || returned > sharp.base;
+  const sm = more || returned > sharp.sm;
+  const lg = more || returned > sharp.lg;
+  const xl = more || returned > sharp.xl;
+  const zoneClass = [base ? "block" : "hidden", sm ? "sm:block" : "sm:hidden", lg ? "lg:block" : "lg:hidden", xl ? "xl:block" : "xl:hidden"].join(" ");
+  return { zoneClass, visible: base || sm || lg || xl };
+}
