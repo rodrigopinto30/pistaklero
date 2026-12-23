@@ -38,7 +38,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/
   const role = parseSignUpRole(params.role);
   // Adónde volver después del registro (por ejemplo, aceptar una invitación). Solo rutas propias.
   const returnTo = params.next ? safeNextPath(params.next, "") || undefined : undefined;
-  // Si venía de un detalle cerrado (empleo, empresa o publicación), se le dice por qué tiene que crear la cuenta.
+  // Si venía de un detalle cerrado (empleo, empresa, publicación o perfil), se le dice por qué tiene que crear la cuenta.
   const gated = parseGatedKind(params.motivo);
 
   if (!role) {
@@ -82,7 +82,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/
           {providers && <p className="text-sm text-muted-foreground">{t("oauthNote", { providers })}</p>}
           <p className="text-sm">
             {t("haveAccount")}{" "}
-            <Link href="/sign-in" className="font-medium text-primary underline underline-offset-4">
+            <Link href={{ pathname: "/sign-in", query: { ...(returnTo && { next: returnTo }), ...(gated && { motivo: gated }) } }} className="font-medium text-primary underline underline-offset-4">
               {t("signIn")}
             </Link>
           </p>
@@ -121,7 +121,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/
 
         <p className="text-sm">
           {t("haveAccount")}{" "}
-          <Link href="/sign-in" className="font-medium text-primary underline underline-offset-4">
+          <Link href={{ pathname: "/sign-in", query: { ...(returnTo && { next: returnTo }), ...(gated && { motivo: gated }) } }} className="font-medium text-primary underline underline-offset-4">
             {t("signIn")}
           </Link>
         </p>

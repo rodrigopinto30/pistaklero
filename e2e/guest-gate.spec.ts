@@ -2,6 +2,7 @@ import {
   admin,
   chooseArea,
   codeFromEmail,
+  createUserWithPassword,
   expect,
   fillNewPassword,
   fillPersonName,
@@ -206,6 +207,46 @@ test("con sesión, la tarjeta sí tiene postularse y el detalle se abre", async 
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 });
 
+// Una cuenta que ya existe pero todavía no terminó el alta (entró con Google o GitHub, o dejó el email sin confirmar).
+async function finishWelcome(page: import("@playwright/test").Page, fullName: string) {
+  await page.getByLabel(/Busco trabajo/).check();
+  await fillPersonName(page, fullName);
+  await page.getByLabel(/Titular/).fill("Data Analyst Jr");
+  await chooseArea(page, "Datos y analítica");
+  await page.getByRole("button", { name: "Continuar" }).click();
+}
+
+test("quien ingresa por primera vez desde un perfil (Google, GitHub o un email por confirmar) completa el alta y vuelve a ese perfil", async ({ page }) => {
+  const name = `Perfil ${token()}`;
+  const slug = await seedPublicProfile(name);
+  const email = uniqueEmail("sin-alta");
+  await createUserWithPassword(email, PASSWORD);
+
+  // El mismo camino que el ingreso con proveedor: sesión nueva, sin perfil, con `next` = el perfil.
+  await signIn(page, email, `/es/p/${slug}`);
+  await expect(page).toHaveURL(new RegExp(`/es/bienvenida\\?next=%2Fes%2Fp%2F${slug}$`));
+  await finishWelcome(page, "Nuri Nueva");
+  await page.waitForURL(new RegExp(`/es/p/${slug}$`));
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+});
+
+test("con sesión pero sin el alta terminada, abrir un perfil lleva a la bienvenida y, al terminarla, vuelve a ese perfil", async ({ page }) => {
+  const name = `Perfil ${token()}`;
+  const slug = await seedPublicProfile(name);
+  const email = uniqueEmail("sin-alta");
+  await createUserWithPassword(email, PASSWORD);
+
+  await signIn(page, email);
+  await expect(page).toHaveURL("/es/bienvenida");
+  await page.goto(`/es/p/${slug}`);
+  await expect(page).toHaveURL(new RegExp(`/es/bienvenida\\?next=%2Fes%2Fp%2F${slug}$`));
+  // No se adelanta nada del perfil.
+  await expect(page.getByRole("heading", { level: 1, name })).toHaveCount(0);
+  await finishWelcome(page, "Nuri Nueva");
+  await page.waitForURL(new RegExp(`/es/p/${slug}$`));
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+});
+
 test("el mapa del sitio ya no lista los detalles (ni los perfiles públicos), pero sí las páginas de listas", async ({ request }) => {
   const title = `Mapa ${token()}`;
   await seedCompanyWithJobs("Mapa SA", [{ title }]);
@@ -283,5 +324,9 @@ test("«Creá tu cuenta» desde el aviso mantiene el motivo en los dos pasos del
   await expect(page.getByRole("status").filter({ hasText: "Ingresá o creá tu cuenta para ver este empleo." })).toBeVisible();
   // Cambiar el rol no pierde el motivo.
   await page.getByRole("link", { name: "Cambiar" }).click();
+  await expect(page).toHaveURL(/motivo=job/);
+  // «¿Ya tenés cuenta? Ingresá» tampoco pierde adónde volver ni el motivo.
+  await page.getByRole("link", { name: "Ingresá", exact: true }).click();
+  await expect(page).toHaveURL(/\/es\/ingresar\?.*next=%2Fes%2Fempleos%2Fejemplo/);
   await expect(page).toHaveURL(/motivo=job/);
 });

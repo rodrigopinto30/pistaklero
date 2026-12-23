@@ -1,4 +1,4 @@
-import { expect, expectNoA11yViolations, onboardAsCandidate, onboardAsCompany, signIn, test, uniqueEmail, PNG, SVG, expectToast, confirmDialog } from "./support/fixtures";
+import { expect, expectNoA11yViolations, onboardAsCandidate, onboardAsCompany, signIn, signInAsReader, test, uniqueEmail, PNG, SVG, expectToast, confirmDialog } from "./support/fixtures";
 
 test.describe("perfil del candidato", () => {
   test("se edita por secciones y se ve en el perfil público", async ({ page }) => {
@@ -124,18 +124,26 @@ test.describe("perfil del candidato", () => {
     await onboardAsCandidate(page, "Beto Gómez");
     const publicUrl = await page.getByRole("link", { name: "Vista previa" }).getAttribute("href");
 
-    // Por defecto: solo empresas. Un visitante anónimo no lo ve; la empresa sí.
+    // Otra candidata, con su cuenta (el perfil es solo con sesión: un visitante nunca lo ve).
+    const reader = await (await browser.newContext()).newPage();
+    await signInAsReader(reader);
     const anonymous = await (await browser.newContext()).newPage();
-    expect((await anonymous.goto(publicUrl!))?.status()).toBe(404);
+
+    // Por defecto: solo empresas. Quien no ingresó va a ingresar y otra candidata no lo ve; la empresa sí.
+    await anonymous.goto(publicUrl!);
+    await expect(anonymous).toHaveURL(/\/es\/ingresar\?.*motivo=profile/);
+    expect((await reader.goto(publicUrl!))?.status()).toBe(404);
     expect((await companyPage.goto(publicUrl!))?.status()).toBe(200);
 
-    // Lo hace público: el anónimo ya lo ve.
+    // Lo hace público: otra persona con cuenta ya lo ve (quien no ingresó sigue yendo a ingresar).
     const preferences = page.getByRole("region", { name: "Disponibilidad y privacidad" });
     await preferences.getByLabel(/^Público/).check();
     await preferences.getByRole("button", { name: "Guardar" }).click();
     await expectToast(page, "Cambios guardados.");
     // Con la suite cargada, el servidor de desarrollo puede tardar en reflejarlo: se reintenta unos segundos.
-    await expect.poll(async () => (await anonymous.goto(publicUrl!))?.status(), { timeout: 15_000 }).toBe(200);
+    await expect.poll(async () => (await reader.goto(publicUrl!))?.status(), { timeout: 15_000 }).toBe(200);
+    await anonymous.goto(publicUrl!);
+    await expect(anonymous).toHaveURL(/\/es\/ingresar\?.*motivo=profile/);
 
     // Bloquea a su empleador: la empresa deja de verlo aunque sea público.
     const blocked = page.getByRole("region", { name: "Empresas bloqueadas" });

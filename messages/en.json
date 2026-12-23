@@ -321,7 +321,7 @@
     },
     "blocked": {
       "title": "Blocked companies",
-      "hint": "These companies don't see your profile from their account. If your profile is public, anyone can still see it without signing in: to keep your current employer from seeing it, choose “Registered companies only” on your profile.",
+      "hint": "These companies don't see your profile from their account. If your profile is public, anyone with an account can still see it (for example, someone from that company using another one): to keep your current employer from seeing it, choose “Registered companies only” on your profile.",
       "empty": "You haven't blocked any company.",
       "search": "Search a company by name or website",
       "searchButton": "Search",
@@ -332,7 +332,7 @@
     "downloadCv": "Download CV",
     "person": {
       "title": "Personal details",
-      "hint": "This is how companies and readers of your posts see you (and, if your profile is public, anyone)."
+      "hint": "This is how companies and readers of your posts see you (and, if your profile is public, anyone with an account)."
     },
     "previewCv": "View CV",
     "cvHint": "Harvard format, as a PDF. Built from what you entered here.",

@@ -321,7 +321,7 @@
     },
     "blocked": {
       "title": "Empresas bloqueadas",
-      "hint": "Estas empresas no ven tu perfil desde su cuenta. Si tu perfil es público, igual lo puede ver cualquier persona sin ingresar: para que tu empleador actual no lo vea, elegí «Solo empresas registradas» en tu perfil.",
+      "hint": "Estas empresas no ven tu perfil desde su cuenta. Si tu perfil es público, igual lo puede ver cualquier persona con una cuenta (por ejemplo, alguien de esa empresa con otra): para que tu empleador actual no lo vea, elegí «Solo empresas registradas» en tu perfil.",
       "empty": "No bloqueaste ninguna empresa.",
       "search": "Buscar empresa por nombre o sitio",
       "searchButton": "Buscar",
@@ -332,7 +332,7 @@
     "downloadCv": "Descargar CV",
     "person": {
       "title": "Datos personales",
-      "hint": "Así te ven las empresas y quienes lean tus publicaciones (y, si tu perfil es público, cualquier persona)."
+      "hint": "Así te ven las empresas y quienes lean tus publicaciones (y, si tu perfil es público, cualquier persona con cuenta)."
     },
     "previewCv": "Ver CV",
     "cvHint": "Formato Harvard, en PDF. Se arma con lo que cargaste acá.",
