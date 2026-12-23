@@ -1,4 +1,4 @@
-import { expect, expectNoA11yViolations, seedCompanyWithJobs, test } from "./support/fixtures";
+import { expect, expectNoA11yViolations, seedCompanyWithJobs, signInAsReader, test } from "./support/fixtures";
 
 const token = () => `zq${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
@@ -10,7 +10,8 @@ test("buscar y filtrar ofertas desde el inicio", async ({ page }) => {
     { title: `${word} Diseño UX`, work_mode: "hybrid", seniority: "trainee", salary_currency: "USD", language: "es" },
   ]);
 
-  await page.goto("/es");
+  // El total de resultados es solo de quien ingresó (un visitante ve una muestra sin número: ver `guest-preview.spec.ts`).
+  await signInAsReader(page, "/es");
   await page.getByRole("searchbox", { name: "Puesto, empresa o tecnología" }).fill(word);
   await page.getByRole("button", { name: "Buscar", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`q=${word}`));
@@ -37,6 +38,30 @@ test("buscar y filtrar ofertas desde el inicio", async ({ page }) => {
   await page.goto(`/es?q=${word}&mode=onsite`);
   await expect(page.getByRole("heading", { name: `${word} Backend Go` })).toBeVisible();
   await expect(page.getByRole("link", { name: "Quitar el filtro Presencial" })).toBeVisible();
+});
+
+test("un visitante busca y filtra; la tarjeta lo lleva a ingresar", async ({ page }) => {
+  const word = token();
+  await seedCompanyWithJobs("Buscadora Visitante SA", [
+    { title: `${word} Frontend React`, work_mode: "remote", seniority: "junior" },
+    { title: `${word} Backend Go`, work_mode: "onsite", seniority: "senior", country: "AR" },
+  ]);
+
+  await page.goto("/es");
+  await page.getByRole("searchbox", { name: "Puesto, empresa o tecnología" }).fill(word);
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`q=${word}`));
+  // Sin número: el total no es para visitantes. Con pocos resultados se ven todos.
+  await expect(page.getByRole("heading", { name: `${word} Frontend React` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${word} Backend Go` })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /empleos?$/ })).toHaveCount(0);
+  await expectNoA11yViolations(page);
+
+  // Filtro avanzado: presencial.
+  await page.goto(`/es?q=${word}&mode=onsite`);
+  await expect(page.getByRole("heading", { name: `${word} Backend Go` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${word} Frontend React` })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Quitar el filtro Presencial" })).toBeVisible();
 
   // La tarjeta lleva al detalle, que es solo con sesión: un visitante pasa por ingresar.
   await page.getByRole("link", { name: `${word} Backend Go`, exact: true }).click();
@@ -52,8 +77,9 @@ test("la búsqueda funciona sin JavaScript y en inglés", async ({ browser }) =>
   await page.goto("/en");
   await page.getByRole("searchbox", { name: "Role, company or technology" }).fill(word);
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("1 job");
+  // Un visitante no ve el total, solo los resultados.
   await expect(page.getByRole("heading", { name: `${word} Data Analyst` })).toBeVisible();
+  await expect(page.getByText(/^\d+ jobs?$/)).toHaveCount(0);
 });
 
 test("cargar más resultados", async ({ page }) => {
@@ -63,7 +89,8 @@ test("cargar más resultados", async ({ page }) => {
     Array.from({ length: 22 }, (_, i) => ({ title: `${word} Oferta ${i + 1}` }))
   );
 
-  await page.goto(`/es?q=${word}`);
+  // «Cargar más» es de quien ingresó: un visitante ve solo una muestra.
+  await signInAsReader(page, `/es?q=${word}`);
   await expect(page.getByRole("status")).toHaveText("22 empleos");
   await expect(page.getByRole("article")).toHaveCount(20);
   await page.getByRole("link", { name: "Cargar más" }).click();
@@ -77,7 +104,7 @@ test("encuentra palabras a medio escribir", async ({ page }) => {
   await seedCompanyWithJobs("Prefijos SA", [{ title: `Desarrollador/a ${word}xyz Junior` }]);
 
   // Solo el comienzo de cada palabra: "desa" y el token sin sus últimas letras.
-  await page.goto(`/es?q=${encodeURIComponent(`desa ${word}`)}`);
+  await signInAsReader(page, `/es?q=${encodeURIComponent(`desa ${word}`)}`);
   await expect(page.getByRole("status")).toHaveText("1 empleo");
   await expect(page.getByRole("heading", { name: `Desarrollador/a ${word}xyz Junior` })).toBeVisible();
 });

@@ -47,7 +47,7 @@ test("ingreso con email y contraseña, y salida", async ({ page }) => {
   expect(cookies.every((c) => c.httpOnly), "cookies de sesión HttpOnly").toBe(true);
 
   await signOutFromMenu(page);
-  await expect(page.getByRole("link", { name: "Ingresar" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Ingresar" })).toBeVisible();
 });
 
 test("después de 5 intentos fallidos, ese email espera 15 minutos", async ({ page }) => {

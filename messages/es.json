@@ -889,6 +889,25 @@
     "activeFiltersLabel": "Filtros aplicados",
     "removeFilter": "Quitar el filtro {filter}"
   },
+  "Guest": {
+    "note": {
+      "jobs": "Una muestra de los empleos. Ingresá para verlos todos.",
+      "companies": "Una muestra de las empresas. Ingresá para verlas todas.",
+      "posts": "Una muestra de las publicaciones. Ingresá para verlas todas."
+    },
+    "title": {
+      "jobs": "Ingresá para ver todos los empleos",
+      "companies": "Ingresá para ver todas las empresas",
+      "posts": "Ingresá para ver todas las publicaciones"
+    },
+    "body": "Creá tu cuenta gratis o ingresá y seguí explorando.",
+    "status": {
+      "updated": "Resultados actualizados.",
+      "forQuery": "Resultados para «{query}»."
+    },
+    "signIn": "Ingresar",
+    "signUp": "Crear cuenta"
+  },
   "Apply": {
     "apply": "Postulación rápida",
     "send": "Enviar postulación",

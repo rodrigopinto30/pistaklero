@@ -129,7 +129,7 @@ test("lo que quedó pendiente en el inicio sin filtros tampoco se hace al ingres
 
   // No ingresa. Más tarde entra por el botón «Ingresar» del encabezado, sin ningún destino.
   await page.goto("/es");
-  await page.getByRole("link", { name: "Ingresar", exact: true }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Ingresar", exact: true }).click();
   await expect(page).toHaveURL(/\/es\/ingresar$/);
   await signInWithPassword(page, email, "Frase-De-La-Candidata-1");
   await page.waitForURL("/es");
