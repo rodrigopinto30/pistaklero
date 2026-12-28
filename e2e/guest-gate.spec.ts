@@ -5,6 +5,7 @@ import {
   codeFromEmail,
   createUserWithPassword,
   expect,
+  expectNoA11yViolations,
   fillNewPassword,
   fillPersonName,
   jobSlug,
@@ -35,13 +36,21 @@ async function seedPost(title: string) {
   return slug;
 }
 
-// Un perfil público, con su dirección.
-async function seedPublicProfile(name: string) {
-  const userId = await seedCandidate(uniqueEmail("publica"), name);
-  const { data, error } = await admin.from("candidates").update({ visibility: "public" }).eq("user_id", userId).select("slug").single();
+// Un perfil con su dirección: público por defecto; también «solo empresas» u oculto, y con titular si se quiere.
+async function seedProfile(name: string, { visibility = "public", headline }: { visibility?: "public" | "companies_only" | "hidden"; headline?: string } = {}) {
+  const userId = await seedCandidate(uniqueEmail("perfil"), name);
+  const { data, error } = await admin
+    .from("candidates")
+    .update({ visibility, ...(headline && { headline }) })
+    .eq("user_id", userId)
+    .select("slug")
+    .single();
   if (error) throw error;
   return data.slug;
 }
+
+// Un perfil público, con su dirección.
+const seedPublicProfile = (name: string) => seedProfile(name);
 
 test("un visitante ve la tarjeta del empleo sin el botón de postularse; tocarla lo lleva a ingresar y vuelve", async ({ page }) => {
   const title = `Cerrado ${token()}`;
@@ -77,15 +86,25 @@ test("el enlace directo a un empleo, una empresa, una publicación o un perfil p
   const postTitle = `Consejo ${token()}`;
   const postPath = `/es/publicaciones/${await seedPost(postTitle)}`;
   const companyPath = `/es/empresas/${row!.slug}`;
-  // Un perfil público (el más expuesto antes de esta barrera): tampoco se adelanta el nombre.
+  // Un perfil público (el más expuesto antes de esta barrera): tampoco se adelanta el nombre ni el titular.
+  // Y los que no son públicos («solo empresas» y oculto): la barrera es la misma, no distingue por visibilidad.
   const personName = `Persona Pública ${token()}`;
-  const profilePath = `/es/p/${await seedPublicProfile(personName)}`;
+  const personHeadline = `Titular Público ${token()}`;
+  const profilePath = `/es/p/${await seedProfile(personName, { headline: personHeadline })}`;
+  const companiesOnlyName = `Persona Reservada ${token()}`;
+  const companiesOnlyHeadline = `Titular Reservado ${token()}`;
+  const companiesOnlyPath = `/es/p/${await seedProfile(companiesOnlyName, { visibility: "companies_only", headline: companiesOnlyHeadline })}`;
+  const hiddenName = `Persona Oculta ${token()}`;
+  const hiddenHeadline = `Titular Oculto ${token()}`;
+  const hiddenPath = `/es/p/${await seedProfile(hiddenName, { visibility: "hidden", headline: hiddenHeadline })}`;
 
-  for (const [path, motivo, secret] of [
-    [jobPath, "job", title],
-    [companyPath, "company", company],
-    [postPath, "post", postTitle],
-    [profilePath, "profile", personName],
+  for (const [path, motivo, secrets] of [
+    [jobPath, "job", [title]],
+    [companyPath, "company", [company]],
+    [postPath, "post", [postTitle]],
+    [profilePath, "profile", [personName, personHeadline]],
+    [companiesOnlyPath, "profile", [companiesOnlyName, companiesOnlyHeadline]],
+    [hiddenPath, "profile", [hiddenName, hiddenHeadline]],
   ] as const) {
     // Sin seguir la redirección: la respuesta es solo un salto al ingreso, sin el contenido.
     const response = await request.get(path, { maxRedirects: 0 });
@@ -94,7 +113,8 @@ test("el enlace directo a un empleo, una empresa, una publicación o un perfil p
     expect(location, path).toContain("/es/ingresar");
     expect(location, path).toContain(`motivo=${motivo}`);
     expect(location, path).toContain(`next=${encodeURIComponent(path)}`);
-    expect(await response.text(), path).not.toContain(secret);
+    const body = await response.text();
+    for (const secret of secrets) expect(body, path).not.toContain(secret);
   }
   // Exista o no, la respuesta es la misma (307 a ingresar): un 404 solo para lo que no existe dejaría enumerar contenido.
   for (const [prefix, motivo] of [["empleos", "job"], ["empresas", "company"], ["publicaciones", "post"], ["p", "profile"]] as const) {
@@ -106,9 +126,14 @@ test("el enlace directo a un empleo, una empresa, una publicación o un perfil p
   const english = await request.get(`/en/jobs/${await jobSlug(title)}`, { maxRedirects: 0 });
   expect(english.status()).toBe(307);
   expect(english.headers()["location"]).toContain("/en/sign-in");
-  const englishProfile = await request.get(profilePath.replace("/es/", "/en/"), { maxRedirects: 0 });
+  const englishProfilePath = profilePath.replace("/es/", "/en/");
+  const englishProfile = await request.get(englishProfilePath, { maxRedirects: 0 });
   expect(englishProfile.status()).toBe(307);
-  expect(englishProfile.headers()["location"]).toContain("/en/sign-in");
+  const englishLocation = englishProfile.headers()["location"] ?? "";
+  expect(englishLocation).toContain("/en/sign-in");
+  expect(englishLocation).toContain("motivo=profile");
+  expect(englishLocation).toContain(`next=${encodeURIComponent(englishProfilePath)}`);
+  expect(await englishProfile.text()).not.toContain(personName);
 });
 
 test("Talento: un visitante toca la tarjeta de un perfil, va a ingresar y al entrar vuelve a ese perfil", async ({ page }) => {
@@ -125,6 +150,8 @@ test("Talento: un visitante toca la tarjeta de un perfil, va a ingresar y al ent
   await card.getByRole("link", { name }).click();
   await expect(page).toHaveURL(/\/es\/ingresar\?next=.*motivo=profile/);
   await expect(page.getByText("Ingresá o creá tu cuenta para ver este perfil.")).toBeVisible();
+  // El aviso nuevo del perfil también cumple accesibilidad (contraste, roles, nombres).
+  await expectNoA11yViolations(page);
   // Todavía no se ve el perfil (por rol: la pantalla anterior, con la tarjeta, queda guardada oculta).
   await expect(page.getByRole("heading", { level: 1, name })).toHaveCount(0);
 
