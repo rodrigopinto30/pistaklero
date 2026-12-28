@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(121);
+select plan(135);
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Armado: dos empresas, tres integrantes de la primera, tres candidatas, un admin y tres ofertas.
@@ -88,6 +88,7 @@ select tests.authenticate_as(:'o1');
 select lives_ok(format($$select public.add_applicant_note(%L, 'Buen perfil, sólida base de datos.')$$, :'a1'), 'el equipo escribe una nota');
 select lives_ok(format($$select public.save_applicant_evaluation(%L, 2, '[]'::jsonb)$$, :'a1'), 'y califica');
 reset role;
+select id as nota_base from public.applicant_notes where body like 'Buen perfil%' \gset
 
 select tests.authenticate_as(:'ana');
 select throws_ok(format($$select public.applicant_team_feedback(%L)$$, :'a1'), 'P0001', 'not_found', 'la persona postulada no lee lo que escribieron sobre ella');
@@ -95,6 +96,8 @@ select throws_ok(format($$select public.add_applicant_note(%L, 'Me escribo sola'
 select throws_ok(format($$select public.save_applicant_evaluation(%L, 5, '[]'::jsonb)$$, :'a1'), 'P0001', 'not_found', 'ni se califica');
 select is((select count(*)::int from public.applicant_team_summary(:'j1')), 0, 'el resumen de la oferta a la que se postuló viene vacío');
 select throws_ok($$select count(*) from public.applicant_notes$$, '42501', null, 'y las tablas le dicen permiso denegado');
+select throws_ok(format($$select public.delete_applicant_note(%L)$$, :'nota_base'), 'P0001', 'not_found', 'ni borra una de esas notas');
+select throws_ok(format($$select public.delete_applicant_evaluation(%L)$$, :'a1'), 'P0001', 'not_found', 'ni quita calificaciones');
 reset role;
 
 select tests.authenticate_as(:'o2');
@@ -102,7 +105,14 @@ select throws_ok(format($$select public.applicant_team_feedback(%L)$$, :'a1'), '
 select throws_ok(format($$select public.add_applicant_note(%L, 'Intruso')$$, :'a1'), 'P0001', 'not_found', 'ni escribe');
 select is((select count(*)::int from public.applicant_team_summary(:'j1')), 0, 'ni ve el resumen de una oferta ajena');
 select lives_ok(format($$select public.add_applicant_note(%L, 'En lo mío sí')$$, :'a3'), 'pero sí en lo suyo');
+-- El caso delicado: quien es owner de OTRA empresa conoce el id de la nota y no puede borrarla (ser owner no alcanza).
+select ok(public.is_company_owner(), 'es owner de su empresa');
+select throws_ok(format($$select public.delete_applicant_note(%L)$$, :'nota_base'), 'P0001', 'not_found', 'pero no borra la nota de otra empresa');
+select throws_ok(format($$select public.save_applicant_evaluation(%L, 5, '[]'::jsonb)$$, :'a1'), 'P0001', 'not_found', 'ni califica una postulación ajena');
+select throws_ok(format($$select public.delete_applicant_evaluation(%L)$$, :'a1'), 'P0001', 'not_found', 'ni quita calificaciones ajenas');
 reset role;
+select is((select count(*)::int from public.applicant_notes where id = :'nota_base'), 1, 'la nota sigue');
+select is((select rating::int from public.applicant_evaluations where application_id = :'a1' and author_id = :'o1'), 2, 'y la calificación también, sin cambios');
 
 select tests.authenticate_as(:'adm');
 select throws_ok(format($$select public.applicant_team_feedback(%L)$$, :'a1'), 'P0001', 'not_found', 'un admin no lee las notas de otras empresas');
@@ -235,6 +245,8 @@ insert into public.candidate_blocked_companies (candidate_id, company_id) values
 select tests.authenticate_as(:'o1');
 select throws_ok(format($$select public.applicant_team_feedback(%L)$$, :'a1'), 'P0001', 'not_found', 'si Ana bloquea a la empresa, el equipo deja de ver lo escrito');
 select throws_ok(format($$select public.add_applicant_note(%L, 'Sigo escribiendo')$$, :'a1'), 'P0001', 'not_found', 'y de escribir');
+select throws_ok(format($$select public.delete_applicant_note(%L)$$, :'nota_base'), 'P0001', 'not_found', 'y de borrar');
+select throws_ok(format($$select public.save_applicant_evaluation(%L, 4, '[]'::jsonb)$$, :'a1'), 'P0001', 'not_found', 'y de calificar');
 select is((select count(*)::int from public.applicant_team_summary(:'j1') where application_id = :'a1'), 0, 'la tarjeta no tiene botón');
 select is((select count(*)::int from public.applicant_team_summary(:'j1') where application_id = :'a2'), 1, 'pero sí las demás');
 reset role;
@@ -334,6 +346,25 @@ select is((select count(*)::int from public.applicant_notes where application_id
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 8) La descarga de datos.
 -- ---------------------------------------------------------------------------------------------------------------------
+update public.applications set status = 'received' where id = :'a2';
+-- Solo el retiro y el bloqueo ocultan: una oferta cerrada o una postulación ya resuelta siguen con sus notas.
+update public.jobs set status = 'closed' where id = :'j1';
+select tests.authenticate_as(:'o1');
+select is((select count(*)::int from public.applicant_team_summary(:'j1') where application_id = :'a2'), 1, 'con la oferta cerrada, la tarjeta sigue con su botón');
+reset role;
+update public.jobs set status = 'published' where id = :'j1';
+update public.applications set status = 'rejected' where id = :'a2';
+select tests.authenticate_as(:'o1');
+select is((select count(*)::int from public.applicant_team_summary(:'j1') where application_id = :'a2'), 1, 'descartada: sigue');
+reset role;
+update public.applications set status = 'hired' where id = :'a2';
+select tests.authenticate_as(:'o1');
+select is((select count(*)::int from public.applicant_team_summary(:'j1') where application_id = :'a2'), 1, 'contratada: sigue');
+reset role;
+update public.applications set status = 'no_response' where id = :'a2';
+select tests.authenticate_as(:'o1');
+select is((select count(*)::int from public.applicant_team_summary(:'j1') where application_id = :'a2'), 1, 'sin respuesta: sigue');
+reset role;
 update public.applications set status = 'received' where id = :'a2';
 select tests.authenticate_as(:'o1');
 select lives_ok(format($$select public.add_applicant_note(%L, 'Texto del owner')$$, :'a2'), 'el owner escribe una nota');
