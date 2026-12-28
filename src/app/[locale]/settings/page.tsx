@@ -7,7 +7,7 @@ import { AvatarForm } from "@/components/account/avatar-form";
 import { ChangePasswordForm } from "@/components/auth/auth-forms";
 import { PersonalForm } from "@/components/account/personal-form";
 import { getCurrentPerson, getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
-import { getPathname, redirect } from "@/i18n/navigation";
+import { getPathname, Link, redirect } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { DeleteAccountForm, PreferencesForm } from "./settings-forms";
 import { Emoji } from "@/components/emoji";
@@ -64,6 +64,9 @@ export default async function SettingsPage() {
           <Download aria-hidden="true" />
           {t("data.download")}
         </a>
+        <p className="text-sm text-muted-foreground">
+          {t.rich("data.notes", { link: (chunks) => <Link href="/legal/privacy" className="underline underline-offset-4">{chunks}</Link> })}
+        </p>
       </SectionCard>
 
       <SectionCard id="delete" title={t("delete.title")} description={t("delete.hint")} className="border-destructive/40">

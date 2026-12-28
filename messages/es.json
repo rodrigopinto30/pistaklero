@@ -1156,7 +1156,9 @@
         "remove": "Quitar mi calificación",
         "removeTitle": "¿Quitar tu calificación?",
         "removeDescription": "Se borra tu calificación sobre {name}. Podés volver a calificar cuando quieras.",
-        "removed": "Calificación quitada."
+        "removed": "Calificación quitada.",
+        "notice": "Todo el equipo la ve, con tu nombre.",
+        "tooMany": "Podés puntuar hasta 15 requisitos: dejá alguno sin puntuar."
       },
       "evaluations": {
         "title": "Calificaciones del equipo",
@@ -1166,7 +1168,7 @@
         "title": "Notas",
         "empty": "Todavía no hay notas.",
         "label": "Nueva nota",
-        "notice": "La ve solo el equipo de tu empresa. Quien se postuló puede pedir acceso a lo que se escribió sobre su postulación: escribí solo sobre el puesto.",
+        "notice": "Solo el equipo de tu empresa ve las notas. Quien se postuló puede pedir acceso a lo que se escribió sobre su postulación: escribí solo sobre el puesto.",
         "add": "Agregar nota",
         "adding": "Agregando…",
         "added": "Nota agregada.",
@@ -1439,8 +1441,9 @@
     },
     "data": {
       "title": "Tus datos",
-      "hint": "Descargá lo que guardamos de tu cuenta en un archivo JSON. No incluye las notas internas que las empresas escriben sobre tu postulación: podés pedirlas como explica la política de privacidad.",
-      "download": "Descargar mis datos"
+      "hint": "Descargá lo que guardamos de tu cuenta en un archivo JSON.",
+      "download": "Descargar mis datos",
+      "notes": "Las notas internas que las empresas escriben sobre tu postulación no se incluyen en la descarga: se piden como explica la <link>política de privacidad</link>."
     },
     "delete": {
       "title": "Eliminar mi cuenta",
@@ -1514,7 +1517,7 @@
         },
         "visibility": {
           "title": "Quién ve qué",
-          "body": "Tu perfil es público por defecto: aparece en la pestaña Talento y lo puede ver cualquier persona con una cuenta en Pistaklero. Quien no tiene cuenta solo ve una muestra de tarjetas en Talento, y los buscadores no indexan los perfiles. Podés elegir que lo vean solo las empresas registradas (al crear la cuenta o después, desde tu perfil), o que lo vean solo las empresas donde te postulás. Hasta el 23 de diciembre de 2026 el valor por defecto era «solo empresas registradas»: desde esa fecha, los perfiles que seguían así pasaron a ser públicos, y podés volver a elegir esa opción cuando quieras. Las empresas que bloquees no lo ven desde su cuenta, pero si tu perfil es público lo puede ver cualquier persona con una cuenta, por ejemplo alguien de esa empresa con otra cuenta: para que tu empleador actual no lo vea, elegí «solo empresas registradas». Si lo volvés privado, dejamos de mostrarlo. Los perfiles no se indexan en buscadores; si el tuyo estuvo público antes, un buscador puede tardar en olvidar una copia vieja. Tu expectativa salarial es privada salvo que elijas compartirla con las empresas donde te postulás. Si respondés el cuestionario opcional («¿Qué esperás de una empresa?»), tus respuestas son privadas: nadie ve las tuyas, y afuera solo se muestran totales anónimos, cuando hay al menos 20 respuestas. Esas notas y calificaciones internas las ve solo el equipo de la empresa: vos no las ves en la app. Dejan de verse si retirás la postulación o si bloqueás a la empresa, y vuelven a verse si la desbloqueás."
+          "body": "Tu perfil es público por defecto: aparece en la pestaña Talento y lo puede ver cualquier persona con una cuenta en Pistaklero. Quien no tiene cuenta solo ve una muestra de tarjetas en Talento, y los buscadores no indexan los perfiles. Podés elegir que lo vean solo las empresas registradas (al crear la cuenta o después, desde tu perfil), o que lo vean solo las empresas donde te postulás. Hasta el 23 de diciembre de 2026 el valor por defecto era «solo empresas registradas»: desde esa fecha, los perfiles que seguían así pasaron a ser públicos, y podés volver a elegir esa opción cuando quieras. Las empresas que bloquees no lo ven desde su cuenta, pero si tu perfil es público lo puede ver cualquier persona con una cuenta, por ejemplo alguien de esa empresa con otra cuenta: para que tu empleador actual no lo vea, elegí «solo empresas registradas». Si lo volvés privado, dejamos de mostrarlo. Los perfiles no se indexan en buscadores; si el tuyo estuvo público antes, un buscador puede tardar en olvidar una copia vieja. Tu expectativa salarial es privada salvo que elijas compartirla con las empresas donde te postulás. Si respondés el cuestionario opcional («¿Qué esperás de una empresa?»), tus respuestas son privadas: nadie ve las tuyas, y afuera solo se muestran totales anónimos, cuando hay al menos 20 respuestas. Las notas y calificaciones internas que una empresa guarda sobre tu postulación las ve solo el equipo de esa empresa: vos no las ves en la app. Dejan de verse si retirás la postulación o si bloqueás a la empresa, y vuelven a verse si la desbloqueás."
         },
         "cookies": {
           "title": "Cookies",
@@ -1526,7 +1529,7 @@
         },
         "rights": {
           "title": "Tus derechos",
-          "body": "Desde Ajustes podés descargar todos tus datos y borrar tu cuenta. También podés corregirlos desde tu perfil. Tus derechos están protegidos por la Ley 25.326 de Argentina (Agencia de Acceso a la Información Pública) y, si estás en la Unión Europea, por el GDPR. La descarga no incluye las notas y calificaciones internas que las empresas escriben sobre tu postulación: podés pedirlas escribiendo a la dirección de consultas desde el email de tu cuenta. Consultas: {email}."
+          "body": "Desde Ajustes podés descargar tus datos y borrar tu cuenta. También podés corregirlos desde tu perfil. Tus derechos están protegidos por la Ley 25.326 de Argentina (Agencia de Acceso a la Información Pública) y, si estás en la Unión Europea, por el GDPR. La descarga no incluye las notas y calificaciones internas que las empresas escriben sobre tu postulación: podés pedirlas escribiendo a la dirección de consultas desde el email de tu cuenta. Consultas: {email}."
         },
         "retention": {
           "title": "Cuánto tiempo los guardamos",

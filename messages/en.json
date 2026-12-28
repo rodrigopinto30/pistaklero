@@ -1156,7 +1156,9 @@
         "remove": "Remove my rating",
         "removeTitle": "Remove your rating?",
         "removeDescription": "Your rating of {name} is deleted. You can rate again whenever you want.",
-        "removed": "Rating removed."
+        "removed": "Rating removed.",
+        "notice": "The whole team sees it, with your name.",
+        "tooMany": "You can score up to 15 requirements: leave some unscored."
       },
       "evaluations": {
         "title": "Team ratings",
@@ -1166,7 +1168,7 @@
         "title": "Notes",
         "empty": "There are no notes yet.",
         "label": "New note",
-        "notice": "Only your company's team sees it. The applicant can ask for access to what was written about their application: write only about the role.",
+        "notice": "Only your company's team sees the notes. The applicant can ask for access to what was written about their application: write only about the role.",
         "add": "Add note",
         "adding": "Adding…",
         "added": "Note added.",
@@ -1439,8 +1441,9 @@
     },
     "data": {
       "title": "Your data",
-      "hint": "Download what we store about your account as a JSON file. It doesn't include the internal notes companies write about your application: you can request them as explained in the privacy policy.",
-      "download": "Download my data"
+      "hint": "Download what we store about your account as a JSON file.",
+      "download": "Download my data",
+      "notes": "The internal notes companies write about your application aren't included in the download: you can request them as explained in the <link>privacy policy</link>."
     },
     "delete": {
       "title": "Delete my account",
@@ -1514,7 +1517,7 @@
         },
         "visibility": {
           "title": "Who sees what",
-          "body": "Your profile is public by default: it appears in the Talent tab and anyone with a Pistaklero account can see it. People without an account only see a sample of cards in Talent, and search engines do not index profiles. You can choose that only registered companies see it (when you create your account or later, from your profile), or only the companies you apply to. Until December 23, 2026 the default was “registered companies only”: from that date, profiles that were still set that way became public, and you can choose that option again at any time. Companies you block don't see it from their account, but if your profile is public anyone with an account can see it, for example someone from that company using another account: to keep your current employer from seeing it, choose “registered companies only”. If you make it private again, we stop showing it. Profiles are not indexed by search engines; if yours was public before, a search engine may take a while to forget an old copy. Your salary expectation is private unless you choose to share it with the companies you apply to. If you answer the optional questionnaire (\"What do you expect from a company?\"), your answers are private: nobody sees yours, and only anonymous totals are shown, once there are at least 20 answers. Those internal notes and ratings are seen only by the company's team: you don't see them in the app. They stop being visible if you withdraw the application or block the company, and become visible again if you unblock it."
+          "body": "Your profile is public by default: it appears in the Talent tab and anyone with a Pistaklero account can see it. People without an account only see a sample of cards in Talent, and search engines do not index profiles. You can choose that only registered companies see it (when you create your account or later, from your profile), or only the companies you apply to. Until December 23, 2026 the default was “registered companies only”: from that date, profiles that were still set that way became public, and you can choose that option again at any time. Companies you block don't see it from their account, but if your profile is public anyone with an account can see it, for example someone from that company using another account: to keep your current employer from seeing it, choose “registered companies only”. If you make it private again, we stop showing it. Profiles are not indexed by search engines; if yours was public before, a search engine may take a while to forget an old copy. Your salary expectation is private unless you choose to share it with the companies you apply to. If you answer the optional questionnaire (\"What do you expect from a company?\"), your answers are private: nobody sees yours, and only anonymous totals are shown, once there are at least 20 answers. The internal notes and ratings a company keeps about your application are seen only by that company's team: you don't see them in the app. They stop being visible if you withdraw the application or block the company, and become visible again if you unblock it."
         },
         "cookies": {
           "title": "Cookies",
@@ -1526,7 +1529,7 @@
         },
         "rights": {
           "title": "Your rights",
-          "body": "From Settings you can download all your data and delete your account. You can also correct it from your profile. Your rights are protected by Argentina's Law 25,326 and, if you are in the European Union, by the GDPR. The download doesn't include the internal notes and ratings companies write about your application: you can request them by writing to the contact address from your account's email. Questions: {email}."
+          "body": "From Settings you can download your data and delete your account. You can also correct it from your profile. Your rights are protected by Argentina's Law 25,326 and, if you are in the European Union, by the GDPR. The download doesn't include the internal notes and ratings companies write about your application: you can request them by writing to the contact address from your account's email. Questions: {email}."
         },
         "retention": {
           "title": "How long we keep it",

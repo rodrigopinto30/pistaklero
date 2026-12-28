@@ -52,7 +52,8 @@ test("ajustes: idioma de los emails y descarga de los datos", async ({ page }) =
   await expect(page.getByLabel("Idioma de los emails")).toHaveValue("en");
 
   // «Tus datos» ya no promete «todo»: dice que las notas internas de las empresas no están en la descarga y cómo se piden.
-  await expect(page.getByText("No incluye las notas internas que las empresas escriben sobre tu postulación")).toBeVisible();
+  await expect(page.getByText("Las notas internas que las empresas escriben sobre tu postulación no se incluyen en la descarga")).toBeVisible();
+  await expect(page.getByRole("link", { name: "política de privacidad" })).toHaveAttribute("href", "/es/legal/privacidad");
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("link", { name: "Descargar mis datos" }).click();
   const download = await downloadPromise;

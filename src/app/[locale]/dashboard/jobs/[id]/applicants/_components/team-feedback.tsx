@@ -1,6 +1,6 @@
 "use client";
 
-import { NotebookPen, Trash2 } from "lucide-react";
+import { ChevronDown, NotebookPen, Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { DialogCloseButton, ModalDialog } from "@/components/calendar/modal-dialog";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { type Rating, RATING_LEVELS, NOTE_MAX_LENGTH, levelSummary, isRating, teamDetailSchema, type TeamDetail, type TeamResult } from "@/lib/applicants/team-feedback";
+import { type Rating, RATING_LEVELS, MAX_CRITERIA, NOTE_MAX_LENGTH, levelSummary, isRating, teamDetailSchema, type TeamDetail, type TeamResult } from "@/lib/applicants/team-feedback";
 import type { FieldError, FormErrorCode } from "@/lib/forms";
 import { addTeamNote, deleteTeamNote, removeTeamEvaluation, saveTeamEvaluation } from "../team-actions";
 
@@ -77,7 +77,7 @@ export function TeamFeedback({
         </span>
       </Button>
       {items.length > 0 && (
-        <ul aria-label={t("summaryLabel")} className="flex w-full flex-wrap gap-1.5">
+        <ul aria-label={t("summaryLabel")} className="order-last flex w-full flex-wrap gap-1.5">
           {items.map(({ level, count }) => (
             <li key={level} className="rounded-full bg-muted px-2.5 py-1 text-xs text-foreground">
               {t("summaryItem", { name: t(`levels.l${level}`), level, count })}
@@ -169,6 +169,8 @@ function TeamDialog({
             variant="outline"
             onClick={() => {
               setLoad({ status: "loading" });
+              // El botón se desmonta: el foco pasa al título de la ventana.
+              document.getElementById(titleId)?.focus();
               void refresh();
             }}
           >
@@ -237,14 +239,15 @@ function TeamBody({
   const [scores, setScores] = useState<Record<string, string>>(() => Object.fromEntries((mine?.criteria ?? []).map((c) => [c.name, String(c.score)])));
   // Abierta al empezar solo si ya había puntajes; después la maneja quien escribe (no se cierra sola al vaciar el último).
   const [criteriaOpen] = useState(() => (mine?.criteria.length ?? 0) > 0);
-  const [ratingError, setRatingError] = useState<"required" | FormErrorCode | null>(null);
+  const [ratingError, setRatingError] = useState<"required" | "too_many" | FormErrorCode | null>(null);
   const [noteError, setNoteError] = useState<FieldError | FormErrorCode | null>(null);
   const [pending, startTransition] = useTransition();
   const ratingFieldset = useRef<HTMLFieldSetElement>(null);
   const notesHeading = useRef<HTMLHeadingElement>(null);
+  const noteField = useRef<HTMLTextAreaElement>(null);
 
   // Los requisitos de hoy y los que esta cuenta ya había puntuado (la empresa pudo quitarlos de la oferta después).
-  const criteriaNames = [...requirements, ...(mine?.criteria ?? []).map((c) => c.name).filter((name) => !requirements.includes(name))];
+  const criteriaNames = [...new Set([...requirements, ...(mine?.criteria ?? []).map((c) => c.name)])];
   const levelName = (level: number) => t(`levels.l${level as Rating}`);
   const levelText = (level: number) => `${level} ${levelName(level)}`;
   const formatDate = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
@@ -280,6 +283,7 @@ function TeamBody({
       return;
     }
     const criteria = criteriaNames.flatMap((name) => (scores[name] ? [{ name, score: Number(scores[name]) }] : []));
+    if (criteria.length > MAX_CRITERIA) return setRatingError("too_many");
     run(
       () => saveTeamEvaluation({ applicationId, rating, criteria }),
       () => t("rating.saved"),
@@ -297,7 +301,9 @@ function TeamBody({
         setScores({});
         return t("rating.removed");
       },
-      (result) => setRatingError(result.formError ?? "unknown")
+      (result) => setRatingError(result.formError ?? "unknown"),
+      // El botón de quitar desaparece: el foco pasa a la primera opción de la escala.
+      () => ratingFieldset.current?.querySelector<HTMLElement>("input")?.focus()
     );
   }
 
@@ -307,7 +313,12 @@ function TeamBody({
     run(
       () => addTeamNote({ applicationId, body: draft }),
       () => t("notes.added"),
-      (result) => setNoteError(result.fieldErrors.body ?? result.formError ?? "unknown"),
+      (result) => {
+        const fieldError = result.fieldErrors.body;
+        setNoteError(fieldError ?? result.formError ?? "unknown");
+        // Un error del campo (nota vacía): el foco vuelve al campo, que lo lee como su descripción.
+        if (fieldError) noteField.current?.focus();
+      },
       // Se vacía el campo recién cuando la nota quedó guardada: si falla, lo escrito no se pierde.
       () => onDraft("")
     );
@@ -335,7 +346,8 @@ function TeamBody({
     <>
       <form onSubmit={saveRating} noValidate className="flex flex-col gap-3">
         <fieldset ref={ratingFieldset} className="flex flex-col gap-2" aria-describedby={ratingError ? `${id}-rating-error` : undefined}>
-          <legend className="mb-2 text-base font-semibold">{t("rating.legend")}</legend>
+          <legend className="mb-1 text-base font-semibold">{t("rating.legend")}</legend>
+          <p className="mb-1 text-sm text-muted-foreground">{t("rating.notice")}</p>
           {RATING_LEVELS.map((level) => (
             <label
               key={level}
@@ -359,8 +371,11 @@ function TeamBody({
         </fieldset>
 
         {criteriaNames.length > 0 && (
-          <details open={criteriaOpen} className="rounded-lg border border-border">
-            <summary className="flex min-h-10 cursor-pointer items-center px-3 py-2 text-sm font-medium">{t("rating.criteriaToggle")}</summary>
+          <details open={criteriaOpen} className="group rounded-lg border border-border">
+            <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm font-medium">
+              {t("rating.criteriaToggle")}
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
             <div className="flex flex-col gap-3 px-3 pb-3">
               {criteriaNames.map((name, index) => (
                 <div key={name} className="flex flex-col gap-1.5">
@@ -387,7 +402,7 @@ function TeamBody({
 
         {ratingError && (
           <p id={`${id}-rating-error`} role="alert" className="text-sm text-destructive">
-            {ratingError === "required" ? t("rating.required") : ratingError === "limit_reached" ? t("errors.limit") : tForm(`errors.${ratingError}`)}
+            {ratingError === "required" ? t("rating.required") : ratingError === "too_many" ? t("rating.tooMany") : ratingError === "limit_reached" ? t("errors.limit") : tForm(`errors.${ratingError}`)}
           </p>
         )}
         <div className="flex flex-wrap gap-2">
@@ -399,8 +414,6 @@ function TeamBody({
       {mine && (
         <form onSubmit={removeRating}>
           <ConfirmButton
-            variant="ghost"
-            size="sm"
             title={t("rating.removeTitle")}
             description={t("rating.removeDescription", { name: candidateName })}
             confirmLabel={tConfirm("remove")}
@@ -458,8 +471,6 @@ function TeamBody({
                       }}
                     >
                       <ConfirmButton
-                        variant="ghost"
-                        size="sm"
                         title={t("notes.deleteTitle")}
                         description={t("notes.deleteDescription")}
                         confirmLabel={tConfirm("delete")}
@@ -479,9 +490,13 @@ function TeamBody({
         <form onSubmit={addNote} noValidate className="flex flex-col gap-3">
           <Field id={`${id}-note`} name="body" label={t("notes.label")} required hint={t("notes.notice")} error={typeof noteError === "object" && noteError ? noteError : undefined}>
             {(p) => (
-              <Textarea {...p} value={draft} maxLength={NOTE_MAX_LENGTH} rows={3} onChange={(event) => onDraft(event.target.value)} />
+              <Textarea {...p} ref={noteField} value={draft} maxLength={NOTE_MAX_LENGTH} rows={3} onChange={(event) => onDraft(event.target.value)} />
             )}
           </Field>
+          {/* El campo corta en el límite: el contador avisa antes de que un texto pegado quede recortado en silencio. */}
+          <p aria-hidden="true" className="-mt-1 text-right text-xs text-muted-foreground tabular-nums">
+            {draft.length}/{NOTE_MAX_LENGTH}
+          </p>
           {noteErrorText && typeof noteError === "string" && (
             <p role="alert" className="text-sm text-destructive">
               {noteErrorText}
