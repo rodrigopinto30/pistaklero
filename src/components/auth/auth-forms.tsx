@@ -291,7 +291,8 @@ export function VerifyCodeForm({ locale, email, role, next, fromSignUp = false }
       {fromSignUp && (
         <p className="text-sm text-muted-foreground">
           {t("alreadyHadAccount")}{" "}
-          <Link href="/sign-in" className="font-medium text-primary underline underline-offset-4">
+          {/* Ya sabía a dónde iba (un perfil, un empleo…): ingresar con la cuenta que ya tenía no lo pierde. */}
+          <Link href={{ pathname: "/sign-in", query: next ? { next } : {} }} className="font-medium text-primary underline underline-offset-4">
             {t("signIn")}
           </Link>{" "}
           ·{" "}
