@@ -4,6 +4,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { getPublicEnv } from "@/lib/env";
 import { getPathname } from "@/i18n/navigation";
 import { localeFromPath } from "@/i18n/locale";
+import { welcomePathFor } from "./redirect";
 import { attemptOf, withoutAttempt } from "@/lib/pending/attempt";
 import { discardStalePendingAction, runPendingAction } from "@/lib/pending/run";
 
@@ -32,14 +33,13 @@ export async function destinationAfterSignIn(supabase: Awaited<ReturnType<typeof
   // Si tocó "me gusta" o "guardar" sin sesión (y está ingresando por ese mismo intento), se completa ahora y vuelve a esa página.
   if (profile) return (await runPendingAction(supabase)) ?? next;
 
-  const welcome = getPathname({ locale: localeFromPath(next), href: "/welcome" });
-  // Desde el registro, `next` ya es la bienvenida con el rol elegido (?role=…): se conserva.
-  if (new URL(next, "http://placeholder.invalid").pathname === welcome) return next;
-  // Si venía a ver una página (un perfil, un empleo…), la bienvenida la recuerda y vuelve ahí al terminar el alta.
-  // El inicio no cuenta (es el destino por defecto) y una ruta /api/ nunca se dispara desde acá.
-  const home = getPathname({ locale: localeFromPath(next), href: "/" });
-  if (next !== home && !next.startsWith("/api/")) return `${welcome}?${new URLSearchParams({ next })}`;
-  return welcome;
+  return welcomeDestination(next);
+}
+
+/** Adónde va una cuenta sin el alta terminada que venía de `next` (ver `welcomePathFor`), con la bienvenida y el inicio del idioma de `next`. */
+export function welcomeDestination(next: string) {
+  const locale = localeFromPath(next);
+  return welcomePathFor(next, getPathname({ locale, href: "/welcome" }), getPathname({ locale, href: "/" }));
 }
 
 export async function afterSignIn(supabase: Awaited<ReturnType<typeof createClient>>, next: string) {

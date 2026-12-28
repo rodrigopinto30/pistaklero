@@ -4,7 +4,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { GatedNotice } from "@/components/auth/gated-notice";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { parseGatedKind } from "@/lib/auth/gated";
-import { safeNextPath } from "@/lib/auth/redirect";
+import { safeNextPath, safePagePath } from "@/lib/auth/redirect";
+import { welcomeDestination } from "@/lib/auth/redirects.server";
 import { withoutAttempt } from "@/lib/pending/attempt";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { Link, redirect } from "@/i18n/navigation";
@@ -28,10 +29,12 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
     const profile = await getCurrentProfile();
     // Con la sesión ya abierta, "ingresar" lleva adonde se quería ir (el navegador puede haber guardado el salto de un
     // visitante a esta pantalla: el detalle de un empleo, antes de ingresar), o al inicio.
-    // Solo páginas: nunca una ruta /api/ (aceptar una invitación o salir, por ejemplo, no se dispara desde un enlace de ingreso).
-    const back = profile ? withoutAttempt(safeNextPath(params.next, "")) : "";
-    if (back && !back.startsWith("/api/")) redirectTo(back);
-    redirect({ href: profile ? "/" : "/welcome", locale });
+    // Solo páginas: nunca una ruta /api/ (aceptar una invitación o confirmar un enlace, por ejemplo, no se dispara desde un enlace de ingreso).
+    const requested = withoutAttempt(safePagePath(params.next, ""));
+    // Sin el alta terminada, la bienvenida recuerda adónde quería ir y vuelve ahí al terminar (la misma regla que al ingresar).
+    if (!profile) redirectTo(welcomeDestination(requested || `/${locale}`));
+    if (requested) redirectTo(requested);
+    redirect({ href: "/", locale });
   }
 
   const t = await getTranslations("Auth");

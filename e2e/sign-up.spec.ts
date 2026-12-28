@@ -86,6 +86,22 @@ test("si no confirmó el email, al ingresar se le pide el código", async ({ pag
   await page.waitForURL("/es/bienvenida");
 });
 
+test("en la pantalla del código, «Ingresá» no pierde adónde se quería ir", async ({ page }) => {
+  const email = uniqueEmail("codigo-destino");
+  const next = "/es/p/ana-perez";
+  await page.goto(`/es/registro?role=candidate&next=${encodeURIComponent(next)}`);
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await fillNewPassword(page, "Frase-Para-El-Codigo-1");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page.getByRole("heading", { name: "Revisá tu email" })).toBeVisible();
+
+  // Es el enlace de «¿Ya tenías cuenta con este email?», no el de abajo del formulario (que ya llevaba el destino).
+  const link = page.locator("p", { hasText: "¿Ya tenías cuenta con este email?" }).getByRole("link", { name: "Ingresá" });
+  await expect(link).toHaveAttribute("href", `/es/ingresar?next=${encodeURIComponent(next)}`);
+  await link.click();
+  await expect(page).toHaveURL(`/es/ingresar?next=${encodeURIComponent(next)}`);
+});
+
 test("en el registro se puede volver y cambiar lo que buscás", async ({ page }) => {
   await page.goto("/es/registro?role=recruiter");
   await expect(page.getByText("Te registrás para: Busco talento.")).toBeVisible();
