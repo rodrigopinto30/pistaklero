@@ -63,7 +63,9 @@ create table public.applicant_evaluations (
   unique (application_id, author_id)
 );
 
-create index applicant_evaluations_application_idx on public.applicant_evaluations (application_id);
+-- Por autor: la descarga de datos y el `set null` al borrar una cuenta buscan por esa columna. (Por postulación ya cubre la
+-- restricción única.)
+create index applicant_evaluations_author_idx on public.applicant_evaluations (author_id);
 
 alter table public.applicant_notes enable row level security;
 alter table public.applicant_evaluations enable row level security;
