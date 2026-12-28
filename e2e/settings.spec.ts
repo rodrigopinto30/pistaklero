@@ -7,9 +7,19 @@ test("las páginas legales están enlazadas desde el pie y existen en los dos id
   await footer.getByRole("link", { name: "Privacidad" }).click();
   await expect(page).toHaveURL("/es/legal/privacidad");
   await expect(page.getByRole("heading", { level: 1, name: "Política de privacidad" })).toBeVisible();
+  // Las notas y calificaciones internas del equipo de la empresa están dichas con lo que de verdad pasa (qué se guarda, quién las
+  // ve, cuándo dejan de verse, cómo se piden y cuándo se borran).
+  const sections = page.getByRole("main");
+  await expect(sections).toContainText("pueden guardar notas y calificaciones internas sobre tu postulación");
+  await expect(sections).toContainText("vos no las ves en la app");
+  await expect(sections).toContainText("vuelven a verse si la desbloqueás");
+  await expect(sections).toContainText("La descarga no incluye las notas y calificaciones internas");
+  await expect(sections).toContainText("lo que escribiste queda en la empresa sin tu nombre");
   await page.getByRole("link", { name: "ENG – English" }).click();
   await expect(page).toHaveURL("/en/legal/privacy");
   await expect(page.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("may keep internal notes and ratings about your application");
+  await expect(page.getByRole("main")).toContainText("The download doesn't include the internal notes and ratings");
 });
 
 test("ajustes: idioma de los emails y descarga de los datos", async ({ page }) => {
@@ -41,6 +51,8 @@ test("ajustes: idioma de los emails y descarga de los datos", async ({ page }) =
   await page.reload();
   await expect(page.getByLabel("Idioma de los emails")).toHaveValue("en");
 
+  // «Tus datos» ya no promete «todo»: dice que las notas internas de las empresas no están en la descarga y cómo se piden.
+  await expect(page.getByText("No incluye las notas internas que las empresas escriben sobre tu postulación")).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("link", { name: "Descargar mis datos" }).click();
   const download = await downloadPromise;
@@ -48,6 +60,9 @@ test("ajustes: idioma de los emails y descarga de los datos", async ({ page }) =
   expect(data.account.email).toBe(await emailOf(userId));
   expect(data.person).toEqual({ first_name: "Dana", middle_name: "", last_name: "Ruiz" });
   expect(data.profile.locale).toBe("en");
+  // Quien se postula no recibe lo que el equipo de una empresa escribió: la descarga trae esas listas vacías.
+  expect(data.team_notes).toEqual([]);
+  expect(data.team_evaluations).toEqual([]);
 });
 
 test("eliminar la cuenta pide la contraseña y borra todo", async ({ page }) => {

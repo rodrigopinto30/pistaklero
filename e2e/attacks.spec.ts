@@ -73,6 +73,7 @@ const API_ROUTES: Record<string, Partial<Record<Method, number[]>>> = {
   "me/survey": { GET: [200] },
   "applications/viewed": { POST: [400] },
   "applications/[id]/cv": { GET: [404] },
+  "applications/[id]/team": { GET: [404] },
   "jobs/[id]/feedback": { GET: [404] },
   // Internas: solo con la clave secreta.
   "internal/cron": { GET: [401] },
@@ -244,7 +245,7 @@ async function sessionOf(browser: Browser, email: string) {
   return page;
 }
 
-test("3) lo de una cuenta no lo ve otra (IDOR): CV de una postulación, conversación y datos de una oferta", async ({ browser, request }) => {
+test("3) lo de una cuenta no lo ve otra (IDOR): CV de una postulación, conversación, datos de una oferta y notas del equipo", async ({ browser, request }) => {
   test.skip(Boolean(process.env.E2E_BASE_URL), LOCAL_ONLY);
   test.slow();
 
@@ -271,8 +272,14 @@ test("3) lo de una cuenta no lo ve otra (IDOR): CV de una postulación, conversa
     { conversation_id: conversation!.id, user_id: acmeOwner!.user_id, state: "accepted" },
   ]);
   await admin.from("messages").insert({ conversation_id: conversation!.id, sender_id: ana, body: "Mensaje privado de Ana" });
+  // El equipo de Acme dejó una nota y una calificación sobre la postulación de Ana: ni ella ni nadie de afuera las ve.
+  const { error: noteError } = await admin.from("applicant_notes").insert({ application_id: application!.id, author_id: acmeOwner!.user_id, body: "Nota reservada del equipo" });
+  if (noteError) throw noteError;
+  const { error: ratingError } = await admin.from("applicant_evaluations").insert({ application_id: application!.id, author_id: acmeOwner!.user_id, rating: 2 });
+  if (ratingError) throw ratingError;
 
   const urls = {
+    team: `/api/applications/${application!.id}/team`,
     cv: `/api/applications/${application!.id}/cv`,
     feedback: `/api/jobs/${acmeJob!.id}/feedback`,
     messages: `/api/me/messages/${conversation!.id}`,
@@ -285,9 +292,17 @@ test("3) lo de una cuenta no lo ve otra (IDOR): CV de una postulación, conversa
   expect(cv.status()).toBe(200);
   expect(await cv.text()).toContain("CV privado de Ana");
   expect((await acmePage.request.get(urls.feedback)).status()).toBe(200);
+  const team = await acmePage.request.get(urls.team);
+  expect(team.status()).toBe(200);
+  expect(team.headers()["cache-control"]).toContain("no-store");
+  expect(await team.text()).toContain("Nota reservada del equipo");
   const anaPage = await sessionOf(browser, anaEmail);
   expect(JSON.stringify(await (await anaPage.request.get(urls.messages)).json())).toContain("Mensaje privado de Ana");
   expect((await anaPage.request.get(urls.cv)).status()).toBe(200);
+  // La persona postulada no accede a lo que escribió el equipo sobre ella (control de que el resto de su postulación sí lo ve).
+  const anaTeam = await anaPage.request.get(urls.team);
+  expect(anaTeam.status(), "la persona postulada: notas del equipo").toBe(404);
+  expect(await anaTeam.text()).not.toContain("Nota reservada");
 
   // Sin sesión, otra candidata y otra empresa: nada.
   const otherCandidate = uniqueEmail("idor-beto");
@@ -306,6 +321,9 @@ test("3) lo de una cuenta no lo ve otra (IDOR): CV de una postulación, conversa
     expect(strangerCv.status(), `${who}: CV`).toBe(404);
     expect(await strangerCv.text(), `${who}: CV`).not.toContain("CV privado");
     expect((await call(client, "GET", urls.feedback)).status(), `${who}: oferta`).toBe(404);
+    const strangerTeam = await call(client, "GET", urls.team);
+    expect(strangerTeam.status(), `${who}: notas del equipo`).toBe(404);
+    expect(await strangerTeam.text(), `${who}: notas del equipo`).not.toContain("Nota reservada");
     expect(await (await call(client, "GET", urls.messages)).json(), `${who}: mensajes`).toEqual({ messages: [], receipts: null });
     // El pedido llega a la base (no lo corta el control de origen)…
     expect((await call(client, "POST", urls.read, { origin: ORIGIN })).status(), `${who}: marcar leída`).not.toBe(403);
