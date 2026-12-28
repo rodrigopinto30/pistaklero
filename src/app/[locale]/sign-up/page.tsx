@@ -8,7 +8,7 @@ import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { getEnabledOAuthProviders, OAUTH_PROVIDER_NAMES } from "@/lib/auth/providers";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { parseGatedKind } from "@/lib/auth/gated";
-import { safeNextPath } from "@/lib/auth/redirect";
+import { safeNextPath, safePagePath } from "@/lib/auth/redirect";
 import { welcomeDestination } from "@/lib/auth/redirects.server";
 import { withoutAttempt } from "@/lib/pending/attempt";
 import { parseSignUpRole } from "@/lib/auth/sign-up";
@@ -36,7 +36,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/
   if (await getCurrentUser()) {
     if (await getCurrentProfile()) redirect({ href: "/", locale });
     // Sin el alta terminada, la bienvenida recuerda adónde quería ir y vuelve ahí al terminar (la misma regla que al ingresar).
-    redirectTo(welcomeDestination(withoutAttempt(safeNextPath(params.next, "")) || `/${locale}`));
+    redirectTo(welcomeDestination(withoutAttempt(safePagePath(params.next, "")) || `/${locale}`));
   }
 
   const t = await getTranslations("SignUp");

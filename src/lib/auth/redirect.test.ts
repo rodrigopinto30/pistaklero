@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeNextPath, welcomePathFor } from "./redirect";
+import { safeNextPath, safePagePath, welcomePathFor } from "./redirect";
 
 describe("safeNextPath", () => {
   it.each(["/es", "/es/empleos?pagina=2", "/en/jobs#detalle"])("acepta la ruta interna %s", (path) => {
@@ -53,7 +53,7 @@ describe("welcomePathFor", () => {
 
   it.each([
     ["una invitación", "/api/team/accept?token=abc"],
-    ["salir", "/api/auth/signout"],
+    ["confirmar un enlace", "/api/auth/confirm?token_hash=abc&type=email"],
     ["la raíz de la API", "/api"],
     ["una ruta de la API escrita con códigos", "/%61pi/auth/signout"],
     ["una ruta de la API con códigos mal formados", "/%E0%A4%A/x"],
@@ -67,3 +67,23 @@ describe("welcomePathFor", () => {
     expect(go("/es/bienvenida")).toBe("/es/bienvenida");
   });
 });
+
+// Solo páginas: lo que se abre desde una pantalla de ingreso o de bienvenida nunca es una ruta de la API.
+describe("safePagePath", () => {
+  it.each(["/es/p/ana-perez", "/en/jobs/dev-jr?pagina=2", "/es"])("deja pasar la página %s", (path) => {
+    expect(safePagePath(path, "")).toBe(path);
+  });
+
+  it.each([
+    ["una invitación", "/api/team/accept?token=abc"],
+    ["la raíz de la API", "/api"],
+    ["una ruta de la API escrita con códigos", "/%61pi/team/accept?token=abc"],
+    ["una ruta de la API con códigos mal formados", "/%E0%A4%A/x"],
+    ["una dirección de afuera", "https://phishing.com"],
+    ["protocolo relativo", "//phishing.com"],
+  ])("devuelve el valor por defecto con %s", (_, value) => {
+    expect(safePagePath(value, "")).toBe("");
+    expect(safePagePath(value, "/es")).toBe("/es");
+  });
+});
+

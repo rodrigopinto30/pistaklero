@@ -4,7 +4,7 @@ import { SignUpSteps } from "@/components/auth/sign-up-steps";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { parseSignUpRole } from "@/lib/auth/sign-up";
 import { getPathname, redirect } from "@/i18n/navigation";
-import { safeNextPath } from "@/lib/auth/redirect";
+import { safePagePath } from "@/lib/auth/redirect";
 import { providerPhotoFrom } from "@/lib/auth/provider-photo";
 import { WelcomeForm } from "./welcome-form";
 import { Emoji } from "@/components/emoji";
@@ -27,8 +27,8 @@ export default async function WelcomePage({ searchParams }: PageProps<"/[locale]
   // Si viene del registro, el rol ya está elegido: este es el último paso.
   const params = await searchParams;
   const presetRole = parseSignUpRole(params.role);
-  // Adónde seguir al terminar (por ejemplo, la oferta a la que se quería postular). Solo rutas propias.
-  const next = params.next ? safeNextPath(params.next, "") || undefined : undefined;
+  // Adónde seguir al terminar (por ejemplo, la oferta a la que se quería postular). Solo páginas propias (una ruta de la API no es un destino).
+  const next = params.next ? safePagePath(params.next, "") || undefined : undefined;
   // Si entró con Google o GitHub, se muestra su foto para que elija si la usa (no se usa sola).
   const providerPhoto = providerPhotoFrom(user?.avatarUrl);
 

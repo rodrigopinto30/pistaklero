@@ -34,13 +34,22 @@ function isApiPath(pathname: string): boolean {
 }
 
 /**
+ * Como `safeNextPath`, pero solo páginas: una ruta de la API (aceptar una invitación, confirmar un enlace) hace algo al
+ * abrirse y no es un destino al que llevar a alguien desde una pantalla de ingreso o de bienvenida.
+ */
+export function safePagePath(value: unknown, fallback: string): string {
+  const safe = safeNextPath(value, fallback);
+  return isApiPath(new URL(safe, PLACEHOLDER_ORIGIN).pathname) ? fallback : safe;
+}
+
+/**
  * Adónde va una cuenta con sesión pero sin el alta terminada que venía de `next` (ya validado con `safeNextPath`):
  * a la bienvenida, que recuerda esa página y vuelve ahí al terminar. Es la única regla: la usan el ingreso por
  * contraseña, Google y los enlaces, y también las pantallas de ingreso y de registro abiertas con la sesión ya iniciada.
  *
  * - La bienvenida con el rol elegido en el registro (`?role=…`) se conserva tal cual.
  * - El inicio (`home`, con o sin barra final, o `/`) es el destino por defecto: no hay nada que recordar.
- * - Una ruta de la API (aceptar una invitación, salir) nunca se dispara desde un enlace de ingreso.
+ * - Una ruta de la API (aceptar una invitación, confirmar un enlace) nunca se dispara desde un enlace de ingreso.
  */
 export function welcomePathFor(next: string, welcome: string, home: string): string {
   const { pathname, search } = new URL(next, PLACEHOLDER_ORIGIN);

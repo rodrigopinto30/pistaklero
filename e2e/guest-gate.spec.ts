@@ -272,13 +272,24 @@ test("con sesión pero sin el alta terminada, Ingresar y Registro no recuerdan e
   await createUserWithPassword(email, PASSWORD);
   await signIn(page, email);
 
-  // El inicio es el destino por defecto y una ruta de la API (aceptar una invitación, salir) nunca se dispara desde un enlace de ingreso.
-  for (const next of ["%2Fes", "%2F", "%2Fapi%2Fauth%2Fsignout", "%2Fapi%2Fteam%2Faccept%3Ftoken%3Dabc"]) {
+  // El inicio es el destino por defecto y una ruta de la API (aceptar una invitación, confirmar un enlace) nunca se dispara desde un enlace de ingreso.
+  for (const next of ["%2Fes", "%2F", "%2Fapi%2Fauth%2Fconfirm%3Ftoken_hash%3Dabc", "%2Fapi%2Fteam%2Faccept%3Ftoken%3Dabc", "%2F%2561pi%2Fteam%2Faccept%3Ftoken%3Dabc"]) {
     for (const entry of ["ingresar", "registro?role=candidate&"]) {
       await page.goto(`/es/${entry}${entry.endsWith("&") ? "" : "?"}next=${next}`);
       await expect(page, `${entry} con next=${next}`).toHaveURL("/es/bienvenida");
     }
   }
+});
+
+test("la bienvenida no lleva a una ruta de la API al terminar el alta, ni siquiera si el enlace la trae", async ({ page }) => {
+  const email = uniqueEmail("sin-alta");
+  await createUserWithPassword(email, PASSWORD);
+  await signIn(page, email);
+
+  // Un enlace con la bienvenida y, adentro, una ruta de la API (la regla de «solo páginas» no se salta anidándola).
+  await page.goto("/es/bienvenida?next=%2Fapi%2Fauth%2Fconfirm%3Ftoken_hash%3Dabc%26type%3Demail");
+  await finishWelcome(page, "Nuri Nueva");
+  await page.waitForURL("/es/perfil");
 });
 
 test("con la clave pública de la API, un visitante no lee perfiles de personas, ni siquiera los públicos", async () => {
