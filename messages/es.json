@@ -1125,7 +1125,7 @@
       }
     },
     "team": {
-      "button": "Notas del equipo",
+      "button": "Calificar y notas",
       "about": "de {name}",
       "count": "{count, plural, one {# nota} other {# notas}}",
       "summaryLabel": "Calificaciones del equipo",
@@ -1137,7 +1137,7 @@
         "l4": "Sí",
         "l5": "Decididamente sí"
       },
-      "title": "Notas del equipo sobre {name}",
+      "title": "Calificar y notas sobre {name}",
       "loading": "Cargando…",
       "loadFailed": "No pudimos cargar las notas del equipo.",
       "retry": "Reintentar",
@@ -1158,7 +1158,8 @@
         "removeDescription": "Se borra tu calificación sobre {name}. Podés volver a calificar cuando quieras.",
         "removed": "Calificación quitada.",
         "notice": "Todo el equipo la ve, con tu nombre.",
-        "tooMany": "Podés puntuar hasta 15 requisitos: dejá alguno sin puntuar."
+        "tooMany": "Podés puntuar hasta 15 requisitos: dejá alguno sin puntuar.",
+        "unsaved": "Tenés cambios sin guardar."
       },
       "evaluations": {
         "title": "Calificaciones del equipo",

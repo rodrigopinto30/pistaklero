@@ -1125,7 +1125,7 @@
       }
     },
     "team": {
-      "button": "Team notes",
+      "button": "Rate and notes",
       "about": "about {name}",
       "count": "{count, plural, one {# note} other {# notes}}",
       "summaryLabel": "Team ratings",
@@ -1137,7 +1137,7 @@
         "l4": "Yes",
         "l5": "Strong yes"
       },
-      "title": "Team notes about {name}",
+      "title": "Rate and notes on {name}",
       "loading": "Loading…",
       "loadFailed": "We couldn't load the team notes.",
       "retry": "Try again",
@@ -1158,7 +1158,8 @@
         "removeDescription": "Your rating of {name} is deleted. You can rate again whenever you want.",
         "removed": "Rating removed.",
         "notice": "The whole team sees it, with your name.",
-        "tooMany": "You can score up to 15 requirements: leave some unscored."
+        "tooMany": "You can score up to 15 requirements: leave some unscored.",
+        "unsaved": "You have unsaved changes."
       },
       "evaluations": {
         "title": "Team ratings",
