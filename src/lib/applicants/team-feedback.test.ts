@@ -8,11 +8,31 @@ import {
   NOTE_MAX_LENGTH,
   noteInputSchema,
   RATING_LEVELS,
+  scoresKey,
   teamDetailSchema,
   teamErrorCode,
 } from "./team-feedback";
 
 const applicationId = "0b9f0b0e-3f4a-4a52-9a8e-1f6c2d9b7a11";
+
+describe("scoresKey (cambios sin guardar)", () => {
+  it("no depende del orden ni cuenta los requisitos sin puntuar", () => {
+    expect(scoresKey({ Python: "5", SQL: "3" })).toBe(scoresKey({ SQL: "3", Python: "5" }));
+    expect(scoresKey({ Python: "5", SQL: "" })).toBe(scoresKey({ Python: "5" }));
+    expect(scoresKey({})).toBe("");
+  });
+
+  it("cambia si cambia un puntaje, si se suma uno o si se quita", () => {
+    const base = scoresKey({ Python: "5" });
+    expect(scoresKey({ Python: "4" })).not.toBe(base);
+    expect(scoresKey({ Python: "5", SQL: "1" })).not.toBe(base);
+    expect(scoresKey({})).not.toBe(base);
+  });
+
+  it("no confunde nombres que se parecen al armar la clave", () => {
+    expect(scoresKey({ "a,b": "1" })).not.toBe(scoresKey({ a: "b,1" }));
+  });
+});
 
 describe("la escala", () => {
   it("va de 1 a 5, en un solo lugar", () => {
