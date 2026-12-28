@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useId, useRef, useState, useTra
 import { DialogCloseButton, ModalDialog } from "@/components/calendar/modal-dialog";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Field } from "@/components/forms/field";
+import { Skeleton } from "@/components/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -158,11 +159,7 @@ function TeamDialog({
         <DialogCloseButton onClose={onClose} />
       </div>
 
-      {load.status === "loading" && (
-        <p role="status" className="min-h-40 text-sm text-muted-foreground">
-          {t("loading")}
-        </p>
-      )}
+      {load.status === "loading" && <TeamSkeleton label={t("loading")} />}
       {load.status === "gone" && (
         <p role="status" className="text-sm">
           {t("unavailable")}
@@ -212,6 +209,31 @@ function TeamDialog({
         <Button type="button" variant="outline" onClick={onClose}>
           {t("close")}
         </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Mientras llega el detalle: la forma de lo que viene (calificaciones, notas y el comienzo de la escala), sin que nada salte. */
+function TeamSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-busy="true" className="flex flex-col gap-5">
+      <span className="sr-only">{label}</span>
+      <div aria-hidden="true" className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-[4.5rem] w-full rounded-lg" />
+        </div>
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-5 w-16" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+        </div>
+        <div className="flex flex-col gap-2 border-t border-border pt-5">
+          <Skeleton className="h-5 w-36" />
+          {Array.from({ length: 5 }, (_, index) => (
+            <Skeleton key={index} className="h-10 w-full rounded-lg" />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -530,7 +552,8 @@ function TeamBody({
             </p>
           )}
           <div>
-            <Button type="submit" disabled={pending}>
+            {/* La acción principal de la ventana es guardar la calificación: agregar una nota es secundaria. */}
+            <Button type="submit" variant="outline" disabled={pending}>
               {pending ? t("notes.adding") : t("notes.add")}
             </Button>
           </div>
