@@ -13,6 +13,21 @@ import { dbErrorCode, type FieldError, type FormErrorCode, normalizeNewlines } f
 export const RATING_LEVELS = [1, 2, 3, 4, 5] as const;
 export type Rating = (typeof RATING_LEVELS)[number];
 
+/**
+ * Lo elegido en la calificación propia que todavía no se guardó. El nivel es `null` mientras no se marcó ninguno; los
+ * puntajes van por nombre de requisito y el valor vacío es «sin puntuar».
+ */
+export type RatingDraft = { rating: number | null; scores: Record<string, string> };
+
+/** Los puntajes que cuentan (los vacíos son «sin puntuar») en un orden fijo: sirve para saber si hay cambios sin guardar. */
+export function scoresKey(scores: Record<string, string>): string {
+  return Object.entries(scores)
+    .filter(([, value]) => value !== "")
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map((entry) => JSON.stringify(entry))
+    .join(",");
+}
+
 export const NOTE_MAX_LENGTH = 1000;
 export const MAX_CRITERIA = 15;
 const CRITERION_NAME_MAX = 60;

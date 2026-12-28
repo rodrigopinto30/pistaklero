@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { type Rating, RATING_LEVELS, MAX_CRITERIA, NOTE_MAX_LENGTH, levelSummary, isRating, teamDetailSchema, type TeamDetail, type TeamResult } from "@/lib/applicants/team-feedback";
+import { type Rating, type RatingDraft, RATING_LEVELS, MAX_CRITERIA, NOTE_MAX_LENGTH, levelSummary, isRating, scoresKey, teamDetailSchema, type TeamDetail, type TeamResult } from "@/lib/applicants/team-feedback";
 import type { FieldError, FormErrorCode } from "@/lib/forms";
 import { addTeamNote, deleteTeamNote, removeTeamEvaluation, saveTeamEvaluation } from "../team-actions";
 
@@ -39,8 +39,9 @@ async function loadDetail(applicationId: string): Promise<Load> {
 }
 
 /**
- * El botón «Notas del equipo» de cada tarjeta, el resumen de calificaciones y la ventana donde el equipo deja notas y
- * califica. La ventana no recarga la página: la tarjeta no se mueve y lo que se escribió sin enviar se conserva al cerrar.
+ * El botón «Calificar y notas» de cada tarjeta, el resumen de calificaciones y la ventana donde el equipo deja notas y
+ * califica. La ventana no recarga la página: la tarjeta no se mueve y lo que se escribió o se eligió sin guardar (la nota y
+ * la calificación) se conserva al cerrar.
  */
 export function TeamFeedback({
   applicationId,
@@ -57,6 +58,8 @@ export function TeamFeedback({
   const [open, setOpen] = useState(false);
   const [summary, setSummary] = useState(initial);
   const [draft, setDraft] = useState("");
+  // `null` hasta que se toca algo: mientras tanto, la calificación se muestra tal como está guardada.
+  const [ratingDraft, setRatingDraft] = useState<RatingDraft | null>(null);
   const id = useId();
   const items = levelSummary(summary.counts);
 
@@ -94,6 +97,8 @@ export function TeamFeedback({
             titleId={`${id}-title`}
             draft={draft}
             onDraft={setDraft}
+            ratingDraft={ratingDraft}
+            onRatingDraft={setRatingDraft}
             onSummary={setSummary}
             onClose={() => setOpen(false)}
           />
@@ -110,6 +115,8 @@ function TeamDialog({
   titleId,
   draft,
   onDraft,
+  ratingDraft,
+  onRatingDraft,
   onSummary,
   onClose,
 }: {
@@ -119,6 +126,8 @@ function TeamDialog({
   titleId: string;
   draft: string;
   onDraft: (value: string) => void;
+  ratingDraft: RatingDraft | null;
+  onRatingDraft: (value: RatingDraft | null) => void;
   onSummary: (summary: TeamSummary) => void;
   onClose: () => void;
 }) {
@@ -186,6 +195,8 @@ function TeamDialog({
           detail={load.detail}
           draft={draft}
           onDraft={onDraft}
+          ratingDraft={ratingDraft}
+          onRatingDraft={onRatingDraft}
           refresh={refresh}
           onNotice={setNotice}
           onGone={() => setLoad({ status: "gone" })}
@@ -213,6 +224,8 @@ function TeamBody({
   detail,
   draft,
   onDraft,
+  ratingDraft,
+  onRatingDraft,
   refresh,
   onNotice,
   onGone,
@@ -223,6 +236,8 @@ function TeamBody({
   detail: TeamDetail;
   draft: string;
   onDraft: (value: string) => void;
+  ratingDraft: RatingDraft | null;
+  onRatingDraft: (value: RatingDraft | null) => void;
   refresh: () => Promise<void>;
   onNotice: (text: string) => void;
   onGone: () => void;
@@ -234,11 +249,16 @@ function TeamBody({
   const id = useId();
   const mine = detail.evaluations.find((e) => e.mine) ?? null;
 
-  // Lo elegido para la calificación propia. Si ya había una, arranca con ella; si no, ningún nivel marcado.
-  const [rating, setRating] = useState<number | null>(mine?.rating ?? null);
-  const [scores, setScores] = useState<Record<string, string>>(() => Object.fromEntries((mine?.criteria ?? []).map((c) => [c.name, String(c.score)])));
-  // Abierta al empezar solo si ya había puntajes; después la maneja quien escribe (no se cierra sola al vaciar el último).
-  const [criteriaOpen] = useState(() => (mine?.criteria.length ?? 0) > 0);
+  // Lo elegido para la calificación propia. Mientras no se toque nada es lo guardado (o ningún nivel marcado, si no hay);
+  // lo que se elige sin guardar vive en la tarjeta, así que sobrevive a cerrar la ventana.
+  const savedScores: Record<string, string> = Object.fromEntries((mine?.criteria ?? []).map((c) => [c.name, String(c.score)]));
+  const rating = ratingDraft ? ratingDraft.rating : (mine?.rating ?? null);
+  const scores = ratingDraft ? ratingDraft.scores : savedScores;
+  const unsaved = ratingDraft != null && (rating !== (mine?.rating ?? null) || scoresKey(scores) !== scoresKey(savedScores));
+  const setRating = (value: number | null) => onRatingDraft({ rating: value, scores });
+  const setScore = (name: string, value: string) => onRatingDraft({ rating, scores: { ...scores, [name]: value } });
+  // Abierta al empezar solo si ya había puntajes (guardados o elegidos); después la maneja quien escribe.
+  const [criteriaOpen] = useState(() => scoresKey(scores) !== "");
   const [ratingError, setRatingError] = useState<"required" | "too_many" | FormErrorCode | null>(null);
   const [noteError, setNoteError] = useState<FieldError | FormErrorCode | null>(null);
   const [pending, startTransition] = useTransition();
@@ -286,7 +306,11 @@ function TeamBody({
     if (criteria.length > MAX_CRITERIA) return setRatingError("too_many");
     run(
       () => saveTeamEvaluation({ applicationId, rating, criteria }),
-      () => t("rating.saved"),
+      () => {
+        // Lo guardado pasa a ser lo elegido: sin cambios pendientes, y sin un parpadeo con lo viejo mientras se vuelve a pedir.
+        onRatingDraft({ rating, scores: Object.fromEntries(criteria.map((c) => [c.name, String(c.score)])) });
+        return t("rating.saved");
+      },
       (result) => setRatingError(result.formError ?? "unknown")
     );
   }
@@ -297,8 +321,7 @@ function TeamBody({
     run(
       () => removeTeamEvaluation({ applicationId }),
       () => {
-        setRating(null);
-        setScores({});
+        onRatingDraft({ rating: null, scores: {} });
         return t("rating.removed");
       },
       (result) => setRatingError(result.formError ?? "unknown"),
@@ -344,85 +367,6 @@ function TeamBody({
 
   return (
     <>
-      <form onSubmit={saveRating} noValidate className="flex flex-col gap-3">
-        <fieldset ref={ratingFieldset} className="flex flex-col gap-2" aria-describedby={ratingError ? `${id}-rating-error` : undefined}>
-          <legend className="mb-1 text-base font-semibold">{t("rating.legend")}</legend>
-          <p className="mb-1 text-sm text-muted-foreground">{t("rating.notice")}</p>
-          {RATING_LEVELS.map((level) => (
-            <label
-              key={level}
-              className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg bg-secondary px-3 py-2 text-sm has-checked:bg-primary/10 has-checked:text-primary"
-            >
-              <input
-                type="radio"
-                name={`${id}-rating`}
-                value={level}
-                checked={rating === level}
-                onChange={() => {
-                  setRating(level);
-                  setRatingError(null);
-                }}
-                aria-invalid={ratingError === "required" ? true : undefined}
-                className="size-4 shrink-0 accent-primary"
-              />
-              <span className="font-semibold tabular-nums">{level}</span> <span>{levelName(level)}</span>
-            </label>
-          ))}
-        </fieldset>
-
-        {criteriaNames.length > 0 && (
-          <details open={criteriaOpen} className="group rounded-lg border border-border">
-            <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm font-medium">
-              {t("rating.criteriaToggle")}
-              <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="flex flex-col gap-3 px-3 pb-3">
-              {criteriaNames.map((name, index) => (
-                <div key={name} className="flex flex-col gap-1.5">
-                  <Label htmlFor={`${id}-criterion-${index}`} className="leading-snug break-words">
-                    {name}
-                  </Label>
-                  <NativeSelect
-                    id={`${id}-criterion-${index}`}
-                    value={scores[name] ?? ""}
-                    onChange={(event) => setScores((current) => ({ ...current, [name]: event.target.value }))}
-                  >
-                    <option value="">{t("rating.unscored")}</option>
-                    {RATING_LEVELS.map((level) => (
-                      <option key={level} value={level}>
-                        {levelText(level)}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </div>
-              ))}
-            </div>
-          </details>
-        )}
-
-        {ratingError && (
-          <p id={`${id}-rating-error`} role="alert" className="text-sm text-destructive">
-            {ratingError === "required" ? t("rating.required") : ratingError === "too_many" ? t("rating.tooMany") : ratingError === "limit_reached" ? t("errors.limit") : tForm(`errors.${ratingError}`)}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={pending}>
-            {pending ? t("rating.saving") : t("rating.save")}
-          </Button>
-        </div>
-      </form>
-      {mine && (
-        <form onSubmit={removeRating}>
-          <ConfirmButton
-            title={t("rating.removeTitle")}
-            description={t("rating.removeDescription", { name: candidateName })}
-            confirmLabel={tConfirm("remove")}
-          >
-            {t("rating.remove")}
-          </ConfirmButton>
-        </form>
-      )}
-
       <section aria-labelledby={`${id}-team`} className="flex flex-col gap-2">
         <h3 id={`${id}-team`} className="text-base font-semibold">
           {t("evaluations.title")}
@@ -486,6 +430,89 @@ function TeamBody({
             })}
           </ul>
         )}
+      </section>
+
+      {/* Lo propio va al final: primero se lee lo que escribió el equipo y después se califica y se escribe. */}
+      <div className="flex flex-col gap-5 border-t border-border pt-5">
+        <form onSubmit={saveRating} noValidate className="flex flex-col gap-3">
+          <fieldset ref={ratingFieldset} className="flex flex-col gap-2" aria-describedby={ratingError ? `${id}-rating-error` : undefined}>
+            <legend className="mb-1 text-base font-semibold">{t("rating.legend")}</legend>
+            <p className="mb-1 text-sm text-muted-foreground">{t("rating.notice")}</p>
+            {RATING_LEVELS.map((level) => (
+              <label
+                key={level}
+                className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg bg-secondary px-3 py-2 text-sm has-checked:bg-primary/10 has-checked:text-primary"
+              >
+                <input
+                  type="radio"
+                  name={`${id}-rating`}
+                  value={level}
+                  checked={rating === level}
+                  onChange={() => {
+                    setRating(level);
+                    setRatingError(null);
+                  }}
+                  aria-invalid={ratingError === "required" ? true : undefined}
+                  className="size-4 shrink-0 accent-primary"
+                />
+                <span className="font-semibold tabular-nums">{level}</span> <span>{levelName(level)}</span>
+              </label>
+            ))}
+          </fieldset>
+
+          {criteriaNames.length > 0 && (
+            <details open={criteriaOpen} className="group rounded-lg border border-border">
+              <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm font-medium">
+                {t("rating.criteriaToggle")}
+                <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="flex flex-col gap-3 px-3 pb-3">
+                {criteriaNames.map((name, index) => (
+                  <div key={name} className="flex flex-col gap-1.5">
+                    <Label htmlFor={`${id}-criterion-${index}`} className="leading-snug break-words">
+                      {name}
+                    </Label>
+                    <NativeSelect
+                      id={`${id}-criterion-${index}`}
+                      value={scores[name] ?? ""}
+                      onChange={(event) => setScore(name, event.target.value)}
+                    >
+                      <option value="">{t("rating.unscored")}</option>
+                      {RATING_LEVELS.map((level) => (
+                        <option key={level} value={level}>
+                          {levelText(level)}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
+
+          {ratingError && (
+            <p id={`${id}-rating-error`} role="alert" className="text-sm text-destructive">
+              {ratingError === "required" ? t("rating.required") : ratingError === "too_many" ? t("rating.tooMany") : ratingError === "limit_reached" ? t("errors.limit") : tForm(`errors.${ratingError}`)}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Button type="submit" disabled={pending}>
+              {pending ? t("rating.saving") : t("rating.save")}
+            </Button>
+            {unsaved && <p className="text-sm text-muted-foreground">{t("rating.unsaved")}</p>}
+          </div>
+        </form>
+        {mine && (
+          <form onSubmit={removeRating}>
+            <ConfirmButton
+              title={t("rating.removeTitle")}
+              description={t("rating.removeDescription", { name: candidateName })}
+              confirmLabel={tConfirm("remove")}
+            >
+              {t("rating.remove")}
+            </ConfirmButton>
+          </form>
+        )}
 
         <form onSubmit={addNote} noValidate className="flex flex-col gap-3">
           <Field id={`${id}-note`} name="body" label={t("notes.label")} required hint={t("notes.notice")} error={typeof noteError === "object" && noteError ? noteError : undefined}>
@@ -508,7 +535,7 @@ function TeamBody({
             </Button>
           </div>
         </form>
-      </section>
+      </div>
     </>
   );
 }

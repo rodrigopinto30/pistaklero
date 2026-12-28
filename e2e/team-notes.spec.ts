@@ -50,8 +50,8 @@ async function openBoard(browser: Browser, email: string, team: Team, size?: { w
   return page;
 }
 
-const teamButton = (page: Page) => page.getByRole("button", { name: /^Notas del equipo de Ana Pérez/ });
-const teamDialog = (page: Page) => page.getByRole("dialog", { name: "Notas del equipo sobre Ana Pérez" });
+const teamButton = (page: Page) => page.getByRole("button", { name: /^Calificar y notas de Ana Pérez/ });
+const teamDialog = (page: Page) => page.getByRole("dialog", { name: "Calificar y notas sobre Ana Pérez" });
 const summary = (page: Page) => page.getByRole("list", { name: "Calificaciones del equipo" });
 /** El botón «Cerrar» del pie de la ventana (el de la «X» de arriba tiene el mismo nombre y va antes). */
 const closeDialog = (dialog: Locator) => dialog.getByRole("button", { name: "Cerrar" }).last();
@@ -157,7 +157,58 @@ test("el equipo califica y deja notas: una calificación por persona, a la vista
   await expect(ana.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(ana.getByText("Analista de notas").first()).toBeVisible();
   await expect(ana.getByRole("main")).not.toContainText("Buena base en Python");
-  await expect(ana.getByRole("main")).not.toContainText("Notas del equipo");
+  await expect(ana.getByRole("main")).not.toContainText("Calificar y notas");
+});
+
+test("lo elegido en la calificación sin guardar se conserva al cerrar la ventana, y se avisa que falta guardar", async ({ browser }) => {
+  const team = await seedTeam();
+  const olga = await openBoard(browser, team.ownerEmail, team);
+  let dialog = await openTeam(olga);
+  const unsaved = (d: Locator) => d.getByText("Tenés cambios sin guardar.");
+  await expect(unsaved(dialog)).toHaveCount(0);
+
+  // Elige un nivel y un puntaje, y cierra sin guardar.
+  await dialog.getByRole("radio", { name: "4 Sí" }).check();
+  await dialog.getByText("Calificar por requisito (opcional)").click();
+  await dialog.getByLabel("Python").selectOption("5");
+  await expect(unsaved(dialog)).toBeVisible();
+  await closeDialog(dialog).click();
+  await expect(dialog).toBeHidden();
+  expect((await admin.from("applicant_evaluations").select("id").eq("application_id", team.applicationId)).data).toHaveLength(0);
+
+  // Al volver a abrir sigue todo, con el aviso, y recién al guardar se escribe en la base.
+  dialog = await openTeam(olga);
+  await expect(dialog.getByRole("radio", { name: "4 Sí" })).toBeChecked();
+  await expect(dialog.getByLabel("Python")).toHaveValue("5");
+  await expect(unsaved(dialog)).toBeVisible();
+  await dialog.getByRole("button", { name: "Guardar calificación" }).click();
+  await expect(dialog.getByRole("status").filter({ hasText: "Calificación guardada." })).toBeVisible();
+  await expect(unsaved(dialog)).toHaveCount(0);
+  await closeDialog(dialog).click();
+  dialog = await openTeam(olga);
+  await expect(dialog.getByRole("radio", { name: "4 Sí" })).toBeChecked();
+  await expect(dialog.getByLabel("Python")).toHaveValue("5");
+
+  // Cambiar y volver a lo guardado no cuenta como cambio pendiente.
+  await dialog.getByRole("radio", { name: "2 No" }).check();
+  await expect(unsaved(dialog)).toBeVisible();
+  await dialog.getByRole("radio", { name: "4 Sí" }).check();
+  await expect(unsaved(dialog)).toHaveCount(0);
+});
+
+test("la ventana muestra primero lo que escribió el equipo y al final lo propio", async ({ browser }) => {
+  const team = await seedTeam();
+  await admin.from("applicant_notes").insert({ application_id: team.applicationId, author_id: team.memberId, body: "Nota de Mara" });
+  const olga = await openBoard(browser, team.ownerEmail, team);
+  const dialog = await openTeam(olga);
+  const top = async (locator: Locator) => (await locator.boundingBox())!.y;
+  const teamRatings = await top(dialog.getByRole("heading", { name: "Calificaciones del equipo", exact: true }));
+  const notes = await top(dialog.getByRole("heading", { name: "Notas", exact: true }));
+  const myRating = await top(dialog.getByRole("group", { name: "Tu calificación" }));
+  const newNote = await top(dialog.getByLabel("Nueva nota"));
+  expect(teamRatings).toBeLessThan(notes);
+  expect(notes).toBeLessThan(myRating);
+  expect(myRating).toBeLessThan(newNote);
 });
 
 test("una tarjeta de «Nuevas» que pasa sola a «Vista» mientras se la califica queda en su lugar al guardar", async ({ browser }) => {
@@ -208,7 +259,8 @@ test("si el detalle no carga se ofrece reintentar, y todo se puede hacer con el 
   await dialog.getByRole("button", { name: "Agregar nota" }).focus();
   await olga.keyboard.press("Enter");
   await expect(dialog.getByRole("region", { name: "Notas", exact: true })).toContainText("Escrita con el teclado");
-  await dialog.getByRole("button", { name: "Borrar tu nota" }).focus();
+  // Hay dos notas propias (la sembrada y la recién escrita): se borra la última.
+  await dialog.getByRole("button", { name: "Borrar tu nota" }).last().focus();
   await olga.keyboard.press("Enter");
   await expect(olga.getByRole("alertdialog", { name: "¿Borrar esta nota?" })).toBeVisible();
   await expect(olga.getByRole("button", { name: "Cancelar" })).toBeFocused();
