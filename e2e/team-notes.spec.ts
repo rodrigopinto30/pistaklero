@@ -211,6 +211,39 @@ test("la ventana muestra primero lo que escribió el equipo y al final lo propio
   expect(myRating).toBeLessThan(newNote);
 });
 
+test("mientras carga el detalle se ve un esqueleto y el título no se mueve al llegar el contenido", async ({ browser }) => {
+  const team = await seedTeam();
+  const olga = await openBoard(browser, team.ownerEmail, team);
+  // La respuesta tarda: se ve el esqueleto (con el aviso para el lector de pantalla), no un texto suelto.
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await olga.route("**/api/applications/*/team", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await teamButton(olga).click();
+  const dialog = teamDialog(olga);
+  const loading = dialog.getByRole("status").filter({ hasText: "Cargando…" });
+  await expect(loading).toBeVisible();
+  await expect(loading).toHaveAttribute("aria-busy", "true");
+  const title = dialog.getByRole("heading", { level: 2 });
+  // Se mide cuando terminó la animación de apertura de la ventana (si no, se mediría ese movimiento).
+  let before = (await title.boundingBox())!;
+  await expect
+    .poll(async () => {
+      const box = (await title.boundingBox())!;
+      const settled = Math.abs(box.y - before.y) < 0.01;
+      before = box;
+      return settled;
+    })
+    .toBe(true);
+  release();
+  await expect(dialog.getByRole("group", { name: "Tu calificación" })).toBeVisible();
+  await expect(loading).toHaveCount(0);
+  const after = (await title.boundingBox())!;
+  expect(Math.abs(after.y - before.y), "el título no se mueve al cargar").toBeLessThan(1);
+});
+
 test("una tarjeta de «Nuevas» que pasa sola a «Vista» mientras se la califica queda en su lugar al guardar", async ({ browser }) => {
   const team = await seedTeam({ status: "received" });
   const olga = await openBoard(browser, team.ownerEmail, team, undefined, "received");
