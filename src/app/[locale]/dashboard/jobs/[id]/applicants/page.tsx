@@ -19,6 +19,7 @@ import { type ApplicantProfile, type MatchSource, matchRequirement, salaryInRang
 import { type ApplicantMeta, ApplicantsBoard } from "./_components/applicants-board";
 import { MeetingBadge } from "./_components/meeting-badge";
 import { ScheduleMeeting } from "./_components/schedule-meeting";
+import { TeamFeedback, type TeamSummary } from "./_components/team-feedback";
 import { CALENDAR_ENABLED } from "@/lib/calendar/enabled";
 import { type NextMeeting, nextMeeting } from "@/lib/calendar/invitations";
 
@@ -50,7 +51,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   const { estado } = await searchParams;
   const tab: Tab = (Object.keys(TABS) as Tab[]).find((key) => key === estado) ?? "received";
 
-  const [{ data: applications, error: applicationsError }, { data: questions }, t, tTabs, tProfile, format] = await Promise.all([
+  const [{ data: applications, error: applicationsError }, { data: questions }, { data: teamRows }, t, tTabs, tProfile, format] = await Promise.all([
     supabase
       .from("applications")
       // Con el perfil, para ver qué requisitos cumple (las reglas de la base dejan leer el de quien se postuló).
@@ -60,6 +61,9 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
       .eq("job_id", id)
       .order("created_at", { ascending: true }),
     supabase.from("job_questions").select("id, type, prompt, options").eq("job_id", id).order("position"),
+    // Notas y calificaciones del equipo: una fila por postulación donde corresponde mostrar el botón (la base excluye las
+    // retiradas y las de quien bloqueó a la empresa). Si falla, las tarjetas quedan sin el botón: el tablero sigue andando.
+    supabase.rpc("applicant_team_summary", { p_job_id: id }),
     getTranslations("Applicants"),
     getTranslations("Applicants.tabs"),
     getTranslations("Profile.preferences.availabilityOptions"),
@@ -77,6 +81,9 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
     : { data: [] };
 
   const requirements = [...job.job_requirements].sort((a, b) => a.position - b.position);
+  const teamSummaries = new Map<string, TeamSummary>(
+    (teamRows ?? []).map((row) => [row.application_id, { notes: row.notes_count, counts: row.level_counts, mine: row.my_rating }])
+  );
   const requirementLabel = (r: { name: string; years: number | null }) => (r.years ? `${r.name} · ${tJobs("years_count", { years: r.years })}` : r.name);
   const choiceQuestions = (questions ?? []).filter((q) => q.type === "single_choice" && (q.options ?? []).length > 0);
   const jobSalary = { min: job.salary_min, max: job.salary_max, currency: job.salary_currency, period: job.salary_period, basis: job.salary_basis };
@@ -193,6 +200,15 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                 {/* Agendar una reunión: solo mientras la postulación está activa (la base lo vuelve a comprobar). */}
                 {CALENDAR_ENABLED && candidate && (OPEN as readonly string[]).includes(application.status) && (
                   <ScheduleMeeting applicationId={application.id} candidateName={name} jobTitle={job.title} />
+                )}
+                {/* Notas y calificación del equipo (la base decide si esta cuenta puede verlas: sin fila, no hay botón). */}
+                {teamSummaries.has(application.id) && (
+                  <TeamFeedback
+                    applicationId={application.id}
+                    candidateName={name}
+                    requirements={requirements.map((r) => r.name)}
+                    initial={teamSummaries.get(application.id)!}
+                  />
                 )}
                 {/* Solo el CV que adjuntó al postularse; sin CV adjunto, el botón queda desactivado. */}
                 {candidate &&

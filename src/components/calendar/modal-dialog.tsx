@@ -41,8 +41,9 @@ export function ModalDialog({
     <dialog
       ref={dialog}
       aria-labelledby={labelledBy}
-      onClose={() => {
-        if (open) onClose();
+      onClose={(event) => {
+        // Solo el cierre de esta ventana: el de otra anidada (la confirmación de borrar) también llega acá y no debe cerrarla.
+        if (open && event.target === event.currentTarget) onClose();
       }}
       onPointerDown={(event) => {
         pressedOnBackdrop.current = event.target === event.currentTarget;

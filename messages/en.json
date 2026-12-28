@@ -1123,6 +1123,65 @@
         "accepted": "Meeting: {when} · Accepted",
         "declined": "Meeting: {when} · Declined"
       }
+    },
+    "team": {
+      "button": "Team notes",
+      "about": "about {name}",
+      "count": "{count, plural, one {# note} other {# notes}}",
+      "summaryLabel": "Team ratings",
+      "summaryItem": "{name} ({level}): {count, plural, one {# person} other {# people}}",
+      "levels": {
+        "l1": "Strong no",
+        "l2": "No",
+        "l3": "Mixed",
+        "l4": "Yes",
+        "l5": "Strong yes"
+      },
+      "title": "Team notes about {name}",
+      "loading": "Loading…",
+      "loadFailed": "We couldn't load the team notes.",
+      "retry": "Try again",
+      "unavailable": "This application is no longer available.",
+      "close": "Close",
+      "you": "You",
+      "formerMember": "Someone who is no longer on the team",
+      "rating": {
+        "legend": "Your rating",
+        "required": "Choose a level to save your rating.",
+        "criteriaToggle": "Rate by requirement (optional)",
+        "unscored": "Not scored",
+        "save": "Save rating",
+        "saving": "Saving…",
+        "saved": "Rating saved.",
+        "remove": "Remove my rating",
+        "removeTitle": "Remove your rating?",
+        "removeDescription": "Your rating of {name} is deleted. You can rate again whenever you want.",
+        "removed": "Rating removed.",
+        "notice": "The whole team sees it, with your name.",
+        "tooMany": "You can score up to 15 requirements: leave some unscored."
+      },
+      "evaluations": {
+        "title": "Team ratings",
+        "empty": "Nobody on the team has rated yet."
+      },
+      "notes": {
+        "title": "Notes",
+        "empty": "There are no notes yet.",
+        "label": "New note",
+        "notice": "Only your company's team sees the notes. The applicant can ask for access to what was written about their application: write only about the role.",
+        "add": "Add note",
+        "adding": "Adding…",
+        "added": "Note added.",
+        "delete": "Delete",
+        "deleteLabel": "Delete the note by {author}",
+        "deleteMine": "Delete your note",
+        "deleteTitle": "Delete this note?",
+        "deleteDescription": "It is deleted for the whole team. This can't be undone.",
+        "deleted": "Note deleted."
+      },
+      "errors": {
+        "limit": "You've reached the note limit for this application or for the last 24 hours. What you wrote is still here."
+      }
     }
   },
   "Report": {
@@ -1382,8 +1441,9 @@
     },
     "data": {
       "title": "Your data",
-      "hint": "Download everything we store about your account as a JSON file.",
-      "download": "Download my data"
+      "hint": "Download what we store about your account as a JSON file.",
+      "download": "Download my data",
+      "notes": "The internal notes companies write about your application aren't included in the download: you can request them as explained in the <link>privacy policy</link>."
     },
     "delete": {
       "title": "Delete my account",
@@ -1449,7 +1509,7 @@
       "sections": {
         "data": {
           "title": "What data we store",
-          "body": "Your email and, depending on your role, your profile or company data, your applications and their history. We don't ask for ID numbers, date of birth, gender, marital status or photos. If you sign in with Google, Google shares your name, email and profile photo with us. We use your name to fill in your profile, and you can change it; your photo, only if you choose to use it when you sign up."
+          "body": "Your email and, depending on your role, your profile or company data, your applications and their history. We don't ask for ID numbers, date of birth, gender, marital status or photos. If you sign in with Google, Google shares your name, email and profile photo with us. We use your name to fill in your profile, and you can change it; your photo, only if you choose to use it when you sign up. Companies you apply to may keep internal notes and ratings about your application."
         },
         "purpose": {
           "title": "What we use it for",
@@ -1457,7 +1517,7 @@
         },
         "visibility": {
           "title": "Who sees what",
-          "body": "Your profile is public by default: it appears in the Talent tab and anyone with a Pistaklero account can see it. People without an account only see a sample of cards in Talent, and search engines do not index profiles. You can choose that only registered companies see it (when you create your account or later, from your profile), or only the companies you apply to. Until December 23, 2026 the default was “registered companies only”: from that date, profiles that were still set that way became public, and you can choose that option again at any time. Companies you block don't see it from their account, but if your profile is public anyone with an account can see it, for example someone from that company using another account: to keep your current employer from seeing it, choose “registered companies only”. If you make it private again, we stop showing it. Profiles are not indexed by search engines; if yours was public before, a search engine may take a while to forget an old copy. Your salary expectation is private unless you choose to share it with the companies you apply to. If you answer the optional questionnaire (\"What do you expect from a company?\"), your answers are private: nobody sees yours, and only anonymous totals are shown, once there are at least 20 answers."
+          "body": "Your profile is public by default: it appears in the Talent tab and anyone with a Pistaklero account can see it. People without an account only see a sample of cards in Talent, and search engines do not index profiles. You can choose that only registered companies see it (when you create your account or later, from your profile), or only the companies you apply to. Until December 23, 2026 the default was “registered companies only”: from that date, profiles that were still set that way became public, and you can choose that option again at any time. Companies you block don't see it from their account, but if your profile is public anyone with an account can see it, for example someone from that company using another account: to keep your current employer from seeing it, choose “registered companies only”. If you make it private again, we stop showing it. Profiles are not indexed by search engines; if yours was public before, a search engine may take a while to forget an old copy. Your salary expectation is private unless you choose to share it with the companies you apply to. If you answer the optional questionnaire (\"What do you expect from a company?\"), your answers are private: nobody sees yours, and only anonymous totals are shown, once there are at least 20 answers. The internal notes and ratings a company keeps about your application are seen only by that company's team: you don't see them in the app. They stop being visible if you withdraw the application or block the company, and become visible again if you unblock it."
         },
         "cookies": {
           "title": "Cookies",
@@ -1469,11 +1529,11 @@
         },
         "rights": {
           "title": "Your rights",
-          "body": "From Settings you can download all your data and delete your account. You can also correct it from your profile. Your rights are protected by Argentina's Law 25,326 and, if you are in the European Union, by the GDPR. Questions: {email}."
+          "body": "From Settings you can download your data and delete your account. You can also correct it from your profile. Your rights are protected by Argentina's Law 25,326 and, if you are in the European Union, by the GDPR. The download doesn't include the internal notes and ratings companies write about your application: you can request them by writing to the contact address from your account's email. Questions: {email}."
         },
         "retention": {
           "title": "How long we keep it",
-          "body": "While your account exists. If you delete it, your data is removed immediately, except a minimal security log without personal data. We also keep encrypted backups from the last 30 days to recover from failures: what you delete disappears from them as they expire."
+          "body": "While your account exists. If you delete it, your data is removed immediately, except a minimal security log without personal data. We also keep encrypted backups from the last 30 days to recover from failures: what you delete disappears from them as they expire. Internal notes and ratings about your application are not deleted when they stop being visible: they are deleted when the application or your account is deleted. If you are a recruiter and delete your account, what you wrote stays with the company without your name."
         }
       }
     },
