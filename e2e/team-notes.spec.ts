@@ -86,25 +86,25 @@ test("el equipo califica y deja notas: una calificación por persona, a la vista
   // CA-15: cinco niveles con número y nombre, ninguno marcado; guardar sin elegir avisa y deja el foco en la escala.
   const dialog = await openTeam(olga);
   await expectNoA11yViolations(olga);
-  for (const level of ["1 Decididamente no", "2 No", "3 Con dudas", "4 Sí", "5 Decididamente sí"]) {
+  for (const level of ["1 No, sin dudas", "2 No", "3 Con dudas", "4 Sí", "5 Sí, sin dudas"]) {
     await expect(dialog.getByRole("radio", { name: level })).not.toBeChecked();
   }
   await dialog.getByRole("button", { name: "Guardar calificación" }).click();
   await expect(dialog.getByRole("alert").filter({ hasText: "Elegí un nivel para guardar tu calificación." })).toBeVisible();
-  await expect(dialog.getByRole("radio", { name: "1 Decididamente no" })).toBeFocused();
+  await expect(dialog.getByRole("radio", { name: "1 No, sin dudas" })).toBeFocused();
   await expect(summary(olga)).toHaveCount(0);
 
   // Con un nivel y un puntaje por requisito (el otro queda «Sin puntuar»). La ventana sigue abierta y la tarjeta no se mueve.
   await dialog.getByRole("radio", { name: "3 Con dudas" }).check();
   await dialog.getByText("Calificar por requisito (opcional)").click();
-  await dialog.getByLabel("Python").selectOption({ label: "5 Decididamente sí" });
+  await dialog.getByLabel("Python").selectOption({ label: "5 Sí, sin dudas" });
   await expect(dialog.getByLabel("SQL")).toHaveValue("");
   await dialog.getByRole("button", { name: "Guardar calificación" }).click();
   await expect(dialog.getByRole("status").filter({ hasText: "Calificación guardada." })).toBeVisible();
   await expect(dialog).toBeVisible();
   expect(await headingY()).toBeCloseTo(y0, 0);
   await expect(dialog.getByRole("region", { name: "Calificaciones del equipo", exact: true })).toContainText("Vos · 3 Con dudas");
-  await expect(dialog.getByRole("region", { name: "Calificaciones del equipo", exact: true })).toContainText("Python: 5 Decididamente sí");
+  await expect(dialog.getByRole("region", { name: "Calificaciones del equipo", exact: true })).toContainText("Python: 5 Sí, sin dudas");
 
   // Una nota: aparece con quien la escribió; el campo se vacía.
   await dialog.getByLabel("Nueva nota").fill("Buena base en Python.\nFalta ver SQL.");
@@ -131,14 +131,14 @@ test("el equipo califica y deja notas: una calificación por persona, a la vista
 
   // CA-13: Mara ve lo de Olga antes de calificar, con su nombre; califica y reemplaza su calificación (una por persona).
   const maraDialog = await openTeam(mara);
-  await expect(maraDialog.getByRole("radio", { name: "5 Decididamente sí" })).not.toBeChecked();
+  await expect(maraDialog.getByRole("radio", { name: "5 Sí, sin dudas" })).not.toBeChecked();
   await expect(maraDialog.getByRole("region", { name: "Calificaciones del equipo", exact: true })).toContainText("Olga Dueña · 3 Con dudas");
-  await expect(maraDialog.getByRole("region", { name: "Calificaciones del equipo", exact: true })).toContainText("Python: 5 Decididamente sí");
+  await expect(maraDialog.getByRole("region", { name: "Calificaciones del equipo", exact: true })).toContainText("Python: 5 Sí, sin dudas");
   // Y su tarjeta ya resume lo del equipo, antes de que ella califique (se actualiza al abrir).
   await expect(summary(mara).getByRole("listitem")).toHaveText(["Con dudas (3): 1 persona"]);
   await expect(maraDialog.getByRole("region", { name: "Notas", exact: true })).toContainText("Olga Dueña");
   await expect(maraDialog.getByRole("region", { name: "Notas", exact: true })).toContainText("Falta ver SQL.");
-  await rate(maraDialog, "5 Decididamente sí");
+  await rate(maraDialog, "5 Sí, sin dudas");
   await rate(maraDialog, "4 Sí");
   await expect(maraDialog.getByRole("region", { name: "Calificaciones del equipo", exact: true }).getByRole("listitem")).toHaveCount(2);
   expect((await admin.from("applicant_evaluations").select("id").eq("application_id", team.applicationId).eq("author_id", team.memberId)).data).toHaveLength(1);
@@ -405,11 +405,11 @@ for (const width of [320, 360, 390, 1366]) {
 
     // El resumen con los cinco niveles, del 5 al 1, y pasa de renglón si no entra.
     await expect(summary(olga).getByRole("listitem")).toHaveText([
-      "Decididamente sí (5): 2 personas",
+      "Sí, sin dudas (5): 2 personas",
       "Sí (4): 1 persona",
       "Con dudas (3): 1 persona",
       "No (2): 1 persona",
-      "Decididamente no (1): 1 persona",
+      "No, sin dudas (1): 1 persona",
     ]);
     expect(await noOverflow(), "tarjeta sin desborde horizontal").toBe(true);
 

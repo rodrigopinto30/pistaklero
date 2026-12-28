@@ -55,7 +55,7 @@ create table public.applicant_evaluations (
   id uuid primary key default gen_random_uuid(),
   application_id uuid not null references public.applications (id) on delete cascade,
   author_id uuid references public.profiles (id) on delete set null,
-  -- 1 Decididamente no · 2 No · 3 Con dudas · 4 Sí · 5 Decididamente sí. Se guarda el número, nunca el nombre.
+  -- 1 No, sin dudas · 2 No · 3 Con dudas · 4 Sí · 5 Sí, sin dudas. Se guarda el número, nunca el nombre.
   rating smallint not null check (rating between 1 and 5),
   criteria jsonb not null default '[]'::jsonb check (public.applicant_criteria_valid(criteria)),
   created_at timestamptz not null default now(),

@@ -7,7 +7,7 @@ import { dbErrorCode, type FieldError, type FormErrorCode, normalizeNewlines } f
  */
 
 /**
- * La escala de la calificación, en un solo lugar: 1 Decididamente no · 2 No · 3 Con dudas · 4 Sí · 5 Decididamente sí.
+ * La escala de la calificación, en un solo lugar: 1 No, sin dudas · 2 No · 3 Con dudas · 4 Sí · 5 Sí, sin dudas.
  * Los nombres están en `messages` (`Applicants.team.levels.<número>`); en la base se guarda el número.
  */
 export const RATING_LEVELS = [1, 2, 3, 4, 5] as const;

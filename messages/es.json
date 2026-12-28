@@ -1131,11 +1131,11 @@
       "summaryLabel": "Calificaciones del equipo",
       "summaryItem": "{name} ({level}): {count, plural, one {# persona} other {# personas}}",
       "levels": {
-        "l1": "Decididamente no",
+        "l1": "No, sin dudas",
         "l2": "No",
         "l3": "Con dudas",
         "l4": "Sí",
-        "l5": "Decididamente sí"
+        "l5": "Sí, sin dudas"
       },
       "title": "Calificar y notas sobre {name}",
       "loading": "Cargando…",
