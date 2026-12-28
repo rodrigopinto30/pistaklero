@@ -99,8 +99,10 @@ export async function SiteHeader() {
         <div className="flex min-h-16 items-center gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
           <Link href="/" data-home-link aria-label={t("homeLink")} className="flex items-center gap-2 justify-self-start rounded-md text-xl font-semibold tracking-tight">
             <BrandMark />
-            {/* En un celular angosto, las empresas (que tienen además el botón de publicar) ven solo la marca: si no, el calendario no entra. */}
-            <span className={cn(showCalendar && actsAsCompany && "max-[430px]:sr-only")}>
+            {/* En un celular angosto, las empresas (que tienen además el botón de publicar) ven solo la marca: si no, el grupo de la
+                derecha no entra. Con el calendario (un ícono más) pasa por debajo de 430 px; sin él, por debajo de 369 px, que es
+                donde el grupo deja de conservar su margen y a 350 px o menos aparece scroll horizontal. */}
+            <span className={cn(actsAsCompany && (showCalendar ? "max-[430px]:sr-only" : "max-[368px]:sr-only"))}>
               Pista<span className="text-primary">klero</span>
             </span>
           </Link>
