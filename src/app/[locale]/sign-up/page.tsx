@@ -1,5 +1,6 @@
 import { Briefcase, Search } from "lucide-react";
 import type { Metadata } from "next";
+import { redirect as redirectTo } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { GatedNotice } from "@/components/auth/gated-notice";
 import { SignUpSteps } from "@/components/auth/sign-up-steps";
@@ -8,6 +9,8 @@ import { getEnabledOAuthProviders, OAUTH_PROVIDER_NAMES } from "@/lib/auth/provi
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth/session";
 import { parseGatedKind } from "@/lib/auth/gated";
 import { safeNextPath } from "@/lib/auth/redirect";
+import { welcomeDestination } from "@/lib/auth/redirects.server";
+import { withoutAttempt } from "@/lib/pending/attempt";
 import { parseSignUpRole } from "@/lib/auth/sign-up";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
 import { SignUpForm } from "@/components/auth/auth-forms";
@@ -29,12 +32,14 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/sign-up">) {
   const locale = await getLocale();
+  const params = await searchParams;
   if (await getCurrentUser()) {
-    redirect({ href: (await getCurrentProfile()) ? "/" : "/welcome", locale });
+    if (await getCurrentProfile()) redirect({ href: "/", locale });
+    // Sin el alta terminada, la bienvenida recuerda adónde quería ir y vuelve ahí al terminar (la misma regla que al ingresar).
+    redirectTo(welcomeDestination(withoutAttempt(safeNextPath(params.next, "")) || `/${locale}`));
   }
 
   const t = await getTranslations("SignUp");
-  const params = await searchParams;
   const role = parseSignUpRole(params.role);
   // Adónde volver después del registro (por ejemplo, aceptar una invitación). Solo rutas propias.
   const returnTo = params.next ? safeNextPath(params.next, "") || undefined : undefined;

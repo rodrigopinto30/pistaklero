@@ -21,3 +21,33 @@ export function safeNextPath(value: unknown, fallback: string): string {
     return fallback;
   }
 }
+
+/** ¿Es una ruta de la API? También cuando viene escrita con códigos (`/%61pi/…`); si no se puede leer, se la trata como API. */
+function isApiPath(pathname: string): boolean {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return true;
+  }
+  return decoded === "/api" || decoded.startsWith("/api/");
+}
+
+/**
+ * Adónde va una cuenta con sesión pero sin el alta terminada que venía de `next` (ya validado con `safeNextPath`):
+ * a la bienvenida, que recuerda esa página y vuelve ahí al terminar. Es la única regla: la usan el ingreso por
+ * contraseña, Google y los enlaces, y también las pantallas de ingreso y de registro abiertas con la sesión ya iniciada.
+ *
+ * - La bienvenida con el rol elegido en el registro (`?role=…`) se conserva tal cual.
+ * - El inicio (`home`, con o sin barra final, o `/`) es el destino por defecto: no hay nada que recordar.
+ * - Una ruta de la API (aceptar una invitación, salir) nunca se dispara desde un enlace de ingreso.
+ */
+export function welcomePathFor(next: string, welcome: string, home: string): string {
+  const { pathname, search } = new URL(next, PLACEHOLDER_ORIGIN);
+  if (pathname === welcome) return next;
+  if (isApiPath(pathname)) return welcome;
+  const bare = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (!search && (bare === "/" || bare === home)) return welcome;
+  return `${welcome}?${new URLSearchParams({ next })}`;
+}
+

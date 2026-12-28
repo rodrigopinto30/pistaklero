@@ -248,6 +248,39 @@ test("con sesión pero sin el alta terminada, abrir un perfil lleva a la bienven
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 });
 
+test("con sesión pero sin el alta terminada, Ingresar y Registro llevan a la bienvenida con el destino y, al terminarla, vuelve ahí", async ({ page }) => {
+  const name = `Perfil ${token()}`;
+  const slug = await seedPublicProfile(name);
+  const email = uniqueEmail("sin-alta");
+  await createUserWithPassword(email, PASSWORD);
+  await signIn(page, email);
+  await expect(page).toHaveURL("/es/bienvenida");
+
+  // Un enlace de ingreso o de registro con sesión abierta no pierde adónde se quería ir.
+  await page.goto(`/es/ingresar?next=%2Fes%2Fp%2F${slug}`);
+  await expect(page).toHaveURL(new RegExp(`/es/bienvenida\\?next=%2Fes%2Fp%2F${slug}$`));
+  await page.goto(`/es/registro?role=candidate&next=%2Fes%2Fp%2F${slug}`);
+  await expect(page).toHaveURL(new RegExp(`/es/bienvenida\\?next=%2Fes%2Fp%2F${slug}$`));
+
+  await finishWelcome(page, "Nuri Nueva");
+  await page.waitForURL(new RegExp(`/es/p/${slug}$`));
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+});
+
+test("con sesión pero sin el alta terminada, Ingresar y Registro no recuerdan el inicio ni una ruta de la API", async ({ page }) => {
+  const email = uniqueEmail("sin-alta");
+  await createUserWithPassword(email, PASSWORD);
+  await signIn(page, email);
+
+  // El inicio es el destino por defecto y una ruta de la API (aceptar una invitación, salir) nunca se dispara desde un enlace de ingreso.
+  for (const next of ["%2Fes", "%2F", "%2Fapi%2Fauth%2Fsignout", "%2Fapi%2Fteam%2Faccept%3Ftoken%3Dabc"]) {
+    for (const entry of ["ingresar", "registro?role=candidate&"]) {
+      await page.goto(`/es/${entry}${entry.endsWith("&") ? "" : "?"}next=${next}`);
+      await expect(page, `${entry} con next=${next}`).toHaveURL("/es/bienvenida");
+    }
+  }
+});
+
 test("con la clave pública de la API, un visitante no lee perfiles de personas, ni siquiera los públicos", async () => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

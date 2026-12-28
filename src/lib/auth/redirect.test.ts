@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeNextPath } from "./redirect";
+import { safeNextPath, welcomePathFor } from "./redirect";
 
 describe("safeNextPath", () => {
   it.each(["/es", "/es/empleos?pagina=2", "/en/jobs#detalle"])("acepta la ruta interna %s", (path) => {
@@ -25,5 +25,45 @@ describe("safeNextPath", () => {
     ["demasiado larga", `/${"a".repeat(600)}`],
   ])("rechaza %s", (_, value) => {
     expect(safeNextPath(value, "/es")).toBe("/es");
+  });
+});
+
+// Adónde va una cuenta con sesión pero sin el alta terminada: la bienvenida recuerda la página que quería ver.
+describe("welcomePathFor", () => {
+  const welcome = "/es/bienvenida";
+  const home = "/es";
+  const go = (next: string) => welcomePathFor(next, welcome, home);
+
+  it.each([
+    ["un perfil", "/es/p/ana-perez", "/es/bienvenida?next=%2Fes%2Fp%2Fana-perez"],
+    ["un empleo en inglés", "/en/jobs/dev-jr", "/es/bienvenida?next=%2Fen%2Fjobs%2Fdev-jr"],
+    ["el inicio con una búsqueda", "/es?q=react", "/es/bienvenida?next=%2Fes%3Fq%3Dreact"],
+  ])("recuerda %s", (_, next, expected) => {
+    expect(go(next)).toBe(expected);
+  });
+
+  it.each([
+    ["el inicio del idioma", "/es"],
+    ["el inicio del idioma con barra final", "/es/"],
+    ["el inicio sin idioma", "/"],
+    ["un destino vacío", ""],
+  ])("no recuerda %s (es el destino por defecto)", (_, next) => {
+    expect(go(next)).toBe(welcome);
+  });
+
+  it.each([
+    ["una invitación", "/api/team/accept?token=abc"],
+    ["salir", "/api/auth/signout"],
+    ["la raíz de la API", "/api"],
+    ["una ruta de la API escrita con códigos", "/%61pi/auth/signout"],
+    ["una ruta de la API con códigos mal formados", "/%E0%A4%A/x"],
+  ])("nunca dispara %s desde un enlace de ingreso", (_, next) => {
+    expect(go(next)).toBe(welcome);
+  });
+
+  it("conserva la bienvenida con el rol elegido en el registro", () => {
+    const next = "/es/bienvenida?role=candidate&next=%2Fes%2Fp%2Fana";
+    expect(go(next)).toBe(next);
+    expect(go("/es/bienvenida")).toBe("/es/bienvenida");
   });
 });
