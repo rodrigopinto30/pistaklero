@@ -10,7 +10,7 @@ import { admin, confirmDialog, emailOf, expect, expectNoA11yViolations, seedCand
 type Team = Awaited<ReturnType<typeof seedTeam>>;
 
 /** Una empresa con dos integrantes (Olga, owner, y Mara, común), una oferta con dos requisitos y una postulación de Ana. */
-async function seedTeam({ requirements = ["Python", "SQL"] }: { requirements?: string[] } = {}) {
+async function seedTeam({ requirements = ["Python", "SQL"], status = "viewed" }: { requirements?: string[]; status?: "received" | "viewed" } = {}) {
   const companyId = await seedCompanyWithJobs(`Notas ${Date.now().toString(36)}`, [{ title: "Analista de notas" }]);
   const { data: job } = await admin.from("jobs").select("id").eq("company_id", companyId).single();
   const jobId = job!.id;
@@ -28,23 +28,24 @@ async function seedTeam({ requirements = ["Python", "SQL"] }: { requirements?: s
   await admin.from("people").insert({ user_id: memberId, first_name: "Mara", last_name: "Dos" });
   await admin.from("company_members").insert({ company_id: companyId, user_id: memberId, member_role: "member" });
 
-  const candidateId = await seedCandidate(uniqueEmail("ana"), "Ana Pérez");
-  // «Vista» para que el tablero no la mueva de pestaña mientras la pestaña está abierta.
+  const candidateEmail = uniqueEmail("ana");
+  const candidateId = await seedCandidate(candidateEmail, "Ana Pérez");
+  // Por defecto «Vista», para que el tablero no la mueva de pestaña mientras la pestaña está abierta.
   const { data: application, error: applicationError } = await admin
     .from("applications")
-    .insert({ job_id: jobId, candidate_id: candidateId, status: "viewed" })
+    .insert({ job_id: jobId, candidate_id: candidateId, status })
     .select("id")
     .single();
   if (applicationError) throw applicationError;
 
-  return { companyId, jobId, ownerId, ownerEmail: await emailOf(ownerId), memberId, memberEmail, candidateId, applicationId: application!.id };
+  return { companyId, jobId, ownerId, ownerEmail: await emailOf(ownerId), memberId, memberEmail, candidateId, candidateEmail, applicationId: application!.id };
 }
 
-async function openBoard(browser: Browser, email: string, team: Team, size?: { width: number; height: number }) {
+async function openBoard(browser: Browser, email: string, team: Team, size?: { width: number; height: number }, tab = "viewed") {
   const context = await browser.newContext(size ? { viewport: size } : {});
   const page = await context.newPage();
   await signIn(page, email);
-  await page.goto(`/es/panel/ofertas/${team.jobId}/postulantes?estado=viewed`);
+  await page.goto(`/es/panel/ofertas/${team.jobId}/postulantes?estado=${tab}`);
   await expect(page.getByRole("heading", { name: "Ana Pérez", exact: true })).toBeVisible();
   return page;
 }
@@ -110,6 +111,8 @@ test("el equipo califica y deja notas: una calificación por persona, a la vista
   await dialog.getByRole("button", { name: "Agregar nota" }).click();
   await expect(dialog.getByRole("status").filter({ hasText: "Nota agregada." })).toBeVisible();
   await expect(dialog.getByRole("region", { name: "Notas", exact: true })).toContainText("Buena base en Python.");
+  // Con la fecha y la hora de cuando se escribió.
+  await expect(dialog.getByRole("region", { name: "Notas", exact: true })).toContainText(/Vos · \d{1,2} \w{3} \d{4}, \d{1,2}:\d{2}/);
   await expect(dialog.getByLabel("Nueva nota")).toHaveValue("");
 
   // CA-10: lo escrito sin enviar se conserva al cerrar; el foco vuelve al botón.
@@ -130,6 +133,9 @@ test("el equipo califica y deja notas: una calificación por persona, a la vista
   const maraDialog = await openTeam(mara);
   await expect(maraDialog.getByRole("radio", { name: "5 Decididamente sí" })).not.toBeChecked();
   await expect(maraDialog.getByRole("region", { name: "Calificaciones del equipo", exact: true })).toContainText("Olga Dueña · 3 Con dudas");
+  await expect(maraDialog.getByRole("region", { name: "Calificaciones del equipo", exact: true })).toContainText("Python: 5 Decididamente sí");
+  // Y su tarjeta ya resume lo del equipo, antes de que ella califique (se actualiza al abrir).
+  await expect(summary(mara).getByRole("listitem")).toHaveText(["Con dudas (3): 1 persona"]);
   await expect(maraDialog.getByRole("region", { name: "Notas", exact: true })).toContainText("Olga Dueña");
   await expect(maraDialog.getByRole("region", { name: "Notas", exact: true })).toContainText("Falta ver SQL.");
   await rate(maraDialog, "5 Decididamente sí");
@@ -143,6 +149,77 @@ test("el equipo califica y deja notas: una calificación por persona, a la vista
   await expect(teamDialog(olga).getByRole("region", { name: "Calificaciones del equipo", exact: true }).getByRole("listitem")).toHaveCount(2);
   await closeDialog(teamDialog(olga)).click();
   await expect(summary(olga).getByRole("listitem")).toHaveText(["Sí (4): 1 persona", "Con dudas (3): 1 persona"]);
+
+  // CA-4: la persona postulada no ve nada de esto en su lado (ni el botón ni lo escrito).
+  const ana = await (await browser.newContext()).newPage();
+  await signIn(ana, team.candidateEmail);
+  await ana.goto("/es/mis-postulaciones");
+  await expect(ana.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(ana.getByText("Analista de notas").first()).toBeVisible();
+  await expect(ana.getByRole("main")).not.toContainText("Buena base en Python");
+  await expect(ana.getByRole("main")).not.toContainText("Notas del equipo");
+});
+
+test("una tarjeta de «Nuevas» que pasa sola a «Vista» mientras se la califica queda en su lugar al guardar", async ({ browser }) => {
+  const team = await seedTeam({ status: "received" });
+  const olga = await openBoard(browser, team.ownerEmail, team, undefined, "received");
+  const heading = olga.getByRole("heading", { name: "Ana Pérez", exact: true });
+  const dialog = await openTeam(olga);
+  // La tarjeta estuvo a la vista: la base la marca como «Vista». Guardar no recarga el tablero, así que no se mueve de pestaña.
+  await expect
+    .poll(async () => (await admin.from("applications").select("status").eq("id", team.applicationId).single()).data?.status, { timeout: 15_000 })
+    .toBe("viewed");
+  await rate(dialog, "4 Sí");
+  await closeDialog(dialog).click();
+  await expect(heading).toBeVisible();
+  await expect(olga.getByRole("link", { name: /^Nuevas/ })).toHaveAttribute("aria-current", "page");
+  await expect(summary(olga).getByRole("listitem")).toHaveText(["Sí (4): 1 persona"]);
+});
+
+test("si el detalle no carga se ofrece reintentar, y todo se puede hacer con el teclado", async ({ browser }) => {
+  const team = await seedTeam();
+  await admin.from("applicant_notes").insert({ application_id: team.applicationId, author_id: team.ownerId, body: "Nota para borrar con teclado" });
+  const olga = await openBoard(browser, team.ownerEmail, team);
+
+  // Sin conexión con el servidor: el aviso lo dice, y «Reintentar» vuelve a pedir.
+  await olga.route("**/api/applications/*/team", (route) => route.abort());
+  await teamButton(olga).click();
+  const dialog = teamDialog(olga);
+  await expect(dialog.getByRole("alert")).toContainText("No pudimos cargar las notas del equipo.");
+  await olga.unroute("**/api/applications/*/team");
+  await dialog.getByRole("button", { name: "Reintentar" }).click();
+  await expect(dialog.getByRole("group", { name: "Tu calificación" })).toBeVisible();
+  await expect(dialog.getByRole("region", { name: "Notas", exact: true })).toContainText("Nota para borrar con teclado");
+
+  // Con el teclado: elegir un nivel, guardar, escribir una nota, y Esc en la confirmación cierra solo la confirmación.
+  await dialog.getByRole("radio", { name: "4 Sí" }).focus();
+  await olga.keyboard.press("Space");
+  await expect(dialog.getByRole("radio", { name: "4 Sí" })).toBeChecked();
+  await dialog.getByRole("button", { name: "Guardar calificación" }).focus();
+  await olga.keyboard.press("Enter");
+  await expect(dialog.getByRole("status").filter({ hasText: "Calificación guardada." })).toBeVisible();
+  // Una nota vacía: el error se lee como descripción del campo y el foco vuelve a él.
+  await dialog.getByLabel("Nueva nota").fill("   ");
+  await dialog.getByRole("button", { name: "Agregar nota" }).focus();
+  await olga.keyboard.press("Enter");
+  await expect(dialog.getByLabel("Nueva nota")).toBeFocused();
+  await expect(dialog.getByLabel("Nueva nota")).toHaveAccessibleDescription(/Escribí algo|vacía|obligatori/i);
+  await olga.keyboard.type("Escrita con el teclado");
+  await dialog.getByRole("button", { name: "Agregar nota" }).focus();
+  await olga.keyboard.press("Enter");
+  await expect(dialog.getByRole("region", { name: "Notas", exact: true })).toContainText("Escrita con el teclado");
+  await dialog.getByRole("button", { name: "Borrar tu nota" }).focus();
+  await olga.keyboard.press("Enter");
+  await expect(olga.getByRole("alertdialog", { name: "¿Borrar esta nota?" })).toBeVisible();
+  await expect(olga.getByRole("button", { name: "Cancelar" })).toBeFocused();
+  await olga.keyboard.press("Escape");
+  await expect(olga.getByRole("alertdialog")).toBeHidden();
+  await expect(dialog).toBeVisible();
+
+  // Esc cierra la ventana y el foco vuelve al botón que la abrió.
+  await olga.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(teamButton(olga)).toBeFocused();
 });
 
 test("quién puede borrar una nota: la propia, o cualquiera si es owner; y ConfirmButton funciona dentro de la ventana", async ({ browser }) => {
@@ -209,6 +286,8 @@ test("si la persona retira la postulación o bloquea a la empresa, el equipo dej
   await expect(back.getByRole("region", { name: "Notas", exact: true })).toContainText("Nota que no se pierde");
   await closeDialog(back).click();
   await admin.from("applications").update({ status: "withdrawn" }).eq("id", team.applicationId);
+  // Ocultas no es borradas: lo escrito sigue en la base.
+  expect((await admin.from("applicant_notes").select("id").eq("application_id", team.applicationId)).data).toHaveLength(1);
   await olga.goto(`/es/panel/ofertas/${team.jobId}/postulantes?estado=closed`);
   await expect(olga.getByRole("heading", { name: "Ana Pérez", exact: true })).toBeVisible();
   await expect(teamButton(olga)).toHaveCount(0);
@@ -251,13 +330,13 @@ test("una oferta sin requisitos no ofrece calificar por requisito, y una calific
   await expect(summary(olga)).toHaveCount(0);
 });
 
-for (const width of [320, 390]) {
+for (const width of [320, 360, 390, 1366]) {
   test(`la ventana y el resumen entran en ${width} px, sin desborde y con controles de 40 px`, async ({ browser }) => {
     const team = await seedTeam();
-    // Cinco calificaciones de cinco niveles distintos: el resumen más largo posible.
+    // Seis calificaciones de cinco niveles (dos en el 5): el resumen más largo posible.
     const extra: { id: string; email: string }[] = [];
-    for (let level = 1; level <= 5; level++) {
-      const email = uniqueEmail(`nivel${level}`);
+    for (const [index, level] of [1, 2, 3, 4, 5, 5].entries()) {
+      const email = uniqueEmail(`nivel${index}`);
       const { data: user } = await admin.auth.admin.createUser({ email, email_confirm: true });
       await admin.from("profiles").insert({ id: user.user!.id, role: "recruiter" });
       await admin.from("company_members").insert({ company_id: team.companyId, user_id: user.user!.id, member_role: "member" });
@@ -269,12 +348,12 @@ for (const width of [320, 390]) {
       author_id: extra[0].id,
       body: "Una nota larga ".repeat(40) + "https://ejemplo.com/una/direccion/muy/larga/sin/espacios/que/podria/desbordar/la/ventana/del/equipo",
     });
-    const olga = await openBoard(browser, team.ownerEmail, team, { width, height: 700 });
+    const olga = await openBoard(browser, team.ownerEmail, team, { width, height: width > 1000 ? 900 : 700 });
     const noOverflow = () => olga.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
     // El resumen con los cinco niveles, del 5 al 1, y pasa de renglón si no entra.
     await expect(summary(olga).getByRole("listitem")).toHaveText([
-      "Decididamente sí (5): 1 persona",
+      "Decididamente sí (5): 2 personas",
       "Sí (4): 1 persona",
       "Con dudas (3): 1 persona",
       "No (2): 1 persona",
@@ -283,6 +362,9 @@ for (const width of [320, 390]) {
     expect(await noOverflow(), "tarjeta sin desborde horizontal").toBe(true);
 
     const dialog = await openTeam(olga);
+    // Con los requisitos desplegados también (el selector de cada uno).
+    await dialog.getByText("Calificar por requisito (opcional)").click();
+    await expect(dialog.getByLabel("Python")).toBeVisible();
     await expectNoA11yViolations(olga);
     expect(await noOverflow(), "ventana sin desborde horizontal").toBe(true);
     const box = (await dialog.boundingBox())!;
@@ -294,6 +376,8 @@ for (const width of [320, 390]) {
       dialog.getByRole("button", { name: "Guardar calificación" }),
       dialog.getByRole("button", { name: "Agregar nota" }),
       dialog.getByRole("button", { name: "Cerrar" }).last(),
+      dialog.getByLabel("Python"),
+      ...(await dialog.getByRole("button", { name: /^Borrar/ }).all()),
     ]) {
       expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(39.5);
     }
