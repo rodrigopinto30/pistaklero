@@ -5,7 +5,59 @@ export type Database = {
   
   "public": {
           Tables: {
-            "application_answers": {
+            "applicant_evaluations": {
+                  Row: {
+                    "application_id": string,"author_id": string | null,"created_at": string,"criteria": NonNullable<Json>,"id": string,"rating": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "application_id": string,"author_id"?: string | null,"created_at"?: string,"criteria"?: NonNullable<Json>,"id"?: string,"rating": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "application_id"?: string,"author_id"?: string | null,"created_at"?: string,"criteria"?: NonNullable<Json>,"id"?: string,"rating"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "applicant_evaluations_application_id_fkey"
+      columns: ["application_id"]
+isOneToOne: false
+      referencedRelation: "applications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "applicant_evaluations_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"applicant_notes": {
+                  Row: {
+                    "application_id": string,"author_id": string | null,"body": string,"created_at": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "application_id": string,"author_id"?: string | null,"body": string,"created_at"?: string,"id"?: string
+                  }
+                  Update: {
+                    "application_id"?: string,"author_id"?: string | null,"body"?: string,"created_at"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "applicant_notes_application_id_fkey"
+      columns: ["application_id"]
+isOneToOne: false
+      referencedRelation: "applications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "applicant_notes_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"application_answers": {
                   Row: {
                     "answer_option": number | null,"answer_text": string | null,"application_id": string,"question_id": string
                   }
@@ -1287,6 +1339,9 @@ isOneToOne: false
 "account_activity":
 { Args: { "p_user_id": string }; Returns: (string)[]
                            },
+"add_applicant_note":
+{ Args: { "p_application_id": string,"p_body": string }; Returns: string
+                           },
 "admin_add_import_source":
 { Args: { "p_board_token": string,"p_company_name": string,"p_provider": Database["public"]['Enums']["import_provider"],"p_website_url": string }; Returns: string
                            },
@@ -1372,6 +1427,17 @@ isOneToOne: false
 "answer_conversation_request":
 { Args: { "p_accept": boolean,"p_conversation_id": string }; Returns: undefined
                            },
+"applicant_criteria_valid":
+{ Args: { "p_criteria": Json }; Returns: boolean
+                           },
+"applicant_team_feedback":
+{ Args: { "p_application_id": string }; Returns: Json
+                           },
+"applicant_team_summary":
+{ Args: { "p_job_id": string }; Returns: {
+              "application_id": string,"level_counts": (number)[],"my_rating": number,"notes_count": number
+            }[]
+                           },
 "applied_to_job":
 { Args: { "p_job_id": string }; Returns: boolean
                            },
@@ -1410,6 +1476,9 @@ isOneToOne: false
                            },
 "can_read_cv_object":
 { Args: { "p_name": string }; Returns: boolean
+                           },
+"can_use_team_notes":
+{ Args: { "p_application_id": string }; Returns: boolean
                            },
 "can_view_application":
 { Args: { "p_application_id": string }; Returns: boolean
@@ -1527,6 +1596,12 @@ isOneToOne: false
                            },
 "daily_maintenance":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"delete_applicant_evaluation":
+{ Args: { "p_application_id": string }; Returns: undefined
+                           },
+"delete_applicant_note":
+{ Args: { "p_note_id": string }; Returns: undefined
                            },
 "delete_my_job":
 { Args: { "p_job_id": string }; Returns: undefined
@@ -1736,6 +1811,9 @@ isOneToOne: false
 { Args: { "p_area": string,"p_country"?: string,"p_seniority": Database["public"]['Enums']["seniority"] }; Returns: {
               "basis": Database["public"]['Enums']["salary_basis"],"currency": Database["public"]['Enums']["currency"],"period": Database["public"]['Enums']["salary_period"],"salary_high": number,"salary_low": number,"salary_median": number,"sample": number,"scope": string
             }[]
+                           },
+"save_applicant_evaluation":
+{ Args: { "p_application_id": string,"p_criteria"?: Json,"p_rating": number }; Returns: undefined
                            },
 "save_my_candidate_survey":
 { Args: { "p_junior_max": number,"p_junior_min": number,"p_priorities": (string)[],"p_red_flags": (string)[],"p_response_time": string,"p_support": string,"p_take_home": string,"p_trainee_max": number,"p_trainee_min": number,"p_transparency": (string)[] }; Returns: undefined
