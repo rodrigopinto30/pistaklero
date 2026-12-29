@@ -22,7 +22,7 @@ type Confirm = "hide" | "show" | "end" | "delete" | "moderationHide" | "moderati
  * - Patrón "menu button" de WAI-ARIA: flechas para moverse, Esc para cerrar, el foco vuelve al botón.
  * - Va por encima del enlace que cubre la tarjeta (z-10): abrir el menú no abre la oferta.
  * - El admin, en "Mis ofertas": las que importó tienen las acciones de moderación (Ver oferta, Ocultar o
- *   Volver a publicar, Borrar), y puede volver a publicar una propia que ocultó.
+ *   Volver a publicar, Borrar) y también Editar (no tienen postulantes, pausa ni finalizar). Puede volver a publicar una propia que ocultó.
  */
 export function JobOwnerMenu({
   jobId,
@@ -134,6 +134,13 @@ export function JobOwnerMenu({
   // Foco con el contorno global (visible también en alto contraste), hacia adentro para que no se recorte.
   const item = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm outline-offset-[-2px] hover:bg-muted focus-visible:bg-muted";
 
+  const editItem = (
+    <Link role="menuitem" tabIndex={-1} href={{ pathname: "/dashboard/jobs/[id]/edit", params: { id: jobId } }} className={item}>
+      <Pencil aria-hidden="true" className="size-4 text-muted-foreground" />
+      {t("edit")}
+    </Link>
+  );
+
   return (
     <div ref={wrapper} className={cn("relative z-10", className)}>
       <button
@@ -163,6 +170,7 @@ export function JobOwnerMenu({
               {t("viewItem")}
             </Link>
           )}
+          {imported && edit && editItem}
           {imported && (status === "published" || status === "closed") && (
             <button role="menuitem" tabIndex={-1} type="button" onClick={() => ask("moderationHide")} className={item}>
               <EyeOff aria-hidden="true" className="size-4 text-muted-foreground" />
@@ -185,12 +193,7 @@ export function JobOwnerMenu({
               {t("applicantsItem")}
             </Link>
           )}
-          {edit && !imported && (
-            <Link role="menuitem" tabIndex={-1} href={{ pathname: "/dashboard/jobs/[id]/edit", params: { id: jobId } }} className={item}>
-              <Pencil aria-hidden="true" className="size-4 text-muted-foreground" />
-              {t("edit")}
-            </Link>
-          )}
+          {edit && !imported && editItem}
           {!imported && (status === "published" || status === "closed") && (
             <button role="menuitem" tabIndex={-1} type="button" onClick={() => ask(hidden ? "show" : "hide")} className={item}>
               {hidden ? <Eye aria-hidden="true" className="size-4 text-muted-foreground" /> : <EyeOff aria-hidden="true" className="size-4 text-muted-foreground" />}

@@ -13,7 +13,8 @@ import type { ReadPostingErrorCode, ReadPostingState } from "@/app/[locale]/dash
 import { dbErrorCode, errorState, type FieldError, type FormErrorCode, type FormState, formValues, successState, zodFieldErrors } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { importedJobSchema } from "@/lib/validation/import";
-import { toValidThrough } from "@/lib/jobs/closing-date";
+import { closingDay, today } from "@/lib/jobs/closing-date";
+import { importedColumns } from "@/lib/jobs/imported";
 import { requirementsFromForm } from "@/lib/validation/job";
 
 
@@ -57,28 +58,10 @@ function jobRow(d: ImportedJob, officialId: string) {
   return {
     company_id: officialId,
     external_employer: true,
-    employer_name: d.confidential ? null : d.companyName,
-    employer_website: d.confidential ? null : (d.companyWebsite ?? null),
     source: "imported" as const,
     status: "published" as const,
     external_provider: "manual" as const,
-    external_url: d.externalUrl,
-    title: d.title,
-    summary: d.summary,
-    language: d.language,
-    seniority: d.seniority,
-    employment_type: d.employmentType,
-    work_mode: d.workMode,
-    countries: d.countryScope === "countries" ? d.countries : [],
-    regions: d.countryScope === "countries" ? d.regions : [],
-    is_global: d.countryScope === "global",
-    city: d.city || null,
-    salary_min: d.salaryMin ?? null,
-    salary_max: d.salaryMax ?? null,
-    salary_currency: d.salaryCurrency ?? null,
-    salary_period: d.salaryPeriod ?? null,
-    salary_basis: d.salaryBasis ?? null,
-    valid_through: toValidThrough(d.validThrough),
+    ...importedColumns(d),
   };
 }
 
@@ -123,6 +106,72 @@ export async function publishImportedJob(_prev: PublishImportedJobState, formDat
   if (error || !data) return errorState(values, {}, dbErrorCode(error));
   if (!(await saveRequirements(supabase, [data.id], [parsed.data]))) return errorState(values, {}, "unknown");
   return { ...successState(), jobs: [{ title: data.title, slug: data.slug }] } as PublishImportedJobState;
+}
+
+/**
+ * Guarda los cambios de una oferta importada a mano (cualquiera de sus datos). Solo el admin. No toca la empresa
+ * interna, el estado ni el origen: una oculta o finalizada sigue igual, y una de empresa o de un tablero no se
+ * puede editar por acá (la base tampoco deja cambiar el nombre escrito en esas).
+ */
+export async function saveImportedJob(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values: Record<string, string> = {
+    ...formValues(formData),
+    countries: formData.getAll("countries").map(String).join(","),
+    regions: formData.getAll("regions").map(String).join(","),
+    requirements: JSON.stringify(requirementsFromForm(formData)),
+  };
+  if (!(await isAdmin())) return errorState(values, {}, "unknown");
+  const jobId = z.uuid().safeParse(values.jobId);
+  if (!jobId.success) return errorState(values, {}, "unknown");
+
+  const supabase = await createClient();
+  const { data: job } = await supabase
+    .from("jobs")
+    .select("id, employer_website, valid_through")
+    .eq("id", jobId.data)
+    .eq("source", "imported")
+    .eq("external_provider", "manual")
+    .eq("external_employer", true)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!job) return errorState(values, {}, "not_found");
+
+  // Una oferta vencida se puede corregir sin tocarle la fecha: la que ya tenía guardada no se rechaza por ser pasada
+  // (cambiarla por otra del pasado, sí).
+  const keptDay = closingDay(job.valid_through);
+  const keepsPastDate = keptDay !== "" && values.validThrough === keptDay && keptDay < today();
+  const parsed = importedJobSchema.safeParse(keepsPastDate ? { ...values, validThrough: "" } : values);
+  if (!parsed.success) return errorState(values, zodFieldErrors(parsed.error));
+  const data = keepsPastDate ? { ...parsed.data, validThrough: keptDay } : parsed.data;
+
+  // Si el sitio no cambió, no se vuelve a mirar: aunque la empresa se haya registrado después, la oferta se puede corregir.
+  const website = data.confidential ? null : (data.companyWebsite ?? null);
+  const code = website === job.employer_website ? null : await employerError(supabase, data);
+  if (code) return errorState(values, code === "company_exists" ? { companyWebsite: { code: "invalid" } } : {}, code);
+
+  // Los requisitos de antes, por si hay que devolverlos: si no se pueden leer, no se toca nada.
+  const { data: before, error: beforeError } = await supabase.from("job_requirements").select("position, name, years").eq("job_id", job.id);
+  if (beforeError) return errorState(values, {}, dbErrorCode(beforeError));
+
+  const { data: updated, error } = await supabase.from("jobs").update(importedColumns(data)).eq("id", job.id).select("id");
+  if (error) return errorState(values, {}, dbErrorCode(error));
+  if (!updated?.length) return errorState(values, {}, "not_found");
+
+  // Los requisitos se reemplazan por los del formulario; si no se pueden guardar, vuelven los que había.
+  const { error: deleteError } = await supabase.from("job_requirements").delete().eq("job_id", job.id);
+  if (deleteError) return errorState(values, {}, dbErrorCode(deleteError));
+  if (data.requirements.length > 0) {
+    const { error: requirementsError } = await supabase
+      .from("job_requirements")
+      .insert(data.requirements.map((r, index) => ({ job_id: job.id, position: index + 1, name: r.name, years: r.years ?? null })));
+    if (requirementsError) {
+      if (before?.length) await supabase.from("job_requirements").insert(before.map((r) => ({ ...r, job_id: job.id })));
+      return errorState(values, {}, dbErrorCode(requirementsError));
+    }
+  }
+
+  refresh();
+  return successState();
 }
 
 // El campo más largo es la descripción: 8000 visibles, hasta el triple con las etiquetas de formato.

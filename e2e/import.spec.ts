@@ -266,7 +266,9 @@ test("el admin ve en «Mis ofertas» las que importó, también ocultas, y las g
   const box = (await page.getByRole("menu").boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
-  await expect(page.getByRole("menuitem", { name: "Editar" })).toHaveCount(0);
+  // Las importadas también se editan desde acá (las que no son suyas no tienen postulantes ni pausa).
+  await expect(page.getByRole("menuitem", { name: "Editar" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Ver postulantes" })).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Volver a publicar" }).click();
   await expect(row.getByText("Publicada", { exact: true })).toBeVisible();
   await menu.click();

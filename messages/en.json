@@ -848,7 +848,8 @@
     "workTimezoneHint": "Required if you set the hours. Otherwise the job shows only this zone.",
     "noTimezone": "No time zone",
     "flexibleHours": "Flexible hours",
-    "flexibleHoursHint": "People can adjust their own schedule."
+    "flexibleHoursHint": "People can adjust their own schedule.",
+    "questionsLockedHint": "This job already has applications: the questions stay as they are, because the answers would no longer make sense. If you need different ones, duplicate the job."
   },
   "Search": {
     "submit": "Search",
@@ -1494,7 +1495,13 @@
       "view": "View job",
       "another": "Import another job"
     },
-    "companyWebsiteHint": "Shown as a link on the job."
+    "companyWebsiteHint": "Shown as a link on the job.",
+    "edit": {
+      "title": "Edit imported job",
+      "view": "View job",
+      "subtitleVisible": "You can change any detail: changes show up on the site right away.",
+      "subtitleHidden": "{state, select, hidden {This job is hidden} expired {This job has expired} other {This job is closed}} and isn't shown on the site. You can still fix any detail."
+    }
   },
   "Settings": {
     "metaTitle": "Settings",
@@ -2422,7 +2429,8 @@
     "deleteUser": {
       "title": "Delete {name}'s account?",
       "description": "Their profile, applications, posts and messages are deleted forever. If you only want to stop them, suspend the account."
-    }
+    },
+    "edit": "Edit"
   },
   "Images": {
     "photoOf": "{name}'s profile photo",

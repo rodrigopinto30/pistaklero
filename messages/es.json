@@ -848,7 +848,8 @@
     "workTimezoneHint": "Obligatoria si cargás las horas. Si no, la oferta muestra solo esta zona.",
     "noTimezone": "Sin zona horaria",
     "flexibleHours": "Horario flexible",
-    "flexibleHoursHint": "La persona puede acomodar su horario."
+    "flexibleHoursHint": "La persona puede acomodar su horario.",
+    "questionsLockedHint": "Esta oferta ya recibió postulaciones: las preguntas quedan como están, porque las respuestas dejarían de tener sentido. Si necesitás otras, duplicá la oferta."
   },
   "Search": {
     "submit": "Buscar",
@@ -1494,7 +1495,13 @@
       "view": "Ver oferta",
       "another": "Importar otra oferta"
     },
-    "companyWebsiteHint": "Se muestra como enlace en la oferta."
+    "companyWebsiteHint": "Se muestra como enlace en la oferta.",
+    "edit": {
+      "title": "Editar oferta importada",
+      "view": "Ver oferta",
+      "subtitleVisible": "Podés cambiar cualquier dato: los cambios se ven enseguida en el sitio.",
+      "subtitleHidden": "{state, select, hidden {Esta oferta está oculta} expired {Esta oferta está vencida} other {Esta oferta está cerrada}} y no se ve en el sitio. Igual podés corregir cualquier dato."
+    }
   },
   "Settings": {
     "metaTitle": "Ajustes",
@@ -2422,7 +2429,8 @@
     "deleteUser": {
       "title": "¿Borrar la cuenta de {name}?",
       "description": "Se borran para siempre su perfil, sus postulaciones, sus publicaciones y sus mensajes. Si solo querés frenarla, suspendela."
-    }
+    },
+    "edit": "Editar"
   },
   "Images": {
     "photoOf": "Foto de perfil de {name}",

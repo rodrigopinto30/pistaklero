@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /**
  * Barra de moderación: solo la ve el admin, arriba de una oferta, publicación, empresa o perfil.
  * Muestra el estado (si está oculta o suspendida) y las acciones: ocultar, borrar, suspender.
- * El admin modera, no edita: nada de lo que escribió otra persona se cambia desde acá.
+ * El admin modera, no edita lo que escribió otra persona. Solo las ofertas que él mismo importó se pueden editar (el botón «Editar» va aparte, en esa barra).
  */
 export async function ModerationBar({ status, children, className }: { status?: string | null; children: ReactNode; className?: string }) {
   const t = await getTranslations("Moderation");
