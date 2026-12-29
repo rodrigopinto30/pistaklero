@@ -34,7 +34,7 @@ grant all on public.app_flags to service_role;
 insert into public.app_flags (name, enabled) values ('status_emails', false);
 
 /** ¿Está prendida la bandera? Si la fila no existe, está apagada. Interna: no la llama nadie desde afuera. */
-create function public.flag_enabled(p_name text)
+create or replace function public.flag_enabled(p_name text)
 returns boolean
 language sql
 stable
@@ -87,8 +87,9 @@ grant execute on function public.enqueue_email(text, uuid, text, public.app_loca
 -- Toma un lote para enviar. SKIP LOCKED: dos envíos en paralelo nunca toman el mismo email. Si el envío se corta
 -- a mitad de camino, el email vuelve a quedar disponible en 10 minutos.
 --   · Bandera apagada: los de cambio de etapa pendientes se borran (la persona ya tiene el aviso en la campana).
---   · Los masivos vencidos se borran: cuenta eliminada, aviso de mensaje de alguien que apagó los emails o, si
---     algún día se prenden los de etapa, una postulación que ya cambió de etapa.
+--   · Los masivos vencidos se borran: más de 48 horas sin poder salir (así una empresa con mucha cola no hace esperar
+--     días a las demás), cuenta eliminada, aviso de mensaje de alguien que apagó los emails o, si algún día se
+--     prenden los de etapa, una postulación que ya cambió de etapa.
 --   · Primero los normales; los masivos, hasta 40 en 24 horas (enviados + en curso), con un candado para que dos
 --     envíos a la par no se pasen del tope. Los que no entran siguen pendientes, sin gastar intentos.
 create or replace function public.claim_email_batch(p_limit int)
@@ -114,7 +115,8 @@ begin
   delete from public.email_outbox o
   where o.bulk and o.status = 'pending' and o.next_attempt_at <= now()
     and (
-      o.to_user_id is null
+      o.created_at < now() - interval '48 hours'
+      or o.to_user_id is null
       or (o.template = 'new_message' and exists (
         select 1 from public.profiles p where p.id = o.to_user_id and not p.email_notifications
       ))
@@ -166,9 +168,10 @@ grant execute on function public.claim_email_batch(int) to service_role;
 /**
  * ¿Esta persona se postuló alguna vez a una oferta de esa empresa (aunque después se haya retirado)?
  * Va en un solo sentido, de empresa a postulante: no se reutiliza `users_share_application`, que es simétrica.
+ * No vale para una empresa suspendida ni si la candidata la bloqueó: ahí rige el tope de siempre.
  * Interna: expuesta, revelaría quién se postuló a dónde.
  */
-create function public.applied_to_company(p_candidate uuid, p_company uuid)
+create or replace function public.applied_to_company(p_candidate uuid, p_company uuid)
 returns boolean
 language sql
 stable
@@ -178,12 +181,16 @@ as $$
   select p_company is not null and exists (
     select 1 from public.applications a
     join public.jobs j on j.id = a.job_id
-    where a.candidate_id = p_candidate and j.company_id = p_company
+    join public.companies c on c.id = j.company_id
+    where a.candidate_id = p_candidate and j.company_id = p_company and c.status = 'active'
+      and not exists (
+        select 1 from public.candidate_blocked_companies b where b.candidate_id = p_candidate and b.company_id = p_company
+      )
   );
 $$;
 revoke execute on function public.applied_to_company(uuid, uuid) from public, anon, authenticated;
 
-create index conversations_started_by_idx on public.conversations (started_by, created_at);
+create index if not exists conversations_started_by_idx on public.conversations (started_by, created_at);
 
 create or replace function public.start_conversation(p_recipient uuid, p_body text)
 returns uuid
@@ -196,6 +203,8 @@ declare
   v_company uuid := public.my_company_id();
   v_key text;
   v_id uuid;
+  v_new boolean := false;
+  v_bulk text;
 begin
   if v_me is null or not public.can_message(v_me, p_recipient) then
     raise exception 'not_available' using errcode = 'P0001';
@@ -204,6 +213,7 @@ begin
   select id into v_id from public.conversations where pair_key = v_key;
 
   if v_id is null then
+    v_new := true;
     -- 20 conversaciones nuevas por día con desconocidos; las de quienes se postularon a tu empresa no cuentan.
     if not public.applied_to_company(p_recipient, v_company)
        and (
@@ -222,7 +232,16 @@ begin
       (v_id, p_recipient, case when public.users_share_application(v_me, p_recipient) then 'accepted' else 'request' end::public.conversation_state);
   end if;
 
-  perform public.post_message(v_id, p_body);
+  -- Sin el tope de 20 para los postulantes propios, el aviso por email de una conversación nueva con uno de ellos
+  -- (de a uno o en tanda) entra en el cupo de los masivos: si no, escribir de a uno esquivaría el tope de emails.
+  if v_new and public.applied_to_company(p_recipient, v_company) then
+    v_bulk := coalesce(current_setting('pistaklero.bulk', true), '');
+    perform set_config('pistaklero.bulk', 'on', true);
+    perform public.post_message(v_id, p_body);
+    perform set_config('pistaklero.bulk', v_bulk, true);
+  else
+    perform public.post_message(v_id, p_body);
+  end if;
   return v_id;
 end;
 $$;
@@ -237,7 +256,7 @@ $$;
  * Devuelve los ids ordenados: recorrerlos siempre en el mismo orden evita bloqueos cruzados entre dos personas
  * del equipo. Interna.
  */
-create function public.bulk_check(p_job_id uuid, p_application_ids uuid[])
+create or replace function public.bulk_check(p_job_id uuid, p_application_ids uuid[])
 returns uuid[]
 language plpgsql
 stable
@@ -263,7 +282,7 @@ $$;
 revoke execute on function public.bulk_check(uuid, uuid[]) from public, anon, authenticated;
 
 /** Mover a Preseleccionada o Entrevista. Cada persona por separado: si a una no se puede, las demás siguen. */
-create function public.bulk_change_application_status(
+create or replace function public.bulk_change_application_status(
   p_job_id uuid,
   p_application_ids uuid[],
   p_to public.application_status
@@ -303,7 +322,7 @@ revoke execute on function public.bulk_change_application_status(uuid, uuid[], p
 grant execute on function public.bulk_change_application_status(uuid, uuid[], public.application_status) to authenticated;
 
 /** Descartar con la misma devolución (qué se priorizó y mensaje). Se valida una vez, antes de tocar a nadie. */
-create function public.bulk_reject_applications(
+create or replace function public.bulk_reject_applications(
   p_job_id uuid,
   p_application_ids uuid[],
   p_message text,
@@ -354,7 +373,7 @@ grant execute on function public.bulk_reject_applications(uuid, uuid[], text, te
  * tope de mensajes). Repetir el mismo pedido no duplica: si esta cuenta ya mandó el mismo texto a esa conversación
  * en los últimos 10 minutos, cuenta como enviado.
  */
-create function public.bulk_message_applicants(
+create or replace function public.bulk_message_applicants(
   p_job_id uuid,
   p_application_ids uuid[],
   p_body text
@@ -404,8 +423,12 @@ begin
         begin
           perform public.start_conversation(v_candidate, v_body);
           result := 'ok';
-        exception when sqlstate 'P0001' then
-          result := case sqlerrm when 'rate_limited' then 'rate_limited' else 'unavailable' end;
+        exception
+          when sqlstate 'P0001' then
+            result := case sqlerrm when 'rate_limited' then 'rate_limited' else 'unavailable' end;
+          when unique_violation then
+            -- La persona abrió esa misma conversación en este instante: se saltea y las demás siguen.
+            result := 'unavailable';
         end;
       end if;
     end if;

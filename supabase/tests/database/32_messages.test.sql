@@ -81,6 +81,9 @@ select tests.create_profile('post2@mensajes.pgtap.test', 'candidate') as post2 \
 select tests.create_profile('pub2@mensajes.pgtap.test', 'candidate') as pub2 \gset
 select tests.create_profile('rrhh2@mensajes.pgtap.test', 'recruiter') as rrhh2 \gset
 insert into public.people (user_id, first_name, last_name) values (:'post2', 'Pablo', 'Post'), (:'pub2', 'Pili', 'Pub'), (:'rrhh2', 'Rosa', 'Otra');
+-- rrhh2 integra la misma empresa donde `emp` se postuló, y no tienen conversación: si la excepción fuera en los dos
+-- sentidos, a `emp` no le contaría para el tope al escribirle a rrhh2.
+insert into public.company_members (company_id, user_id, member_role) values (:'company', :'rrhh2', 'member');
 insert into public.candidates (user_id, slug, headline, visibility) values
   (:'post2', 'post2-mensajes-pgtap', 'Datos', 'companies_only'),
   (:'pub2', 'pub2-mensajes-pgtap', 'Datos', 'public');

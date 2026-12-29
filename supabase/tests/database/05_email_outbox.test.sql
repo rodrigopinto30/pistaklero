@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(27);
+select plan(29);
 
 select tests.create_profile('ana@pgtap.test', 'candidate') as ana \gset
 
@@ -82,6 +82,17 @@ select public.enqueue_email('ana@pgtap.test', :'ana', 'new_message', 'es', '{}',
 select set_config('pistaklero.bulk', 'off', true);
 select is((select array_agg(dedupe_key) from public.claim_email_batch(100)), array['vigente:ana'], 'solo sale el aviso vigente');
 select is((select count(*)::int from public.email_outbox where dedupe_key like 'vencido:%'), 0, 'los vencidos se borran sin salir');
+
+-- Un masivo que lleva más de 48 horas sin poder salir se descarta: una empresa con mucha cola no hace esperar días a las demás.
+delete from public.email_outbox;
+select set_config('pistaklero.bulk', 'on', true);
+select public.enqueue_email('ana@pgtap.test', :'ana', 'new_message', 'es', '{}', 'viejo:49h');
+select public.enqueue_email('ana@pgtap.test', :'ana', 'new_message', 'es', '{}', 'viejo:47h');
+select set_config('pistaklero.bulk', 'off', true);
+update public.email_outbox set created_at = now() - interval '49 hours' where dedupe_key = 'viejo:49h';
+update public.email_outbox set created_at = now() - interval '47 hours' where dedupe_key = 'viejo:47h';
+select is((select array_agg(dedupe_key) from public.claim_email_batch(100)), array['viejo:47h'], 'sale el de 47 horas y el de 49 no');
+select is((select count(*)::int from public.email_outbox where dedupe_key = 'viejo:49h'), 0, 'el de más de 48 horas se borra');
 
 select * from finish();
 rollback;

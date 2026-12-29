@@ -1,10 +1,10 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(90);
+select plan(111);
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- Armado: dos empresas (la primera con dueña y dos integrantes), una oferta con seis postulantes, otra con cinco, una
+-- Armado: dos empresas (la primera con dueña y dos integrantes), una oferta con ocho postulantes, otra con cinco, una
 -- eliminada, una externa y una de la otra empresa.
 -- ---------------------------------------------------------------------------------------------------------------------
 select tests.create_user('rrhh@masivas.pgtap.test') as o1 \gset
@@ -93,6 +93,17 @@ select tests.authenticate_as(:'gus');
 select public.onboard_candidate('Gus', '', 'Rey', '', 'es');
 select public.apply_to_job(:'j2', '{}') as ax \gset
 reset role;
+-- Dos personas más que se postulan a la primera oferta (para simular que una abre la conversación justo antes).
+select tests.create_user('hugo@masivas.pgtap.test') as hugo \gset
+select tests.authenticate_as(:'hugo');
+select public.onboard_candidate('Hugo', '', 'Vera', '', 'es');
+select public.apply_to_job(:'j1', '{}') as a7 \gset
+reset role;
+select tests.create_user('ines@masivas.pgtap.test') as ines \gset
+select tests.authenticate_as(:'ines');
+select public.onboard_candidate('Ines', '', 'Gil', '', 'es');
+select public.apply_to_job(:'j1', '{}') as a8 \gset
+reset role;
 -- Una persona que nunca se postuló a Masivas SA y a quien se le puede escribir (perfil público).
 select tests.create_user('zoe@masivas.pgtap.test') as zoe \gset
 select tests.authenticate_as(:'zoe');
@@ -172,6 +183,49 @@ reset role;
 select is((select count(*)::int from res_otra where result = 'not_found'), 2, 'con su oferta y ids de otra, cada id vuelve not_found');
 select is((select count(*)::int from public.applications where id in (:'a1', :'a2') and status = 'received'), 2, 'y nada cambió');
 
+-- Lo mismo al escribir y al descartar con ids ajenos, y con ids de otra oferta de la propia empresa.
+select tests.authenticate_as(:'o2');
+create temp table res_otra_msg as
+  select * from public.bulk_message_applicants(:'j2', array[:'a1', :'a2']::uuid[], 'Hola');
+create temp table res_otra_rej as
+  select * from public.bulk_reject_applications(:'j2', array[:'a1', :'a2']::uuid[], 'Gracias', array['Python'], '{}');
+reset role;
+select is((select count(*)::int from res_otra_msg where result = 'not_found'), 2, 'la otra empresa, con su oferta y ids ajenos, al escribir: cada id vuelve not_found');
+select is((select count(*)::int from res_otra_rej where result = 'not_found'), 2, 'y al descartar también');
+select is((select count(*)::int from public.conversations where started_by = :'o2'), 0, 'no se creó ninguna conversación');
+select is((select count(*)::int from public.applications where id in (:'a1', :'a2') and status = 'received'), 2, 'y nadie quedó descartado');
+select tests.authenticate_as(:'o1');
+create temp table res_ofer_msg as
+  select * from public.bulk_message_applicants(:'j1', array[:'b1', :'b2']::uuid[], 'Hola');
+create temp table res_ofer_rej as
+  select * from public.bulk_reject_applications(:'j1', array[:'b1', :'b2']::uuid[], 'Gracias', array['Python'], '{}');
+create temp table res_ofer_mov as
+  select * from public.bulk_change_application_status(:'j1', array[:'b1', :'b2']::uuid[], 'interview');
+reset role;
+select is((select count(*)::int from res_ofer_msg where result = 'not_found'), 2, 'con una oferta de su empresa e ids de otra oferta, al escribir: not_found');
+select is((select count(*)::int from res_ofer_rej where result = 'not_found'), 2, 'al descartar: not_found');
+select is((select count(*)::int from res_ofer_mov where result = 'not_found'), 2, 'al mover: not_found');
+select is((select count(*)::int from public.conversations where started_by = :'o1'), 0, 'no se creó ninguna conversación');
+select is((select count(*)::int from public.applications where id in (:'b1', :'b2') and status = 'received'), 2, 'y nadie cambió de etapa');
+
+-- Una empresa suspendida no usa las acciones masivas y su regla de postulantes propios deja de valer; tampoco vale si
+-- la candidata bloqueó a la empresa. En esos casos rige el tope de siempre.
+select is(public.applied_to_company(:'ana', :'c1'), true, 'ana se postuló a Masivas SA');
+update public.companies set status = 'suspended' where id = :'c1';
+select is(public.applied_to_company(:'ana', :'c1'), false, 'con la empresa suspendida, la regla de postulantes propios no vale');
+select tests.authenticate_as(:'o1');
+select throws_ok(format($$select * from public.bulk_change_application_status(%L, array[%L]::uuid[], 'interview')$$, :'j1', :'a1'),
+  'P0001', 'not_found', 'una empresa suspendida no mueve en masa');
+select throws_ok(format($$select * from public.bulk_reject_applications(%L, array[%L]::uuid[], 'x', array['Python'], '{}')$$, :'j1', :'a1'),
+  'P0001', 'not_found', 'ni descarta');
+select throws_ok(format($$select * from public.bulk_message_applicants(%L, array[%L]::uuid[], 'Hola')$$, :'j1', :'a1'),
+  'P0001', 'not_found', 'ni escribe');
+reset role;
+update public.companies set status = 'active' where id = :'c1';
+insert into public.candidate_blocked_companies (candidate_id, company_id) values (:'ana', :'c1');
+select is(public.applied_to_company(:'ana', :'c1'), false, 'quien bloqueó a la empresa tampoco cuenta como postulante propio');
+delete from public.candidate_blocked_companies where candidate_id = :'ana' and company_id = :'c1';
+
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 3) La selección y la oferta se validan antes de tocar a nadie.
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -203,7 +257,7 @@ select throws_ok(format($$select * from public.bulk_change_application_status(%L
 select lives_ok(format($$select * from public.bulk_change_application_status(%L, array[%L]::uuid[], 'interview')$$, :'j3b', gen_random_uuid()),
   'control: una oferta común de la misma empresa oficial sí pasa la validación (la que frena es la externa)');
 reset role;
-select is((select count(*)::int from public.applications where job_id = :'j1' and status = 'received'), 6, 'ninguna de esas llamadas cambió nada');
+select is((select count(*)::int from public.applications where job_id = :'j1' and status = 'received'), 8, 'ninguna de esas llamadas cambió nada');
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 4) Mover de etapa: cada persona por separado, avisos en la campana y ningún email de etapa (bandera apagada).
@@ -371,6 +425,25 @@ select throws_ok(format($$select public.start_conversation(%L, 'Hola')$$, :'zoe'
 reset role;
 select is((select count(*)::int from res_tope where result = 'ok'), 5, 'pero a los 5 postulantes de su empresa les escribe igual');
 
+-- Los postulantes propios no suman al tope: con 25 conversaciones con postulantes, escribirle a alguien que no se postuló sale.
+select tests.create_profile('m4@masivas.pgtap.test', 'recruiter') as m4 \gset
+insert into public.company_members (company_id, user_id, member_role) values (:'c1', :'m4', 'member');
+insert into public.people (user_id, first_name, last_name) values (:'m4', 'Mica', 'Cuatro');
+insert into public.conversations (pair_key, started_by) select 'con-postulantes:' || g, :'m4' from generate_series(1, 25) g;
+insert into public.conversation_members (conversation_id, user_id, state)
+select c.id, u, 'accepted' from public.conversations c, unnest(array[:'m4', :'ana']::uuid[]) u where c.pair_key like 'con-postulantes:%';
+select tests.authenticate_as(:'m4');
+select lives_ok(format($$select public.start_conversation(%L, 'Hola, Zoe')$$, :'zoe'),
+  'con 25 conversaciones con postulantes propios, a alguien que no se postuló todavía le puede escribir');
+select public.start_conversation(:'fede', 'Hola, Fede') as conv_fede \gset
+reset role;
+select is((select count(*)::int from public.conversations where started_by = :'m4' and pair_key not like 'con-postulantes:%'), 2, 'y las dos conversaciones nuevas existen');
+-- El aviso por email entra en el cupo de los masivos solo si es con un postulante propio (de a uno también).
+select is((select bulk from public.email_outbox where to_user_id = :'fede' and template = 'new_message'), true,
+  'el aviso de la conversación nueva con un postulante propio, escrita de a uno, es masivo');
+select is((select bulk from public.email_outbox where to_user_id = :'zoe' and template = 'new_message'), false,
+  'el de alguien que no se postuló es común');
+
 -- La excepción es de la empresa hacia quien se postuló: una candidata con 20 conversaciones sigue limitada.
 insert into public.conversations (pair_key, started_by)
 select 'relleno-ana:' || g, :'ana' from generate_series(1, 20) g;
@@ -390,6 +463,25 @@ create temp table res_hora as
 reset role;
 select is((select count(*)::int from res_hora where result = 'ok'), 2, 'con 58 mensajes en la última hora salen 2');
 select is((select count(*)::int from res_hora where result = 'rate_limited'), 3, 'y 3 vuelven rate_limited');
+
+-- Si una persona abre la conversación en ese mismo instante, solo se la saltea: las demás siguen (no se cae toda la tanda).
+select set_config('pgtap.hugo', :'hugo', true);
+create function public.pgtap_carrera() returns trigger language plpgsql as $$
+begin
+  if new.pair_key like '%' || current_setting('pgtap.hugo') || '%' then
+    raise exception 'carrera' using errcode = '23505';
+  end if;
+  return new;
+end;
+$$;
+create trigger pgtap_carrera before insert on public.conversations for each row execute function public.pgtap_carrera();
+select tests.authenticate_as(:'m4');
+create temp table res_carrera as
+  select * from public.bulk_message_applicants(:'j1', array[:'a7', :'a8']::uuid[], 'Hola a los dos');
+reset role;
+drop trigger pgtap_carrera on public.conversations;
+select is((select result from res_carrera where application_id = :'a7'), 'unavailable', 'a quien abrió la conversación justo antes se la saltea');
+select is((select result from res_carrera where application_id = :'a8'), 'ok', 'y la otra persona recibe el mensaje igual');
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 8) Lo que cambió en la cola de emails: los normales van antes que los masivos.
