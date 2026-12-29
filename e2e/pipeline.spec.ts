@@ -1,17 +1,15 @@
-import { admin, emailOf, expect, expectNoA11yViolations, MAILPIT_URL, onboardAsCompany, publishJobFor, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
+import { admin, emailOf, expect, expectNoA11yViolations, onboardAsCompany, publishJobFor, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
 
-async function lastEmailTo(email: string) {
-  let message: { Subject: string; Text: string } | undefined;
-  await expect
-    .poll(async () => {
-      const search = await (await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
-      const id = search.messages?.[0]?.ID;
-      if (!id) return undefined;
-      message = await (await fetch(`${MAILPIT_URL}/api/v1/message/${id}`)).json();
-      return message?.Subject;
-    }, { timeout: 15_000 })
-    .toBeTruthy();
-  return message!;
+// Con la bandera de emails de etapa apagada (como la deja la migración) ningún cambio de etapa guarda un email: la persona
+// se entera por la campana y en Mis postulaciones. Se mira la cola, no Mailpit: la base local no se limpia entre corridas.
+async function stageEmailCount(email: string) {
+  const { count } = await admin.from("email_outbox").select("id", { count: "exact", head: true }).eq("to_email", email).eq("template", "application_status");
+  return count ?? 0;
+}
+
+async function stageNotifications(userId: string) {
+  const { data } = await admin.from("notifications").select("data").eq("user_id", userId).eq("kind", "application_status");
+  return (data ?? []).map((row) => (row.data as { status?: string }).status);
 }
 
 test("la empresa gestiona a quien se postuló y la candidata se entera de todo", async ({ browser }) => {
@@ -59,7 +57,7 @@ test("la empresa gestiona a quien se postuló y la candidata se entera de todo",
   await expect(journey.locator('[aria-current="step"]')).toContainText("Vista");
   await expect(journey.getByRole("listitem").filter({ hasText: "Preseleccionada" })).toContainText("Pendiente");
 
-  // La preselecciona: pasa a "Preseleccionadas" y la candidata recibe el email
+  // La preselecciona: pasa a "Preseleccionadas" y la candidata se entera por la campana (sin email: bandera apagada)
   await recruiter.getByLabel("Mover a Carla Díaz a").selectOption("shortlisted");
   await recruiter.getByRole("button", { name: "Mover", exact: true }).click();
   await expect(recruiter.getByRole("heading", { name: "Carla Díaz" })).toBeHidden();
@@ -68,9 +66,8 @@ test("la empresa gestiona a quien se postuló y la candidata se entera de todo",
   const recruiterJourney = recruiter.getByRole("list", { name: "Recorrido de la postulación" });
   await expect(recruiterJourney.locator('[aria-current="step"]')).toContainText("Preseleccionada");
   await expectNoA11yViolations(recruiter);
-  const shortlistEmail = await lastEmailTo(candidateEmail);
-  expect(shortlistEmail.Subject).toBe(`Novedades de tu postulación: ${title}`);
-  expect(shortlistEmail.Text).toContain("te preseleccionó");
+  await expect.poll(() => stageNotifications(candidateId), { timeout: 15_000 }).toContain("shortlisted");
+  expect(await stageEmailCount(candidateEmail)).toBe(0);
 
   // La descarta: un diálogo pide qué priorizaron (obligatorio) y arma el mensaje con eso.
   await recruiter.getByRole("button", { name: "Descartar a Carla Díaz" }).click();
@@ -106,7 +103,7 @@ test("la empresa gestiona a quien se postuló y la candidata se entera de todo",
   await recruiter.getByRole("link", { name: "Cerradas 1" }).click();
   await expect(recruiter.getByText("No seleccionada", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
-  // La candidata ve el mensaje en su lista y en el email
+  // La candidata ve el mensaje y lo priorizado en su lista (el email de etapa está apagado: se cubre en pgTAP 55 con la bandera prendida)
   await candidate.goto("/es/mis-postulaciones");
   const item = candidate.getByRole("listitem").filter({ hasText: title });
   await expect(item.getByText("No seleccionada", { exact: true }).first()).toBeVisible();
@@ -116,6 +113,6 @@ test("la empresa gestiona a quien se postuló y la candidata se entera de todo",
   const steps = item.getByRole("list", { name: "Recorrido de la postulación" }).getByRole("listitem");
   await expect(steps).toHaveText([/^Recibida/, /^Vista/, /^Preseleccionada/, /^No seleccionada/]);
   await expectNoA11yViolations(candidate);
-  await expect.poll(async () => (await lastEmailTo(candidateEmail)).Text).toContain("Mensaje de");
-  expect((await lastEmailTo(candidateEmail)).Text).toContain("Lo que priorizaron: React.js, TypeScript, Experiencia liderando equipos.");
+  await expect.poll(() => stageNotifications(candidateId), { timeout: 15_000 }).toContain("rejected");
+  expect(await stageEmailCount(candidateEmail)).toBe(0);
 });

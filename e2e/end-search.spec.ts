@@ -1,17 +1,9 @@
-import { admin, emailOf, expect, expectNoA11yViolations, expectToast, MAILPIT_URL, onboardAsCompany, publishJobFor, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
+import { admin, emailOf, expect, expectNoA11yViolations, expectToast, onboardAsCompany, publishJobFor, signIn, signInAsReadyCandidate, test, uniqueEmail } from "./support/fixtures";
 
-async function lastEmailText(email: string) {
-  let text = "";
-  await expect
-    .poll(async () => {
-      const search = await (await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
-      const id = search.messages?.[0]?.ID;
-      if (!id) return "";
-      text = (await (await fetch(`${MAILPIT_URL}/api/v1/message/${id}`)).json()).Text ?? "";
-      return text;
-    }, { timeout: 15_000 })
-    .toContain("finalizó la búsqueda");
-  return text;
+// Con la bandera de emails de etapa apagada no se guarda ningún email de cierre: la persona lo ve en Mis postulaciones y en la campana.
+async function stageEmailCount(email: string) {
+  const { count } = await admin.from("email_outbox").select("id", { count: "exact", head: true }).eq("to_email", email).eq("template", "application_status");
+  return count ?? 0;
 }
 
 test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona", async ({ browser }) => {
@@ -85,9 +77,7 @@ test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona"
   await expect(item.getByRole("list", { name: "Lo que priorizaron" }).getByRole("listitem")).toHaveText(["JavaScript", "Años de experiencia"]);
   await expect(item.getByText(/Para este puesto priorizamos experiencia con JavaScript/)).toBeVisible();
   await expectNoA11yViolations(candidate);
-  const emailText = await lastEmailText(await emailOf(candidateId));
-  expect(emailText).toContain("La empresa cubrió el puesto.");
-  expect(emailText).toContain("Lo que priorizaron: JavaScript, Años de experiencia.");
+  expect(await stageEmailCount(await emailOf(candidateId))).toBe(0);
 
   // La oferta lo dice a quien entre.
   await item.getByRole("link", { name: title }).click();
