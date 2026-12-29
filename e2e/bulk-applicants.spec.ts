@@ -92,6 +92,8 @@ test("elegir personas respeta los filtros y mover de a varias avisa por la campa
   await bar(recruiter).getByRole("button", { name: "Mover", exact: true }).click();
   const dialog = recruiter.getByRole("dialog", { name: "Mover a 3 personas" });
   await expect(dialog).toBeVisible();
+  // Solo se puede pasar a Preseleccionadas o a Entrevista (contratar no existe en masa).
+  await expect(dialog.getByLabel("Mover a").getByRole("option")).toHaveText(["Preseleccionadas", "Entrevista"]);
   await dialog.getByLabel("Mover a").selectOption({ label: "Entrevista" });
   await expect(dialog.getByText("Vas a mover a 3 personas a «Entrevista».")).toBeVisible();
   await dialog.getByText("Ver quiénes (3)").click();
@@ -108,7 +110,7 @@ test("elegir personas respeta los filtros y mover de a varias avisa por la campa
   // Hay dos: la X de arriba y el botón «Cerrar» al pie del resultado.
   await result.getByRole("button", { name: "Cerrar", exact: true }).last().click();
   await expect(result).toBeHidden();
-  await expect(notice(recruiter, "Se hizo con 2 de 3 personas; con 1 persona no se pudo.")).toBeVisible();
+  await expect(notice(recruiter, "Se hizo con 2 de 3 personas; no se pudo con 1 persona.")).toBeVisible();
   await expect(recruiter.getByRole("link", { name: "Entrevista 2" })).toBeVisible();
 
   expect(await stages([ana.applicationId, beto.applicationId, carla.applicationId, dani.applicationId])).toEqual({
@@ -141,6 +143,7 @@ test("descartar a varias con la misma devolución y escribirle a otras, cada una
   // El navegador frena el envío y lo dice en la primera casilla (igual que al descartar de a una): no se llamó al servidor.
   await expect(reject).toBeVisible();
   await expect(prioritizedGroup(reject).getByRole("checkbox", { name: "Python" })).toHaveJSProperty("validationMessage", "Elegí al menos una opción.");
+  await expect(prioritizedGroup(reject).getByRole("checkbox").first()).toBeFocused();
   expect(await stages([ana.applicationId, beto.applicationId])).toEqual({ [ana.applicationId]: "viewed", [beto.applicationId]: "viewed" });
 
   // Con dos cosas tildadas, el mensaje se arma solo y se puede editar; las dos personas reciben exactamente lo mismo.
@@ -240,6 +243,82 @@ test("lo escrito no se pierde al cerrar ni al recargar, la red caída deja reint
   await expect(notice(recruiter, "Se envió el mensaje a 2 personas.")).toBeVisible();
   expect(await sentCount()).toBe(2);
   await recruiter.goto(url);
+});
+
+test("descartar y mover conservan lo elegido al cerrar, y mientras la acción está en curso no se puede cerrar", async ({ browser }) => {
+  const { recruiter, people } = await openBoard(browser, "conserva");
+  const [ana, beto] = people;
+  await choose(recruiter, ana.name).check();
+  await choose(recruiter, beto.name).check();
+
+  // Descartar: lo tildado y el mensaje editado siguen ahí después de Escape, de la X y de Cancelar.
+  await bar(recruiter).getByRole("button", { name: "Descartar", exact: true }).click();
+  const reject = recruiter.getByRole("dialog", { name: "Descartar a 2 personas" });
+  await prioritizedGroup(reject).getByRole("checkbox", { name: "SQL" }).check();
+  const message = reject.getByRole("textbox", { name: "Mensaje para todas las personas" });
+  await message.fill("Mensaje editado a mano.");
+  await recruiter.keyboard.press("Escape");
+  await expect(reject).toBeHidden();
+  await bar(recruiter).getByRole("button", { name: "Descartar", exact: true }).click();
+  await expect(prioritizedGroup(reject).getByRole("checkbox", { name: "SQL" })).toBeChecked();
+  await expect(message).toHaveValue("Mensaje editado a mano.");
+  await reject.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await expect(reject).toBeHidden();
+
+  // Mover: la etapa elegida también se conserva.
+  await bar(recruiter).getByRole("button", { name: "Mover", exact: true }).click();
+  const move = recruiter.getByRole("dialog", { name: "Mover a 2 personas" });
+  await move.getByLabel("Mover a").selectOption({ label: "Entrevista" });
+  await move.getByRole("button", { name: "Cancelar" }).click();
+  await bar(recruiter).getByRole("button", { name: "Mover", exact: true }).click();
+  await expect(move.getByLabel("Mover a")).toHaveValue("interview");
+
+  // Mientras se envía, la ventana no se cierra (ni con Cancelar, la X o Escape): el pedido ya salió y se completa igual.
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await recruiter.route("**/postulantes**", async (route) => {
+    if (route.request().method() === "POST") await gate;
+    await route.continue();
+  });
+  await move.getByRole("button", { name: "Mover a 2 personas" }).click();
+  await expect(move.getByRole("button", { name: "Procesando…" })).toBeDisabled();
+  await expect(move.getByRole("button", { name: "Cancelar" })).toBeDisabled();
+  await expect(move.getByRole("button", { name: "Cerrar", exact: true })).toBeDisabled();
+  await recruiter.keyboard.press("Escape");
+  await expect(move).toBeVisible();
+  release();
+  await expect(notice(recruiter, "Pasaron 2 personas a «Entrevista». Ya tienen el aviso en el sitio.")).toBeVisible();
+  await expect(move).toBeHidden();
+  await recruiter.unroute("**/postulantes**");
+  expect(await stages([ana.applicationId, beto.applicationId])).toEqual({ [ana.applicationId]: "interview", [beto.applicationId]: "interview" });
+});
+
+test("al llegar al tope de mensajes por hora quedan elegidas quienes faltan y el borrador se conserva", async ({ browser }) => {
+  const { recruiter, people } = await openBoard(browser, "tope");
+  const me = await userIdOf(recruiter);
+  // La empresa ya mandó 58 mensajes en la última hora: salen 2 y los otros 3 quedan para después (el tope es 60).
+  const { data: conversation } = await admin.from("conversations").insert({ pair_key: `relleno-tope:${me}`, started_by: me }).select("id").single();
+  await admin.from("conversation_members").insert({ conversation_id: conversation!.id, user_id: me, state: "accepted" });
+  await admin.from("messages").insert(Array.from({ length: 58 }, (_, index) => ({ conversation_id: conversation!.id, sender_id: me, body: `relleno ${index}` })));
+
+  await bar(recruiter).getByRole("checkbox", { name: "Elegir todas las que se ven" }).check();
+  await bar(recruiter).getByRole("button", { name: "Escribir", exact: true }).click();
+  const dialog = recruiter.getByRole("dialog", { name: "Escribir a 5 personas" });
+  await dialog.getByRole("textbox", { name: "Mensaje" }).fill("Hola, un saludo del equipo.");
+  await dialog.getByRole("button", { name: "Enviar a 5 personas" }).click();
+
+  const result = recruiter.getByRole("dialog", { name: "Resultado" });
+  await expect(result.getByText("Se hizo con 2 de 5 personas.")).toBeVisible();
+  await expect(result.getByText("Llegaste al límite de mensajes por hora. Siguen elegidas 3 personas")).toBeVisible();
+  await result.getByRole("button", { name: "Cerrar", exact: true }).last().click();
+  await expect(result).toBeHidden();
+  // Quienes no recibieron el mensaje siguen elegidas, con el mismo texto listo para reintentar.
+  await expect(count(recruiter, "3 personas elegidas")).toBeVisible();
+  await bar(recruiter).getByRole("button", { name: "Escribir", exact: true }).click();
+  await expect(recruiter.getByRole("dialog", { name: "Escribir a 3 personas" }).getByRole("textbox", { name: "Mensaje" })).toHaveValue("Hola, un saludo del equipo.");
+  const { count: delivered } = await admin.from("messages").select("id", { count: "exact", head: true }).eq("sender_id", me).eq("body", "Hola, un saludo del equipo.");
+  expect(delivered).toBe(2);
+  void people;
 });
 
 test("con una sola persona a la vista, y en Cerradas, no hay barra ni casillas", async ({ browser }) => {

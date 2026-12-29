@@ -47,6 +47,9 @@ test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona"
   await expectNoA11yViolations(recruiter);
   await dialog.getByRole("button", { name: "Finalizar búsqueda" }).click();
   await expect(dialog.getByRole("radio").first()).toBeFocused();
+  // Cancelar la búsqueda explica que el mensaje lo ve cada persona en su postulación (sin promesa de email).
+  await dialog.getByLabel("Cancelamos la búsqueda").check();
+  await expect(dialog.getByText("Lo ve en su postulación cada persona que seguía en proceso.")).toBeVisible();
   await dialog.getByLabel("Cubrimos el puesto").check();
   // Había una persona en proceso: pide qué se priorizó (sin elegir no avanza) y arma un único mensaje.
   await expect(dialog.getByText("Hay 1 persona en proceso: le mandamos este mensaje.")).toBeVisible();
@@ -78,6 +81,8 @@ test("finalizar la búsqueda cierra las postulaciones y le avisa a cada persona"
   await expect(item.getByText(/Para este puesto priorizamos experiencia con JavaScript/)).toBeVisible();
   await expectNoA11yViolations(candidate);
   expect(await stageEmailCount(await emailOf(candidateId))).toBe(0);
+  const { data: bell } = await admin.from("notifications").select("data").eq("user_id", candidateId).eq("kind", "application_status");
+  expect((bell ?? []).map((row) => (row.data as { status?: string }).status)).toContain("job_closed");
 
   // La oferta lo dice a quien entre.
   await item.getByRole("link", { name: title }).click();

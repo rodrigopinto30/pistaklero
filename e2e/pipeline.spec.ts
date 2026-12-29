@@ -76,6 +76,7 @@ test("la empresa gestiona a quien se postuló y la candidata se entera de todo",
   // Con 3 requisitos cargados no hace falta sugerir los del área.
   await expect(prioritized.getByRole("group", { name: "Requisitos de la oferta" }).getByRole("checkbox")).toHaveCount(3);
   await expect(prioritized.getByRole("group", { name: /Habituales en/ })).toHaveCount(0);
+  await expect(dialog.getByText("Se arma con lo que tildaste, en el idioma de la oferta, y lo ve en su postulación.")).toBeVisible();
   await dialog.getByRole("button", { name: "Descartar y enviar" }).click();
   await expect(prioritized.getByRole("checkbox").first()).toBeFocused();
   await prioritized.getByLabel("React.js · 2 años").check();
