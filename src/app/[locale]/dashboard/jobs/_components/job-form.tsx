@@ -25,9 +25,9 @@ import { useKeepOnReset } from "@/components/forms/use-keep-on-reset";
 
 export type JobFormValues = Record<string, string>;
 
-function Fieldset({ legend, hint, children }: { legend: string; hint?: string; children: React.ReactNode }) {
+function Fieldset({ legend, hint, disabled, children }: { legend: string; hint?: string; disabled?: boolean; children: React.ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-4 rounded-2xl bg-card shadow-soft p-5">
+    <fieldset disabled={disabled} className="flex flex-col gap-4 rounded-2xl bg-card shadow-soft p-5">
       <legend className="px-1 text-lg font-semibold">{legend}</legend>
       {hint && <p className="-mt-2 text-sm text-muted-foreground">{hint}</p>}
       {children}
@@ -42,12 +42,15 @@ export function JobForm({
   countries,
   timezones,
   mode,
+  questionsLocked = false,
 }: {
   locale: string;
   jobId?: string;
   saved: JobFormValues;
   countries: Option[];
   timezones: Option[];
+  /** La oferta ya tiene postulaciones: las preguntas quedan fijas (las respuestas dejarían de tener sentido). */
+  questionsLocked?: boolean;
   /** "draft": se puede publicar o guardar como borrador. "live": ya salió; guardar no cambia el estado. */
   mode: "draft" | "live";
 }) {
@@ -65,7 +68,7 @@ export function JobForm({
       <input type="hidden" name="locale" value={locale} />
       {jobId && <input type="hidden" name="jobId" value={jobId} />}
 
-      <JobFields prefix="job" v={v} errors={errors} countries={countries} timezones={timezones} />
+      <JobFields prefix="job" v={v} errors={errors} countries={countries} timezones={timezones} questionsLocked={questionsLocked} />
 
       <FormMessage state={state} success="jobSaved" />
       <div className="flex flex-wrap gap-2">
@@ -111,12 +114,14 @@ export function JobFields({
   errors,
   countries,
   timezones,
+  questionsLocked = false,
 }: {
   prefix: string;
   v: (name: string) => string;
   errors: Record<string, FieldError>;
   countries: Option[];
   timezones: Option[];
+  questionsLocked?: boolean;
 }) {
   const t = useTranslations("Jobs");
   const tForm = useTranslations("Form");
@@ -268,7 +273,7 @@ export function JobFields({
         </Fieldset>
 
         {applyMode === "pistaklero" && (
-        <Fieldset legend={t("sections.questions")} hint={t("questionsHint")}>
+        <Fieldset legend={t("sections.questions")} hint={questionsLocked ? t("questionsLockedHint") : t("questionsHint")} disabled={questionsLocked}>
           {([1, 2] as const).map((n) => (
             <div key={n} role="group" aria-labelledby={`${prefix}-question${n}-title`} className="flex flex-col gap-3 rounded-xl bg-muted/60 p-4">
               <p id={`${prefix}-question${n}-title`} className="font-medium">

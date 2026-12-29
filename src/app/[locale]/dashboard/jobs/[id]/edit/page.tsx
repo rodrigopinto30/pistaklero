@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
+import { ImportedJobForm } from "@/app/[locale]/admin/import/edit-form";
+import { BackLink } from "@/components/back-link";
 import { requireRecruiterPage } from "@/lib/auth/guards";
+import { isActiveAdmin } from "@/lib/auth/session";
+import { countryOptions } from "@/lib/geo";
+import { importedFormValues } from "@/lib/jobs/imported";
+import { Link } from "@/i18n/navigation";
 import { closingDay } from "@/lib/jobs/closing-date";
 import { toClock } from "@/lib/jobs/schedule";
 import { canonicalTimeZone } from "@/lib/timezones";
@@ -23,12 +29,37 @@ export default async function EditJobPage({ params }: PageProps<"/[locale]/dashb
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const { data: job } = await supabase.from("jobs").select("*").eq("id", id).eq("company_id", company.id).eq("external_employer", false).maybeSingle();
+  const { data: job } = await supabase.from("jobs").select("*").eq("id", id).eq("company_id", company.id).maybeSingle();
   if (!job) notFound();
 
-  const [{ data: requirements }, { data: questions }, options] = await Promise.all([
+  // Una importada a mano (de una empresa externa) la edita solo el admin, con el formulario con el que la importó.
+  if (job.external_employer) {
+    if (!(await isActiveAdmin()) || job.deleted_at) notFound();
+    const { data: saved } = await supabase.from("job_requirements").select("name, years").eq("job_id", id).order("position");
+    const t = await getTranslations("Import.edit");
+    return (
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
+        <div className="flex flex-col gap-1">
+          <BackLink fallback="/dashboard/jobs" />
+          <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+          <p className="text-muted-foreground">
+            {t("subtitle")}{" "}
+            <Link href={{ pathname: "/jobs/[slug]", params: { slug: job.slug } }} className="font-medium text-foreground underline underline-offset-4">
+              {t("view")}
+            </Link>
+          </p>
+        </div>
+        <div className="rounded-2xl bg-card p-5 shadow-soft">
+          <ImportedJobForm jobId={job.id} saved={importedFormValues(job, saved ?? [])} countries={countryOptions(locale)} />
+        </div>
+      </div>
+    );
+  }
+
+  const [{ data: requirements }, { data: questions }, { count: applications }, options] = await Promise.all([
     supabase.from("job_requirements").select("name, years").eq("job_id", id).order("position"),
     supabase.from("job_questions").select("*").eq("job_id", id).order("position"),
+    supabase.from("applications").select("id", { count: "exact", head: true }).eq("job_id", id),
     loadJobFormOptions(locale),
   ]);
   const question = (n: 1 | 2) => questions?.find((q) => q.position === n);
@@ -38,6 +69,7 @@ export default async function EditJobPage({ params }: PageProps<"/[locale]/dashb
       locale={locale}
       jobId={job.id}
       mode={job.status === "draft" ? "draft" : "live"}
+      questionsLocked={(applications ?? 0) > 0}
       countries={options.countries}
       timezones={options.timezones}
       saved={{
