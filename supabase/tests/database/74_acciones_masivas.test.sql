@@ -376,8 +376,8 @@ reset role;
 select tests.authenticate_as(:'beto');
 select is((select count(*)::int from public.conversation_messages(:'conv_ana')), 0, 'y Beto no ve el que le llegó a Ana: no ven los de los demás');
 reset role;
-select is((select count(*)::int from public.email_outbox where template = 'new_message' and bulk and to_user_id in (:'ana', :'beto')), 2,
-  'el aviso por email de cada mensaje queda marcado como masivo');
+select is((select count(*)::int from public.email_outbox where template = 'new_message' and to_user_id in (:'ana', :'beto')), 0,
+  'un mensaje escrito en masa no manda email: se ve en el sitio');
 
 -- Repetir el mismo pedido no duplica.
 select tests.authenticate_as(:'o1');

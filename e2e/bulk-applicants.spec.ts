@@ -190,6 +190,13 @@ test("descartar a varias con la misma devolución y escribirle a otras, cada una
     .neq("user_id", me);
   expect(new Set(members!.map((m) => m.user_id))).toEqual(new Set([carla.userId, dani.userId, eli.userId]));
   expect(members!.every((m) => m.state === "accepted")).toBe(true);
+  // Un mensaje escrito en masa no manda email: cada persona lo ve en el sitio.
+  const { count: newMessageEmails } = await admin
+    .from("email_outbox")
+    .select("id", { count: "exact", head: true })
+    .in("to_email", [carla.email, dani.email, eli.email])
+    .eq("template", "new_message");
+  expect(newMessageEmails).toBe(0);
 });
 
 test("lo escrito no se pierde al cerrar ni al recargar, la red caída deja reintentar y un doble clic envía una sola vez", async ({ browser }) => {

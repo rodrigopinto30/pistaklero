@@ -1508,7 +1508,7 @@
       "emailLocale": "Idioma de los emails",
       "emailLocaleHint": "Los emails que te mandamos llegan en este idioma.",
       "notifications": "Emails opcionales",
-      "notificationsHint": "El resumen diario de postulaciones nuevas y los recordatorios a las empresas. Los cambios en tus postulaciones los ves siempre en tus notificaciones."
+      "notificationsHint": "Un aviso cuando alguien te escribe (uno por conversación por día). Los cambios en tus postulaciones y en tu equipo los ves siempre en tus notificaciones."
     },
     "data": {
       "title": "Tus datos",
@@ -1584,7 +1584,7 @@
         },
         "purpose": {
           "title": "Para qué los usamos",
-          "body": "Para que puedas postularte o publicar ofertas, y para avisarte los cambios en tus postulaciones o en tu equipo, en el sitio o por email. No vendemos datos ni los usamos para publicidad."
+          "body": "Para que puedas postularte o publicar ofertas, y para avisarte en el sitio los cambios en tus postulaciones o en tu equipo. Por email solo te escribimos para ingresar o recuperar tu cuenta, para invitarte a un equipo y, si no lo apagaste en Ajustes, cuando alguien te escribe. No vendemos datos ni los usamos para publicidad."
         },
         "visibility": {
           "title": "Quién ve qué",

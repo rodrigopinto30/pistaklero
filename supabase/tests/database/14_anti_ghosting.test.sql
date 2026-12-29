@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(12);
+select plan(14);
 
 select tests.create_user('rrhh@ghost.pgtap.test') as owner \gset
 select tests.authenticate_as(:'owner');
@@ -29,6 +29,15 @@ insert into public.applications (job_id, candidate_id, created_at, status_change
   (:'job', :'c8', now() - interval '8 days', now() - interval '8 days'),
   (:'job', :'c15', now() - interval '15 days', now() - interval '15 days'),
   (:'job', :'c31', now() - interval '31 days', now() - interval '31 days');
+
+-- Con la bandera de los emails automáticos apagada (como la deja la migración) no sale ningún aviso, pero la tarea
+-- marca a quién le tocaba: al prenderla no sale lo atrasado.
+select public.daily_maintenance();
+select is((select count(*)::int from public.email_outbox where template in ('application_slow', 'recruiter_reminder') and payload ->> 'companyName' = 'Fantasma'), 0,
+  'con la bandera apagada no hay aviso de 14 días ni recordatorio');
+select isnt((select candidate_warned_at from public.applications where candidate_id = :'c15'), null, 'pero la candidata de 15 días queda marcada como avisada');
+update public.applications set candidate_warned_at = null, recruiter_reminded_at = null where job_id = :'job';
+update public.app_flags set enabled = true where name = 'scheduled_emails';
 
 -- La tarea recorre toda la base: se verifica solo lo de esta empresa (la base local puede tener datos de los e2e).
 select lives_ok('select public.daily_maintenance()', 'la tarea diaria corre');
