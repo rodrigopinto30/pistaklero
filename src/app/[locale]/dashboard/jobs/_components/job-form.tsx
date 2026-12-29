@@ -67,7 +67,9 @@ export function JobForm({
   const { button: saveButton, changed } = useFormChanged(mode !== "draft");
   const formRef = useFocusFirstError(state);
   const errors = state.status === "error" ? state.fieldErrors : {};
-  const v = (name: string) => valueOf(state, name, saved[name]);
+  // Las preguntas bloqueadas no se pueden cambiar (ni viajan en el envío): siempre se ven como están guardadas,
+  // también después de un error de otro campo.
+  const v = (name: string) => (questionsLocked && name.startsWith("question") ? (saved[name] ?? "") : valueOf(state, name, saved[name]));
   // Tras un error no se guardó nada: el botón sigue activo aunque el formulario ya muestre lo enviado.
   const canSave = changed || state.status === "error";
 

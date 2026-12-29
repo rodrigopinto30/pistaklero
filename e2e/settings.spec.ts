@@ -46,8 +46,9 @@ test("ajustes: idioma de los emails y descarga de los datos", async ({ page }) =
   await page.getByLabel("Idioma de los emails").selectOption("en");
   await save.click();
   await expectToast(page, "Cambios guardados.");
-  // Recién guardado, vuelve a quedar inactivo.
+  // Recién guardado, vuelve a quedar inactivo y el selector sigue mostrando lo guardado (no vuelve al idioma anterior).
   await expect(save).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByLabel("Idioma de los emails")).toHaveValue("en");
   await page.reload();
   await expect(page.getByLabel("Idioma de los emails")).toHaveValue("en");
 
