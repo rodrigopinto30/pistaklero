@@ -7,10 +7,17 @@
 --    la devolución en Mis postulaciones. Para prenderlos cuando esto genere ingresos (sin migración ni publicar):
 --      update public.app_flags set enabled = true where name = 'status_emails';
 --    Al apagarla de nuevo, los pendientes no salen. Los emails que no se guardaron nunca aparecen después.
--- 2) Los emails que nacen de acciones masivas (hoy, solo avisos de mensaje) salen después de los normales y de a
---    40 por cada 24 horas en todo el sitio: el plan gratis de Resend permite 100 por día y los comparten los
---    códigos de ingreso.
--- 3) Escribirle a quien se postuló a una oferta de tu empresa deja de contar en el tope de 20 conversaciones
+-- 2) Tampoco salen los emails automáticos de todos los días: el aviso a la candidata a los 14 días sin novedades
+--    (`application_slow`), el recordatorio a la empresa a los 7 días (`recruiter_reminder`) y el resumen diario de
+--    postulaciones nuevas (`recruiter_digest`). Van con una segunda bandera, `scheduled_emails`, también apagada:
+--      update public.app_flags set enabled = true where name = 'scheduled_emails';
+--    Con la bandera apagada el mantenimiento diario sigue marcando a quién le tocaba, así que al prenderla no sale
+--    lo atrasado. Quedan los de cuenta (los manda Supabase Auth), la invitación de equipo y el aviso de mensaje nuevo.
+-- 3) Los mensajes que se mandan con «Escribir» a varias personas a la vez no mandan email: se ven en el sitio. Y el
+--    aviso por email de una conversación nueva con alguien que se postuló a tu empresa (escrita de a uno) sale
+--    después de los normales y de a 40 por cada 24 horas en todo el sitio: el plan gratis de Resend permite 100 por
+--    día y los comparten los códigos de ingreso.
+-- 4) Escribirle a quien se postuló a una oferta de tu empresa deja de contar en el tope de 20 conversaciones
 --    nuevas por día. El tope de 60 mensajes por hora no cambia.
 --
 -- Ninguna firma cambia: el código que hoy está en producción sigue andando con esta migración.
@@ -25,13 +32,13 @@ create table public.app_flags (
   updated_at timestamptz not null default now()
 );
 comment on table public.app_flags is
-  'Banderas de la aplicación que se cambian sin publicar. Solo las lee la base. status_emails: emails de cambio de etapa (application_status).';
+  'Banderas de la aplicación que se cambian sin publicar. Solo las lee la base. status_emails: emails de cambio de etapa (application_status). scheduled_emails: avisos automáticos diarios (application_slow, recruiter_reminder, recruiter_digest).';
 
 alter table public.app_flags enable row level security;
 revoke all on public.app_flags from anon, authenticated;
 grant all on public.app_flags to service_role;
 
-insert into public.app_flags (name, enabled) values ('status_emails', false);
+insert into public.app_flags (name, enabled) values ('status_emails', false), ('scheduled_emails', false);
 
 /** ¿Está prendida la bandera? Si la fila no existe, está apagada. Interna: no la llama nadie desde afuera. */
 create or replace function public.flag_enabled(p_name text)
@@ -50,12 +57,14 @@ revoke execute on function public.flag_enabled(text) from public, anon, authenti
 -- ---------------------------------------------------------------------------
 
 alter table public.email_outbox add column bulk boolean not null default false;
-comment on column public.email_outbox.bulk is 'Nació de una acción masiva: sale después de los normales y con tope diario.';
+comment on column public.email_outbox.bulk is 'Sale después de los normales y con tope diario: avisos de conversaciones nuevas con postulantes propios y, si se prende la bandera de etapa, los de acciones masivas.';
 create index email_outbox_bulk_sent_idx on public.email_outbox (sent_at) where bulk and status = 'sent';
 
--- Encola desde otras funciones. Con la bandera apagada no guarda los emails de cambio de etapa (así no queda
--- un dato personal guardado para nada ni salen viejos al prenderla). Marca como masivo lo que se encola dentro de
--- una acción masiva (variable local de la transacción, igual que `pistaklero.system`).
+-- Encola desde otras funciones. Con la bandera apagada no guarda los emails de cambio de etapa (`status_emails`) ni los
+-- automáticos de todos los días (`scheduled_emails`): así no queda un dato personal guardado para nada ni salen viejos
+-- al prenderla. La marca `pistaklero.bulk` (variable local de la transacción, igual que `pistaklero.system`) vale
+-- 'on' dentro de una acción masiva (un mensaje escrito en masa no manda email) y 'cap' en el aviso de una
+-- conversación nueva con un postulante propio; ambas dejan el email como masivo (después de los normales, con tope).
 create or replace function public.enqueue_email(
   p_to_email text,
   p_to_user_id uuid,
@@ -69,14 +78,23 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_marker text := coalesce(current_setting('pistaklero.bulk', true), '');
 begin
   if p_template = 'application_status' and not public.flag_enabled('status_emails') then
+    return;
+  end if;
+  if p_template in ('application_slow', 'recruiter_reminder', 'recruiter_digest') and not public.flag_enabled('scheduled_emails') then
+    return;
+  end if;
+  -- Un mensaje escrito a varias personas a la vez no manda email: cada una lo ve en el sitio.
+  if p_template = 'new_message' and v_marker = 'on' then
     return;
   end if;
   insert into public.email_outbox (to_email, to_user_id, template, locale, payload, dedupe_key, bulk)
   values (
     p_to_email, p_to_user_id, p_template, p_locale, coalesce(p_payload, '{}'::jsonb), p_dedupe_key,
-    coalesce(current_setting('pistaklero.bulk', true), '') = 'on'
+    v_marker in ('on', 'cap')
   )
   on conflict (dedupe_key) do nothing;
 end;
@@ -86,7 +104,8 @@ grant execute on function public.enqueue_email(text, uuid, text, public.app_loca
 
 -- Toma un lote para enviar. SKIP LOCKED: dos envíos en paralelo nunca toman el mismo email. Si el envío se corta
 -- a mitad de camino, el email vuelve a quedar disponible en 10 minutos.
---   · Bandera apagada: los de cambio de etapa pendientes se borran (la persona ya tiene el aviso en la campana).
+--   · Bandera apagada: los de cambio de etapa pendientes se borran (la persona ya tiene el aviso en la campana) y,
+--     con `scheduled_emails` apagada, también los automáticos de todos los días.
 --   · Los masivos vencidos se borran: más de 48 horas sin poder salir (así una empresa con mucha cola no hace esperar
 --     días a las demás), cuenta eliminada, aviso de mensaje de alguien que apagó los emails o, si algún día se
 --     prenden los de etapa, una postulación que ya cambió de etapa.
@@ -110,6 +129,11 @@ begin
   if not public.flag_enabled('status_emails') then
     delete from public.email_outbox o
     where o.template = 'application_status' and o.status = 'pending' and o.next_attempt_at <= now();
+  end if;
+  if not public.flag_enabled('scheduled_emails') then
+    delete from public.email_outbox o
+    where o.template in ('application_slow', 'recruiter_reminder', 'recruiter_digest')
+      and o.status = 'pending' and o.next_attempt_at <= now();
   end if;
 
   delete from public.email_outbox o
@@ -232,11 +256,12 @@ begin
       (v_id, p_recipient, case when public.users_share_application(v_me, p_recipient) then 'accepted' else 'request' end::public.conversation_state);
   end if;
 
-  -- Sin el tope de 20 para los postulantes propios, el aviso por email de una conversación nueva con uno de ellos
-  -- (de a uno o en tanda) entra en el cupo de los masivos: si no, escribir de a uno esquivaría el tope de emails.
-  if v_new and public.applied_to_company(p_recipient, v_company) then
-    v_bulk := coalesce(current_setting('pistaklero.bulk', true), '');
-    perform set_config('pistaklero.bulk', 'on', true);
+  -- Sin el tope de 20 para los postulantes propios, el aviso por email de una conversación nueva con uno de ellos,
+  -- escrita de a uno, entra en el cupo de los masivos (marca 'cap'): si no, escribir de a uno esquivaría el tope de
+  -- emails. Dentro de una acción masiva ('on') no hay email.
+  v_bulk := coalesce(current_setting('pistaklero.bulk', true), '');
+  if v_new and v_bulk <> 'on' and public.applied_to_company(p_recipient, v_company) then
+    perform set_config('pistaklero.bulk', 'cap', true);
     perform public.post_message(v_id, p_body);
     perform set_config('pistaklero.bulk', v_bulk, true);
   else

@@ -1508,7 +1508,7 @@
       "emailLocale": "Email language",
       "emailLocaleHint": "The emails we send you arrive in this language.",
       "notifications": "Optional emails",
-      "notificationsHint": "The daily summary of new applications and reminders to companies. Changes to your applications always show in your notifications."
+      "notificationsHint": "A heads-up when someone messages you (one per conversation per day). Changes to your applications and your team always show in your notifications."
     },
     "data": {
       "title": "Your data",
@@ -1584,7 +1584,7 @@
         },
         "purpose": {
           "title": "What we use it for",
-          "body": "So you can apply or post jobs, and to let you know about changes to your applications or your team, on the site or by email. We don't sell data or use it for advertising."
+          "body": "So you can apply or post jobs, and to let you know on the site about changes to your applications or your team. By email we only write to you to sign in or recover your account, to invite you to a team and, unless you turned it off in Settings, when someone messages you. We don't sell data or use it for advertising."
         },
         "visibility": {
           "title": "Who sees what",

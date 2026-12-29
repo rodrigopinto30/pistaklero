@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(6);
+select plan(8);
 
 select tests.create_user('rrhh@resumen.pgtap.test') as owner \gset
 select tests.authenticate_as(:'owner');
@@ -33,6 +33,16 @@ select :'job', pg_temp.candidate('hoy' || n || '@resumen.pgtap.test'), now() - i
 from generate_series(1, 2) n;
 insert into public.applications (job_id, candidate_id, created_at, status_changed_at)
 values (:'job', pg_temp.candidate('vieja@resumen.pgtap.test'), now() - interval '8 days', now() - interval '8 days');
+
+-- Con la bandera de los emails automáticos apagada (como la deja la migración) no sale ni el resumen ni el recordatorio,
+-- pero la tarea marca a quién le tocaba: al prenderla no sale lo atrasado.
+select public.daily_maintenance();
+select is((select count(*)::int from public.email_outbox where template in ('recruiter_digest', 'recruiter_reminder') and to_user_id = :'owner'), 0,
+  'con la bandera apagada no hay resumen ni recordatorio');
+select isnt((select recruiter_reminded_at from public.applications where job_id = :'job' and created_at < now() - interval '7 days'), null,
+  'pero el recordatorio de la postulación vieja queda marcado como hecho');
+update public.applications set recruiter_reminded_at = null where job_id = :'job';
+update public.app_flags set enabled = true where name = 'scheduled_emails';
 
 -- La tarea recorre toda la base: se verifica solo lo de esta empresa (la base local puede tener datos de los e2e).
 select lives_ok('select public.daily_maintenance()', 'la tarea diaria corre');

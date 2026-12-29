@@ -1,6 +1,6 @@
 import {
+  admin,
   expect,
-  MAILPIT_URL,
   onboardAsCompany,
   publishJobFor,
   seedCandidate,
@@ -11,12 +11,15 @@ import {
   expectToast,
 } from "./support/fixtures";
 
-async function subjectsTo(email: string) {
-  const search = await (await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
-  return (search.messages ?? []).map((m: { Subject: string }) => m.Subject) as string[];
+// Los emails automáticos de todos los días están apagados (bandera `scheduled_emails` en la base, como la deja la migración):
+// la tarea no guarda ninguno, pero igual marca a quién le tocaba. Se mira la cola y no Mailpit, y no se toca la bandera
+// (es global: dos tests en paralelo se pisarían). Con la bandera prendida lo cubren los tests de la base (05, 14 y 16).
+async function queuedTo(email: string) {
+  const { data } = await admin.from("email_outbox").select("template").eq("to_email", email);
+  return (data ?? []).map((row) => row.template);
 }
 
-test("la tarea diaria recuerda, avisa, no cierra nada sola y calcula el badge", async ({ page, request }) => {
+test("la tarea diaria no manda emails, marca a quién le tocaba, no cierra nada sola y calcula el badge", async ({ page, request }) => {
   const run = Date.now().toString(36);
   const companyName = `Lenta ${run}`;
   const domain = `lenta-${run}.com`;
@@ -39,12 +42,14 @@ test("la tarea diaria recuerda, avisa, no cierra nada sola y calcula el badge", 
   // Otros tests también corren la tarea en paralelo: el resultado se verifica por los emails y la interfaz.
   expect(response.status()).toBe(200);
 
-  await expect.poll(() => subjectsTo(slowEmail)).toContain(`${companyName} está demorando más de lo habitual`);
-  // A los 31 días no se cierra sola: recibe el mismo aviso y ningún "Novedades de tu postulación".
-  await expect.poll(() => subjectsTo(oldEmail)).toContain(`${companyName} está demorando más de lo habitual`);
-  expect(await subjectsTo(oldEmail)).not.toContain(`Novedades de tu postulación: Oferta lenta ${run}`);
-  // Las 2 siguen esperando a la empresa.
-  await expect.poll(() => subjectsTo(recruiterEmail)).toContain(`2 postulación(es) esperando a ${companyName}`);
+  // Sin emails: ni el aviso de los 14 días ni el recordatorio a la empresa ni ningún cierre.
+  expect(await queuedTo(slowEmail)).toEqual([]);
+  expect(await queuedTo(oldEmail)).toEqual([]);
+  expect(await queuedTo(recruiterEmail)).toEqual([]);
+  // Pero la tarea marca a quién le tocaba: al prender la bandera no sale lo atrasado.
+  await expect
+    .poll(async () => (await admin.from("applications").select("candidate_warned_at").eq("candidate_id", slow).single()).data?.candidate_warned_at)
+    .not.toBeNull();
 
   // La postulación de 31 días sigue abierta ("Recibida"), no "Sin respuesta".
   const candidatePage = await page.context().browser()!.newContext().then((c) => c.newPage());
@@ -58,7 +63,7 @@ test("la tarea diaria recuerda, avisa, no cierra nada sola y calcula el badge", 
   await expect(page.getByRole("article").filter({ hasText: `Oferta lenta ${run}` }).getByText("Nueva en Pistaklero")).toBeVisible();
 });
 
-test("el resumen diario llega a quien lo tiene prendido", async ({ page, request }) => {
+test("el resumen diario no manda email y las preferencias de emails se pueden apagar", async ({ page, request }) => {
   const run = Date.now().toString(36);
   const companyName = `Resumen ${run}`;
   const domain = `resumen-${run}.com`;
@@ -70,9 +75,10 @@ test("el resumen diario llega a quien lo tiene prendido", async ({ page, request
 
   const response = await request.get("/api/internal/cron", { headers: { Authorization: `Bearer ${process.env.OUTBOX_SECRET}` } });
   expect(response.status()).toBe(200);
-  await expect.poll(() => subjectsTo(recruiterEmail)).toContain(`1 postulación nueva en ${companyName}`);
+  // Sin email de resumen (bandera apagada).
+  expect(await queuedTo(recruiterEmail)).toEqual([]);
 
-  // Se puede apagar desde Ajustes (que entonces no se manda lo prueba la base, en 16_digest.test.sql)
+  // La preferencia de emails se puede apagar desde Ajustes (que entonces no se manda lo prueba la base, en 16_digest.test.sql)
   await page.goto("/es/ajustes");
   await page.getByLabel(/Emails opcionales/).uncheck();
   await page.getByRole("region", { name: "Preferencias" }).getByRole("button", { name: "Guardar" }).click();
