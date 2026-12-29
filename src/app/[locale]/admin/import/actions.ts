@@ -142,13 +142,17 @@ export async function saveImportedJob(_prev: FormState, formData: FormData): Pro
   const code = website === job.employer_website ? null : await employerError(supabase, parsed.data);
   if (code) return errorState(values, code === "company_exists" ? { companyWebsite: { code: "invalid" } } : {}, code);
 
+  // Los requisitos de antes, por si hay que devolverlos: si no se pueden leer, no se toca nada.
+  const { data: before, error: beforeError } = await supabase.from("job_requirements").select("position, name, years").eq("job_id", job.id);
+  if (beforeError) return errorState(values, {}, dbErrorCode(beforeError));
+
   const { data: updated, error } = await supabase.from("jobs").update(importedColumns(parsed.data)).eq("id", job.id).select("id");
   if (error) return errorState(values, {}, dbErrorCode(error));
   if (!updated?.length) return errorState(values, {}, "not_found");
 
   // Los requisitos se reemplazan por los del formulario; si no se pueden guardar, vuelven los que había.
-  const { data: before } = await supabase.from("job_requirements").select("position, name, years").eq("job_id", job.id);
-  await supabase.from("job_requirements").delete().eq("job_id", job.id);
+  const { error: deleteError } = await supabase.from("job_requirements").delete().eq("job_id", job.id);
+  if (deleteError) return errorState(values, {}, dbErrorCode(deleteError));
   if (parsed.data.requirements.length > 0) {
     const { error: requirementsError } = await supabase
       .from("job_requirements")

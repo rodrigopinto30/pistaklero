@@ -76,14 +76,16 @@ export async function saveJob(_prev: FormState, formData: FormData): Promise<For
       .insert(d.requirements.map((r, index) => ({ job_id: id!, position: index + 1, name: r.name, years: r.years ?? null })));
     if (error) return errorState(values, {}, dbErrorCode(error));
   }
-  // Con postulaciones, las preguntas quedan fijas (las respuestas dejarían de tener sentido).
-  const { count: applications } = await member.supabase
+  // Con postulaciones, las preguntas quedan fijas (las respuestas dejarían de tener sentido). El formulario lo avisa
+  // (`questionsLocked`, con las preguntas bloqueadas y sin enviarse); si el conteo falla, tampoco se toca nada.
+  const { count: applications, error: countError } = await member.supabase
     .from("applications")
     .select("id", { count: "exact", head: true })
     .eq("job_id", id);
+  const keepQuestions = values.questionsLocked === "1" || countError !== null || Boolean(applications);
   const questions = d.applyMode === "external" ? [] : [d.question1, d.question2].filter((q) => q.type !== "none");
-  if (!applications) await member.supabase.from("job_questions").delete().eq("job_id", id);
-  if (!applications && questions.length > 0) {
+  if (!keepQuestions) await member.supabase.from("job_questions").delete().eq("job_id", id);
+  if (!keepQuestions && questions.length > 0) {
     const { error } = await member.supabase.from("job_questions").insert(
       questions.map((q, index) => ({
         job_id: id!,

@@ -159,6 +159,9 @@ test("una oferta de empresa con postulaciones se edita entera, y las preguntas q
   // Todo lo demás sí se cambia, y las preguntas siguen como estaban.
   await page.getByRole("main").getByLabel(/^Puesto/).fill(`${title} (v2)`);
   await page.getByRole("main").getByLabel(/^Ciudad/).fill("Rosario");
+  // Aunque la única postulación desaparezca con el formulario abierto (la persona borró su cuenta), las preguntas
+  // que se veían bloqueadas no se borran: el formulario avisa al servidor que no las toque.
+  await admin.from("applications").delete().eq("job_id", job.id);
   await page.getByRole("button", { name: "Guardar cambios" }).click();
   await expectToast(page, "Oferta guardada.");
   const { data: saved } = await admin.from("jobs").select("title, city").eq("id", job.id).single();

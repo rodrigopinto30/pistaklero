@@ -272,6 +272,8 @@ export function JobFields({
           )}
         </Fieldset>
 
+        {/* Fuera del fieldset bloqueado (sus campos no se envían): le avisa al servidor que no toque las preguntas. */}
+        {questionsLocked && <input type="hidden" name="questionsLocked" value="1" />}
         {applyMode === "pistaklero" && (
         <Fieldset legend={t("sections.questions")} hint={questionsLocked ? t("questionsLockedHint") : t("questionsHint")} disabled={questionsLocked}>
           {([1, 2] as const).map((n) => (
