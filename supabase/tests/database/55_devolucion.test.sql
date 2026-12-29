@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(16);
+select plan(18);
 
 select tests.create_user('rrhh@devolucion.pgtap.test') as owner \gset
 select tests.authenticate_as(:'owner');
@@ -25,7 +25,9 @@ select public.apply_to_job(:'filled_job') as filled_app \gset
 select public.apply_to_job(:'cancelled_job') as cancelled_app \gset
 reset role;
 
--- Descartar
+-- Descartar. Con la bandera de emails de etapa prendida (dentro de esta transacción, que se deshace) el descarte
+-- manda su email con lo priorizado; apagada, que es como la deja la migración, solo avisa la campana (más abajo).
+update public.app_flags set enabled = true where name = 'status_emails';
 select tests.authenticate_as(:'ana');
 select throws_ok(format($$select public.reject_application(%L, 'x', '{React}', '{}')$$, :'app'), 'P0001', 'not_authorized', 'solo la empresa descarta');
 reset role;
@@ -52,6 +54,7 @@ select is(
 );
 
 -- Finalizar con el puesto cubierto: la misma devolución para quienes seguían en proceso.
+update public.app_flags set enabled = false where name = 'status_emails';
 select tests.authenticate_as(:'owner');
 select throws_ok(format($$select public.finish_job_search(%L, 'filled', 'x', '{}', '{}')$$, :'filled_job'), 'P0001', 'feedback_required', 'cubierto con gente en proceso pide qué se priorizó');
 select is(public.finish_job_search(:'filled_job', 'filled', 'Ya cubrimos el puesto', '{SQL}', '{experience}'), 1, 'cierra la postulación abierta');
@@ -60,6 +63,10 @@ select throws_ok(format($$select public.finish_job_search(%L, 'cancelled', 'x', 
 select is(public.finish_job_search(:'cancelled_job', 'cancelled', 'Cancelamos la búsqueda', '{}', '{}'), 1, 'cancela con mensaje');
 reset role;
 
+select is((select count(*)::int from public.email_outbox where dedupe_key in ('status:' || :'filled_app' || ':job_closed', 'status:' || :'cancelled_app' || ':job_closed')), 0,
+  'con la bandera apagada, finalizar la búsqueda no manda ningún email');
+select is((select count(*)::int from public.notifications where user_id = :'ana' and kind = 'application_status' and data->>'status' = 'job_closed'), 2,
+  'pero la devolución llega a la campana y se ve en Mis postulaciones');
 select results_eq(
   format($$select status::text, feedback_skills, feedback_criteria, rejection_message from public.applications where id in (%L, %L) order by rejection_message desc$$, :'filled_app', :'cancelled_app'),
   $$values ('job_closed', '{SQL}'::text[], '{experience}'::text[], 'Ya cubrimos el puesto'), ('job_closed', '{}'::text[], '{}'::text[], 'Cancelamos la búsqueda')$$,
