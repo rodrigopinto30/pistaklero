@@ -15,6 +15,7 @@ import {
   type BulkStage,
   type BulkSummary,
   type BulkTab,
+  bulkDraftKey,
   bulkStagesFor,
   MAX_BULK,
   MAX_DIRECT_MESSAGE,
@@ -150,14 +151,29 @@ function useBulkRun({ onClose, onApplied, reset }: { onClose: () => void; onAppl
   return { phase, error, pending, errorRef, resultRef, run, close };
 }
 
-function Frame({ titleId, title, autofocus = true, onClose, children }: { titleId: string; title: string; autofocus?: boolean; onClose: () => void; children: ReactNode }) {
+/** `busy`: la acción está en curso; no se puede cerrar hasta que termine (el pedido ya salió y se completa igual). */
+function Frame({
+  titleId,
+  title,
+  autofocus = true,
+  busy = false,
+  onClose,
+  children,
+}: {
+  titleId: string;
+  title: string;
+  autofocus?: boolean;
+  busy?: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-4 p-5 sm:p-6">
       <div className="flex items-start gap-3">
         <h2 id={titleId} tabIndex={-1} data-autofocus={autofocus ? "" : undefined} className="min-w-0 flex-1 text-lg leading-snug font-semibold break-words">
           {title}
         </h2>
-        <DialogCloseButton onClose={onClose} />
+        <DialogCloseButton onClose={onClose} disabled={busy} />
       </div>
       {children}
     </div>
@@ -179,7 +195,7 @@ function Footer({ onCancel, submit, pending, disabled = false }: { onCancel: () 
   const tConfirm = useTranslations("Confirm");
   return (
     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-      <Button type="button" variant="ghost" onClick={onCancel}>
+      <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
         {tConfirm("cancel")}
       </Button>
       <Button type="submit" disabled={pending || disabled}>
@@ -258,8 +274,8 @@ function MoveDialog({ jobId, tab, people, open, onClose, onApplied }: DialogProp
   };
 
   return (
-    <ModalDialog open={open} onClose={close} labelledBy={`${id}-title`}>
-      <Frame titleId={`${id}-title`} title={phase.kind === "result" ? t("result.title") : t("moveDialog.title", { count })} onClose={close}>
+    <ModalDialog open={open} onClose={close} labelledBy={`${id}-title`} locked={pending}>
+      <Frame titleId={`${id}-title`} title={phase.kind === "result" ? t("result.title") : t("moveDialog.title", { count })} onClose={close} busy={pending}>
         {phase.kind === "result" && <ResultView phase={phase} resultRef={resultRef} onClose={close} />}
         <div hidden={phase.kind === "result"}>
           <form onSubmit={submit} className="flex flex-col gap-4">
@@ -317,8 +333,8 @@ function RejectDialog({ jobId, job, people, open, onClose, onApplied }: DialogPr
   };
 
   return (
-    <ModalDialog open={open} onClose={close} labelledBy={`${id}-title`}>
-      <Frame titleId={`${id}-title`} title={phase.kind === "result" ? t("result.title") : t("rejectDialog.title", { count })} onClose={close}>
+    <ModalDialog open={open} onClose={close} labelledBy={`${id}-title`} locked={pending}>
+      <Frame titleId={`${id}-title`} title={phase.kind === "result" ? t("result.title") : t("rejectDialog.title", { count })} onClose={close} busy={pending}>
         {phase.kind === "result" && <ResultView phase={phase} resultRef={resultRef} onClose={close} />}
         <div hidden={phase.kind === "result"}>
           <form onSubmit={submit} className="flex flex-col gap-5">
@@ -351,7 +367,7 @@ function MessageDialog({ jobId, people, open, onClose, onApplied }: DialogProps)
   const id = useId();
   const textarea = useRef<HTMLTextAreaElement>(null);
   const [hasText, setHasText] = useState(false);
-  const storageKey = `pistaklero:draft:bulk-message:${jobId}`;
+  const storageKey = bulkDraftKey(jobId, account);
   // A quiénes se les puede escribir: quien bloqueó a la empresa o no tiene perfil disponible se saltea.
   const sendable = people.filter((person) => person.canMessage);
   const skipped = people.filter((person) => !person.canMessage);
@@ -405,8 +421,8 @@ function MessageDialog({ jobId, people, open, onClose, onApplied }: DialogProps)
   };
 
   return (
-    <ModalDialog open={open} onClose={close} labelledBy={`${id}-title`}>
-      <Frame titleId={`${id}-title`} title={phase.kind === "result" ? t("result.title") : t("messageDialog.title", { count })} autofocus={false} onClose={close}>
+    <ModalDialog open={open} onClose={close} labelledBy={`${id}-title`} locked={pending}>
+      <Frame titleId={`${id}-title`} title={phase.kind === "result" ? t("result.title") : t("messageDialog.title", { count })} autofocus={false} onClose={close} busy={pending}>
         {phase.kind === "result" && <ResultView phase={phase} resultRef={resultRef} onClose={close} />}
         <div hidden={phase.kind === "result"}>
           <form onSubmit={submit} className="flex flex-col gap-4">

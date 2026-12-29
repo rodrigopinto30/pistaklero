@@ -41,9 +41,17 @@ async function prepare<T extends z.ZodType<{ account?: string }>>(schema: T, inp
 
 /** El resultado por postulación que contestó la base, o el error de toda la tanda. */
 function finish(data: unknown, error: { message?: string } | null, { refreshPage }: { refreshPage: boolean }): BulkActionResult {
-  if (error) return failed(bulkErrorCode(error));
+  if (error) {
+    const code = bulkErrorCode(error);
+    // Solo el código de error: nada de textos, nombres ni ids.
+    if (code === "unknown") console.error("Falló una acción masiva sobre postulantes", { code: (error as { code?: string }).code ?? null });
+    return failed(code);
+  }
   const rows = bulkRowsSchema.safeParse(data);
-  if (!rows.success) return failed("unknown");
+  if (!rows.success) {
+    console.error("Una acción masiva sobre postulantes devolvió una respuesta con otra forma");
+    return failed("unknown");
+  }
   // Lo que hayan encolado las funciones sale apenas termina la respuesta (como con las acciones de a una).
   scheduleOutboxFlush();
   if (refreshPage) refresh();

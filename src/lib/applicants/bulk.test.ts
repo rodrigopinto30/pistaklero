@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BULK_RESULTS,
+  bulkDraftKey,
   bulkErrorCode,
   bulkMessageSchema,
   bulkMoveSchema,
@@ -166,5 +167,19 @@ describe("resumen del resultado", () => {
     expect(bulkRowsSchema.safeParse([{ application_id: ids(1)[0], result: "ok" }]).success, "fila válida").toBe(true);
     expect(bulkRowsSchema.safeParse([{ application_id: ids(1)[0], result: "inventado" }]).success, "motivo desconocido").toBe(false);
     expect(BULK_RESULTS, "los motivos que conoce la interfaz").toEqual(["ok", "not_found", "invalid_transition", "closed", "unavailable", "rate_limited"]);
+  });
+});
+
+describe("borrador del mensaje", () => {
+  it("es distinto para cada cuenta y para cada oferta", () => {
+    const other = "11111111-2222-4333-8444-555555555555";
+    expect(bulkDraftKey(job, "cuenta-a")).not.toBe(bulkDraftKey(job, "cuenta-b"));
+    expect(bulkDraftKey(job, "cuenta-a")).not.toBe(bulkDraftKey(other, "cuenta-a"));
+    expect(bulkDraftKey(job, "cuenta-a")).toBe(bulkDraftKey(job, "cuenta-a"));
+  });
+
+  it("sin cuenta conocida usa una clave propia, que no choca con ninguna cuenta", () => {
+    expect(bulkDraftKey(job, null)).toBe(bulkDraftKey(job, undefined));
+    expect(bulkDraftKey(job, null)).not.toBe(bulkDraftKey(job, "cuenta-a"));
   });
 });

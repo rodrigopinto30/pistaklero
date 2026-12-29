@@ -159,3 +159,11 @@ export function summarizeBulk(rows: readonly { application_id: string; result: B
 
 /** Lo que devuelven las acciones al navegador. */
 export type BulkActionResult = { status: "done"; summary: BulkSummary } | { status: "error"; code: BulkErrorCode };
+
+/**
+ * Dónde se guarda el borrador del mensaje a varias personas: por oferta y por cuenta. Si en la misma pestaña sale una
+ * persona del equipo y entra otra, la segunda no ve (ni manda con su nombre) lo que había escrito la primera.
+ */
+export function bulkDraftKey(jobId: string, account: string | null | undefined): string {
+  return `pistaklero:draft:bulk-message:${account ?? "sin-cuenta"}:${jobId}`;
+}

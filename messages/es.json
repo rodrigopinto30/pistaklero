@@ -1193,7 +1193,7 @@
       "count": "{count, plural, =0 {Ninguna persona elegida} one {# persona elegida} other {# personas elegidas}}",
       "countLimit": "Elegiste el máximo de {max} personas por vez.",
       "close": "Cerrar",
-      "sending": "Enviando…",
+      "sending": "Procesando…",
       "people": "Ver quiénes ({count})",
       "buttons": {
         "move": "Mover",
@@ -1224,15 +1224,15 @@
         "description": "Cada persona recibe el mensaje en su propia conversación, en privado: no ve a quién más se lo mandaste.",
         "label": "Mensaje",
         "hint": "Hasta {max} caracteres.",
-        "skipped": "No se les puede escribir a {names}: se las saltea.",
+        "skipped": "Se saltea a {names}: no se les puede escribir.",
         "none": "A ninguna de las personas elegidas se les puede escribir.",
         "submit": "Enviar a {count, plural, one {# persona} other {# personas}}",
         "done": "{count, plural, one {Se envió el mensaje a # persona} other {Se envió el mensaje a # personas}}."
       },
       "result": {
         "title": "Resultado",
-        "partial": "Se hizo con {done} de {total} personas. Con {failed, plural, one {# persona} other {# personas}} no se pudo:",
-        "noticePartial": "Se hizo con {done} de {total} personas; con {failed, plural, one {# persona} other {# personas}} no se pudo.",
+        "partial": "Se hizo con {done} de {total} personas. No se pudo con {failed, plural, one {# persona} other {# personas}}:",
+        "noticePartial": "Se hizo con {done} de {total} personas; no se pudo con {failed, plural, one {# persona} other {# personas}}.",
         "retry": "Llegaste al límite de mensajes por hora. {count, plural, one {Sigue elegida # persona} other {Siguen elegidas # personas}}: probá de nuevo más tarde.",
         "reasons": {
           "not_found": "ya no está en esta oferta",

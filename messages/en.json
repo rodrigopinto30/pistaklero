@@ -1193,7 +1193,7 @@
       "count": "{count, plural, =0 {No one selected} one {# person selected} other {# people selected}}",
       "countLimit": "You selected the maximum of {max} people at a time.",
       "close": "Close",
-      "sending": "Sending…",
+      "sending": "Working…",
       "people": "See who ({count})",
       "buttons": {
         "move": "Move",
@@ -1208,7 +1208,7 @@
         "title": "Move {count, plural, one {# person} other {# people}}",
         "stage": "Move to",
         "description": "Each person moves to the chosen stage and sees the update on the site.",
-        "confirm": "You're about to move {count, plural, one {# person} other {# people}} to “{stage}”. A stage can't be undone afterwards.",
+        "confirm": "You're about to move {count, plural, one {# person} other {# people}} to “{stage}”. They can't be moved back to an earlier stage afterwards.",
         "submit": "Move {count, plural, one {# person} other {# people}}",
         "done": "{count, plural, one {# person moved} other {# people moved}} to “{stage}”. They can already see the update on the site."
       },
@@ -1224,7 +1224,7 @@
         "description": "Each person gets the message in their own private conversation and can't see who else received it.",
         "label": "Message",
         "hint": "Up to {max} characters.",
-        "skipped": "You can't message {names}: they'll be skipped.",
+        "skipped": "{names} can't be messaged, so they'll be skipped.",
         "none": "None of the selected people can be messaged.",
         "submit": "Send to {count, plural, one {# person} other {# people}}",
         "done": "{count, plural, one {Message sent to # person} other {Message sent to # people}}."
