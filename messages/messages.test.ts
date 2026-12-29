@@ -30,3 +30,24 @@ describe("traducciones", () => {
     expect(empty).toEqual([]);
   });
 });
+
+// Los emails de cambio de etapa están apagados (bandera `status_emails` en la base): ningún texto puede prometer uno.
+// Al prenderla, estos textos se cambian junto con el valor de la bandera.
+describe("textos que no prometen emails de cambio de etapa", () => {
+  const keys = [
+    "Toasts.statusUpdated",
+    "Feedback.messageHint",
+    "Feedback.messageHintCancelled",
+    "Feedback.messageHintBulk",
+    "Settings.preferences.notificationsHint",
+    "Applicants.bulk.moveDialog.description",
+    "Applicants.bulk.moveDialog.done",
+    "Applicants.bulk.rejectDialog.done",
+  ];
+
+  it.each(Object.entries(catalogs))("en %s no mencionan emails ni correos", (_, catalog) => {
+    const promising = keys.filter((key) => /e-?mail|correo/i.test(catalog.get(key) ?? "")).sort();
+    expect(promising).toEqual([]);
+    expect(keys.filter((key) => !catalog.has(key))).toEqual([]);
+  });
+});

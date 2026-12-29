@@ -163,8 +163,9 @@ export async function duplicateJob(formData: FormData) {
 
 /**
  * Finalizar la búsqueda (definitivo): cubrimos el puesto o la cancelamos. La base cierra las
- * postulaciones abiertas como "Búsqueda finalizada" y le avisa a cada persona (campana y email), con
- * la devolución: qué se priorizó (si se cubrió el puesto) y el mensaje.
+ * postulaciones abiertas como "Búsqueda finalizada" y le avisa a cada persona en la campana, con la
+ * devolución (qué se priorizó, si se cubrió el puesto, y el mensaje) que ve en Mis postulaciones. El email de
+ * ese aviso solo se encola si la bandera `status_emails` de la base está prendida (hoy apagada).
  */
 export async function endJobSearch(formData: FormData) {
   const member = await requireMember();

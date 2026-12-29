@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(20);
+select plan(23);
 
 -- Una empresa, una candidata pública, una "solo empresas" que se postuló y una oculta.
 select tests.create_user('rrhh@mensajes.pgtap.test') as rrhh \gset
@@ -74,6 +74,31 @@ select is((select count(*)::int from public.message_reports where message_id = :
 select tests.authenticate_as(:'rrhh');
 select throws_ok(format($$select public.post_message(%L, '¿Seguís ahí?')$$, :'conv'), 'P0001', 'not_available', 'con un bloqueo no se puede escribir');
 select ok(not public.can_i_message(:'pub'), 'ni arrancar otra conversación');
+reset role;
+
+-- Tope de 20 conversaciones nuevas por día: los postulantes de la propia empresa no cuentan, y solo en ese sentido.
+select tests.create_profile('post2@mensajes.pgtap.test', 'candidate') as post2 \gset
+select tests.create_profile('pub2@mensajes.pgtap.test', 'candidate') as pub2 \gset
+select tests.create_profile('rrhh2@mensajes.pgtap.test', 'recruiter') as rrhh2 \gset
+insert into public.people (user_id, first_name, last_name) values (:'post2', 'Pablo', 'Post'), (:'pub2', 'Pili', 'Pub'), (:'rrhh2', 'Rosa', 'Otra');
+-- rrhh2 integra la misma empresa donde `emp` se postuló, y no tienen conversación: si la excepción fuera en los dos
+-- sentidos, a `emp` no le contaría para el tope al escribirle a rrhh2.
+insert into public.company_members (company_id, user_id, member_role) values (:'company', :'rrhh2', 'member');
+insert into public.candidates (user_id, slug, headline, visibility) values
+  (:'post2', 'post2-mensajes-pgtap', 'Datos', 'companies_only'),
+  (:'pub2', 'pub2-mensajes-pgtap', 'Datos', 'public');
+insert into public.applications (job_id, candidate_id) values (:'job', :'post2');
+insert into public.conversations (pair_key, started_by) select 'relleno-empresa:' || g, :'rrhh' from generate_series(1, 20) g;
+select tests.authenticate_as(:'rrhh');
+select throws_ok(format($$select public.start_conversation(%L, 'Hola')$$, :'pub2'), 'P0001', 'rate_limited',
+  'con 20 conversaciones nuevas hoy, la empresa no puede escribirle a otra persona que no se postuló');
+select lives_ok(format($$select public.start_conversation(%L, 'Hola, gracias por postularte')$$, :'post2'),
+  'pero sí a quien se postuló a su empresa: no cuenta en el tope');
+reset role;
+insert into public.conversations (pair_key, started_by) select 'relleno-candidata:' || g, :'emp' from generate_series(1, 20) g;
+select tests.authenticate_as(:'emp');
+select throws_ok(format($$select public.start_conversation(%L, 'Hola')$$, :'rrhh2'), 'P0001', 'rate_limited',
+  'una candidata con 20 conversaciones nuevas sigue limitada aunque le escriba a una empresa donde se postuló');
 reset role;
 
 select * from finish();

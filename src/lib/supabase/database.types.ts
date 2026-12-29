@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "applicant_evaluations": {
+            "app_flags": {
+                  Row: {
+                    "enabled": boolean,"name": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "enabled"?: boolean,"name": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "enabled"?: boolean,"name"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"applicant_evaluations": {
                   Row: {
                     "application_id": string,"author_id": string | null,"created_at": string,"criteria": NonNullable<Json>,"id": string,"rating": number,"updated_at": string
                   }
@@ -675,14 +689,14 @@ isOneToOne: false
                   ]
                 },"email_outbox": {
                   Row: {
-                    "attempts": number,"created_at": string,"dedupe_key": string | null,"id": number,"last_error": string | null,"locale": Database["public"]['Enums']["app_locale"],"next_attempt_at": string,"payload": NonNullable<Json>,"sent_at": string | null,"status": Database["public"]['Enums']["email_status"],"template": string,"to_email": string,"to_user_id": string | null
+                    "attempts": number,"bulk": boolean,"created_at": string,"dedupe_key": string | null,"id": number,"last_error": string | null,"locale": Database["public"]['Enums']["app_locale"],"next_attempt_at": string,"payload": NonNullable<Json>,"sent_at": string | null,"status": Database["public"]['Enums']["email_status"],"template": string,"to_email": string,"to_user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"created_at"?: string,"dedupe_key"?: string | null,"id"?: never,"last_error"?: string | null,"locale"?: Database["public"]['Enums']["app_locale"],"next_attempt_at"?: string,"payload"?: NonNullable<Json>,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["email_status"],"template": string,"to_email": string,"to_user_id"?: string | null
+                    "attempts"?: number,"bulk"?: boolean,"created_at"?: string,"dedupe_key"?: string | null,"id"?: never,"last_error"?: string | null,"locale"?: Database["public"]['Enums']["app_locale"],"next_attempt_at"?: string,"payload"?: NonNullable<Json>,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["email_status"],"template": string,"to_email": string,"to_user_id"?: string | null
                   }
                   Update: {
-                    "attempts"?: number,"created_at"?: string,"dedupe_key"?: string | null,"id"?: never,"last_error"?: string | null,"locale"?: Database["public"]['Enums']["app_locale"],"next_attempt_at"?: string,"payload"?: NonNullable<Json>,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["email_status"],"template"?: string,"to_email"?: string,"to_user_id"?: string | null
+                    "attempts"?: number,"bulk"?: boolean,"created_at"?: string,"dedupe_key"?: string | null,"id"?: never,"last_error"?: string | null,"locale"?: Database["public"]['Enums']["app_locale"],"next_attempt_at"?: string,"payload"?: NonNullable<Json>,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["email_status"],"template"?: string,"to_email"?: string,"to_user_id"?: string | null
                   }
                   Relationships: [
                     
@@ -1438,6 +1452,9 @@ isOneToOne: false
               "application_id": string,"level_counts": (number)[],"my_rating": number,"notes_count": number
             }[]
                            },
+"applied_to_company":
+{ Args: { "p_candidate": string,"p_company": string }; Returns: boolean
+                           },
 "applied_to_job":
 { Args: { "p_job_id": string }; Returns: boolean
                            },
@@ -1458,6 +1475,24 @@ isOneToOne: false
                            },
 "block_user":
 { Args: { "p_user_id": string }; Returns: undefined
+                           },
+"bulk_change_application_status":
+{ Args: { "p_application_ids": (string)[],"p_job_id": string,"p_to": Database["public"]['Enums']["application_status"] }; Returns: {
+              "application_id": string,"result": string
+            }[]
+                           },
+"bulk_check":
+{ Args: { "p_application_ids": (string)[],"p_job_id": string }; Returns: (string)[]
+                           },
+"bulk_message_applicants":
+{ Args: { "p_application_ids": (string)[],"p_body": string,"p_job_id": string }; Returns: {
+              "application_id": string,"result": string
+            }[]
+                           },
+"bulk_reject_applications":
+{ Args: { "p_application_ids": (string)[],"p_criteria": (string)[],"p_job_id": string,"p_message": string,"p_skills": (string)[] }; Returns: {
+              "application_id": string,"result": string
+            }[]
                            },
 "can_download_application_cv":
 { Args: { "p_application_id": string }; Returns: boolean
@@ -1510,6 +1545,7 @@ isOneToOne: false
 "claim_email_batch":
 { Args: { "p_limit": number }; Returns: {
               "attempts": number,
+"bulk": boolean,
 "created_at": string,
 "dedupe_key": string | null,
 "id": number,
@@ -1638,6 +1674,9 @@ isOneToOne: false
                            },
 "finish_job_search":
 { Args: { "p_criteria": (string)[],"p_job_id": string,"p_message": string,"p_reason": Database["public"]['Enums']["search_end_reason"],"p_skills": (string)[] }; Returns: number
+                           },
+"flag_enabled":
+{ Args: { "p_name": string }; Returns: boolean
                            },
 "has_applied_to_my_company":
 { Args: { "p_candidate_id": string }; Returns: boolean

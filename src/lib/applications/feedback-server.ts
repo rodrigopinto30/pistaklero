@@ -8,10 +8,23 @@ type JobForFeedback = { area: string | null; language: string; job_requirements:
  * sugerencias de su área, criterios de la lista fija, entre 1 y 5 en total. null si no cumple.
  */
 export function parseFeedback(formData: FormData, job: JobForFeedback): { skills: string[]; criteria: FeedbackCriterion[] } | null {
+  return parseFeedbackValues(
+    formData.getAll("skills").filter((v): v is string => typeof v === "string"),
+    formData.getAll("criteria").filter((v): v is string => typeof v === "string"),
+    job
+  );
+}
+
+/** Lo mismo que `parseFeedback`, para quien ya tiene las listas (por ejemplo las acciones masivas). */
+export function parseFeedbackValues(
+  rawSkills: string[],
+  rawCriteria: string[],
+  job: JobForFeedback
+): { skills: string[]; criteria: FeedbackCriterion[] } | null {
   const language = job.language === "en" ? "en" : "es";
   const allowed = allowedSkills(job.area, language, job.job_requirements);
-  const skills = [...new Set(formData.getAll("skills").filter((v): v is string => typeof v === "string"))];
-  const criteria = [...new Set(formData.getAll("criteria").filter((v): v is string => typeof v === "string"))];
+  const skills = [...new Set(rawSkills)];
+  const criteria = [...new Set(rawCriteria)];
   if (!skills.every((s) => allowed.has(s))) return null;
   if (!criteria.every((c) => (FEEDBACK_CRITERIA as readonly string[]).includes(c))) return null;
   const total = skills.length + criteria.length;

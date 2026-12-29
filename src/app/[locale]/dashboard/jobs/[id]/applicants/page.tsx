@@ -144,6 +144,21 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
       questions={choiceQuestions.map((q) => ({ id: q.id, prompt: q.prompt, options: q.options ?? [] }))}
       salaryFilter={jobSalary.min != null || jobSalary.max != null}
       metas={metas}
+      // Acciones masivas de la pestaña que se ve (Cerradas no tiene): nombre y si se le puede escribir de cada postulación.
+      // Quien bloqueó a la empresa llega sin perfil: se puede mover o descartar, pero no escribirle.
+      bulk={
+        tab === "closed"
+          ? undefined
+          : {
+              job: feedbackJob,
+              people: Object.fromEntries(
+                visible.map((application) => [
+                  application.id,
+                  { name: application.candidates?.people?.full_name ?? t("unavailable"), canMessage: Boolean(application.candidates) },
+                ])
+              ),
+            }
+      }
       cards={Object.fromEntries(
         visible.map((application) => {
           const candidate = application.candidates;

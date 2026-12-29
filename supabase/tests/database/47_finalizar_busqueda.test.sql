@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(16);
+select plan(18);
 
 select tests.create_user('rrhh@fin.pgtap.test') as owner \gset
 select tests.authenticate_as(:'owner');
@@ -37,6 +37,8 @@ select tests.authenticate_as(:'ana');
 select throws_ok(format($$select public.end_job_search(%L, 'filled')$$, :'job'), 'P0001', 'not_authorized', 'solo la empresa la finaliza');
 reset role;
 
+-- Con la bandera de emails de etapa prendida (dentro de esta transacción), el cierre manda su email con cómo terminó.
+update public.app_flags set enabled = true where name = 'status_emails';
 select tests.authenticate_as(:'owner');
 select is(public.end_job_search(:'job', 'filled'), 1, 'cierra solo las postulaciones abiertas');
 select is((select status from public.jobs where id = :'job'), 'ended'::public.job_status, 'la oferta queda finalizada');
@@ -62,12 +64,17 @@ select tests.authenticate_as(:'otra');
 select is((select count(*)::int from public.jobs where id = :'job'), 0, 'quien no se postuló no la ve');
 reset role;
 
--- Eliminar una oferta también finaliza la búsqueda (como cancelada).
+-- Eliminar una oferta también finaliza la búsqueda (como cancelada). Con la bandera como la deja la migración
+-- (apagada) no sale ningún email: la persona se entera por la campana.
+update public.app_flags set enabled = false where name = 'status_emails';
 select tests.authenticate_as(:'owner');
 select public.delete_my_job(:'job2');
 reset role;
 select is((select status from public.applications where id = :'open_app2'), 'job_closed'::public.application_status, 'eliminar la oferta cierra sus postulaciones');
 select is((select end_reason from public.jobs where id = :'job2'), 'cancelled'::public.search_end_reason, 'y la búsqueda queda cancelada');
+select is((select count(*)::int from public.email_outbox where dedupe_key = 'status:' || :'open_app2' || ':job_closed'), 0, 'con la bandera apagada, sin email');
+select ok(exists (select 1 from public.notifications where user_id = :'ana' and kind = 'application_status' and data->>'status' = 'job_closed' and data->>'job_title' <> ''),
+  'pero le llega el aviso en la campana');
 
 select * from finish();
 rollback;

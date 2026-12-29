@@ -1,7 +1,7 @@
 begin;
 \ir ../support/helpers.inc
 
-select plan(18);
+select plan(23);
 
 select tests.create_user('rrhh@pipe.pgtap.test') as owner \gset
 select tests.authenticate_as(:'owner');
@@ -41,8 +41,12 @@ select tests.authenticate_as(:'owner');
 select lives_ok(format($$select public.change_application_status(%L, 'shortlisted')$$, :'application'), 'la preselecciona');
 reset role;
 select isnt((select first_response_at from public.applications where id = :'application'), null, 'preseleccionar sí es una respuesta');
-select is((select locale from public.email_outbox where dedupe_key = 'status:' || :'application' || ':shortlisted'), 'en'::public.app_locale,
-  'se encola el aviso en el idioma de la candidata');
+select is((select count(*)::int from public.email_outbox where dedupe_key = 'status:' || :'application' || ':shortlisted'), 0,
+  'con la bandera apagada no se encola ningún email de etapa');
+select is((select count(*)::int from public.notifications where user_id = :'ana' and kind = 'application_status' and data->>'status' = 'shortlisted'), 1,
+  'pero la candidata se entera por la campana de que la preseleccionaron');
+-- Prendida (dentro de esta transacción, que se deshace), el aviso por email sale en el idioma de la candidata, como siempre.
+update public.app_flags set enabled = true where name = 'status_emails';
 
 select tests.authenticate_as(:'owner');
 select throws_ok(format($$select public.change_application_status(%L, 'rejected', 'Gracias por postularte.')$$, :'application'), 'P0001', 'reason_required',
@@ -54,6 +58,11 @@ select throws_ok(format($$select public.change_application_status(%L, 'interview
   'una postulación cerrada no se reabre');
 reset role;
 
+select is((select locale from public.email_outbox where dedupe_key = 'status:' || :'application' || ':rejected'), 'en'::public.app_locale,
+  'con la bandera prendida se encola el aviso en el idioma de la candidata');
+select is((select count(*)::int from public.notifications where user_id = :'ana' and kind = 'application_status' and data->>'status' = 'rejected'), 1,
+  'y descartar también avisa en la campana (No seleccionada)');
+update public.app_flags set enabled = false where name = 'status_emails';
 select is((select rejection_message from public.applications where id = :'application'), 'Gracias por postularte. Elegimos otro perfil.',
   'el mensaje queda guardado');
 select is((select array_agg(to_status::text order by created_at) from public.application_events where application_id = :'application'),
@@ -70,6 +79,9 @@ reset role;
 select tests.authenticate_as(:'owner');
 select lives_ok(format($$select public.change_application_status(%L, 'hired')$$, :'second'), 'se puede contratar directo');
 reset role;
+select ok(exists (select 1 from public.notifications n join public.applications a on a.candidate_id = n.user_id
+                  where a.id = :'second' and n.kind = 'application_status' and n.data->>'status' = 'hired'), 'contratar avisa en la campana (Contratada)');
+select is((select count(*)::int from public.email_outbox where dedupe_key = 'status:' || :'second' || ':hired'), 0, 'y con la bandera apagada, sin email');
 
 select * from finish();
 rollback;

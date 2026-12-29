@@ -12,7 +12,10 @@ const schema = z.object({
   to: z.enum(["shortlisted", "interview", "hired"]),
 });
 
-/** Avanza una postulación de etapa. La base valida la transición y avisa a la candidata. */
+/**
+ * Avanza una postulación de etapa. La base valida la transición y avisa a la candidata en la campana; el email de
+ * ese aviso solo se encola si la bandera `status_emails` de la base está prendida (hoy apagada).
+ */
 export async function changeApplicationStatus(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = schema.safeParse({ applicationId: formData.get("applicationId"), to: formData.get("to") });
   if (!parsed.success) return errorState({}, {}, "unknown");
@@ -56,7 +59,7 @@ export async function rejectApplication(_prev: FormState, formData: FormData): P
   });
   if (error) return errorState({ message }, {}, "unknown");
 
-  // La función encoló el aviso por email: se envía apenas termina la respuesta.
+  // Si la bandera de emails de etapa está prendida, la función encoló el aviso: se envía apenas termina la respuesta.
   scheduleOutboxFlush();
   refresh();
   return successState();
