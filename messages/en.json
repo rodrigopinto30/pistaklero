@@ -1183,6 +1183,76 @@
       "errors": {
         "limit": "You've reached the note limit for this application or for the last 24 hours. What you wrote is still here."
       }
+    },
+    "bulk": {
+      "barLabel": "Actions on several people",
+      "selectAll": "Select everyone shown",
+      "selectFirst": "Select the first {max}",
+      "chooseCard": "Select",
+      "choosePerson": "Select {name}",
+      "count": "{count, plural, =0 {No one selected} one {# person selected} other {# people selected}}",
+      "countLimit": "You selected the maximum of {max} people at a time.",
+      "close": "Close",
+      "sending": "Sending…",
+      "people": "See who ({count})",
+      "buttons": {
+        "move": "Move",
+        "reject": "Reject",
+        "message": "Message"
+      },
+      "stages": {
+        "shortlisted": "Shortlisted",
+        "interview": "Interview"
+      },
+      "moveDialog": {
+        "title": "Move {count, plural, one {# person} other {# people}}",
+        "stage": "Move to",
+        "description": "Each person moves to the chosen stage and sees the update on the site.",
+        "confirm": "You're about to move {count, plural, one {# person} other {# people}} to “{stage}”. A stage can't be undone afterwards.",
+        "submit": "Move {count, plural, one {# person} other {# people}}",
+        "done": "{count, plural, one {# person moved} other {# people moved}} to “{stage}”. They can already see the update on the site."
+      },
+      "rejectDialog": {
+        "title": "Reject {count, plural, one {# person} other {# people}}",
+        "description": "Tell them what was prioritized for this role: everyone gets the same feedback, along with the message.",
+        "warning": "Each person is rejected separately and this can't be undone.",
+        "submit": "Reject {count, plural, one {# person} other {# people}}",
+        "done": "{count, plural, one {# person was rejected} other {# people were rejected}}. They can already see the update and the feedback on the site."
+      },
+      "messageDialog": {
+        "title": "Message {count, plural, one {# person} other {# people}}",
+        "description": "Each person gets the message in their own private conversation and can't see who else received it.",
+        "label": "Message",
+        "hint": "Up to {max} characters.",
+        "skipped": "You can't message {names}: they'll be skipped.",
+        "none": "None of the selected people can be messaged.",
+        "submit": "Send to {count, plural, one {# person} other {# people}}",
+        "done": "{count, plural, one {Message sent to # person} other {Message sent to # people}}."
+      },
+      "result": {
+        "title": "Result",
+        "partial": "Done for {done} of {total} people. It didn't work for {failed, plural, one {# person} other {# people}}:",
+        "noticePartial": "Done for {done} of {total} people; it didn't work for {failed, plural, one {# person} other {# people}}.",
+        "retry": "You reached the hourly message limit. {count, plural, one {# person is} other {# people are}} still selected: try again later.",
+        "reasons": {
+          "not_found": "is no longer on this job",
+          "invalid_transition": "was already at that stage or the application is closed",
+          "closed": "the application is closed",
+          "unavailable": "it couldn't be done for this person",
+          "rate_limited": "message limit reached"
+        }
+      },
+      "errors": {
+        "invalid_selection": "Select between 1 and {max} people.",
+        "not_found": "This job is no longer available.",
+        "invalid_transition": "They can't be moved to that stage.",
+        "feedback_required": "Choose at least one option.",
+        "invalid_feedback": "Check what you ticked and try again.",
+        "message_too_long": "The message is too long.",
+        "invalid_body": "Write a message (up to {max} characters).",
+        "account_changed": "Nothing was done: in another tab you signed in with a different account. Reload the page to continue.",
+        "unknown": "It couldn't be completed. Check how the people ended up and try again."
+      }
     }
   },
   "Report": {
@@ -1436,9 +1506,9 @@
     "preferences": {
       "title": "Preferences",
       "emailLocale": "Email language",
-      "emailLocaleHint": "Notifications about your applications or your team arrive in this language.",
+      "emailLocaleHint": "The emails we send you arrive in this language.",
       "notifications": "Optional emails",
-      "notificationsHint": "The daily summary of new applications and reminders to companies. Notices about your applications or your team always arrive."
+      "notificationsHint": "The daily summary of new applications and reminders to companies. Changes to your applications always show in your notifications."
     },
     "data": {
       "title": "Your data",
@@ -1514,7 +1584,7 @@
         },
         "purpose": {
           "title": "What we use it for",
-          "body": "So you can apply or post jobs, and to email you about changes to your applications or your team. We don't sell data or use it for advertising."
+          "body": "So you can apply or post jobs, and to let you know about changes to your applications or your team, on the site or by email. We don't sell data or use it for advertising."
         },
         "visibility": {
           "title": "Who sees what",
@@ -1720,7 +1790,7 @@
     "techAdded": "Technology added.",
     "logoUpdated": "Logo updated.",
     "photoUpdated": "Profile photo updated.",
-    "statusUpdated": "Status updated: we emailed them.",
+    "statusUpdated": "Status updated: we let them know on the site.",
     "jobSaved": "Job saved.",
     "published": "Job published.",
     "coverUpdated": "Cover updated.",
@@ -2978,6 +3048,7 @@
   "Feedback": {
     "legend": "What did you prioritize for this role?",
     "hint": "Choose 1 to {max}. We'll write the message from them, so the person knows why they didn't move forward.",
+    "hintBulk": "Choose 1 to {max}. We build the message from them, so each person knows why they didn't move forward.",
     "hintFilled": "Choose 1 to {max}. We'll write a single message for everyone still in the process.",
     "groups": {
       "requirements": "Job requirements",
@@ -3001,8 +3072,10 @@
     "required": "Choose at least one option.",
     "message": "Message to the person",
     "messageMany": "Message to everyone still in the process",
-    "messageHint": "It's written from what you checked, in the job's language, and sent by email. You can edit it; up to 1000 characters.",
-    "messageHintCancelled": "Everyone still in the process gets it by email. You can edit it; up to 1000 characters.",
+    "messageBulk": "Message for everyone",
+    "messageHint": "It's written from what you checked, in the job's language, and they see it in their application. You can edit it; up to 1000 characters.",
+    "messageHintBulk": "It's written from what you checked, in the job's language, and each person sees it in their application. You can edit it; up to 1000 characters.",
+    "messageHintCancelled": "Everyone still in the process sees it in their application. You can edit it; up to 1000 characters.",
     "regenerate": "Rewrite the message"
   }
 }

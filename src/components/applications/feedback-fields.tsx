@@ -30,7 +30,20 @@ const chip =
  * Si la empresa edita el mensaje, tildar no se lo pisa: aparece "Volver a armar el mensaje".
  * Con "cancelled" (búsqueda cancelada) no hay casillas: solo el mensaje.
  */
-export function FeedbackFields({ idPrefix, mode, job, invalid = false }: { idPrefix: string; mode: FeedbackMode; job: FeedbackJob; invalid?: boolean }) {
+export function FeedbackFields({
+  idPrefix,
+  mode,
+  job,
+  invalid = false,
+  many = false,
+}: {
+  idPrefix: string;
+  mode: FeedbackMode;
+  job: FeedbackJob;
+  invalid?: boolean;
+  /** Descartar a varias personas a la vez: el rótulo y las ayudas hablan de «cada persona» y no de «la persona». */
+  many?: boolean;
+}) {
   const t = useTranslations("Feedback");
   const tAreas = useTranslations("Areas");
   const [skills, setSkills] = useState<string[]>([]);
@@ -118,7 +131,7 @@ export function FeedbackFields({ idPrefix, mode, job, invalid = false }: { idPre
         >
           <legend className="mb-1 font-medium">{t("legend")}</legend>
           <p id={`${idPrefix}-fb-hint`} className="-mt-2 text-sm text-muted-foreground">
-            {t(mode === "filled" ? "hintFilled" : "hint", { max: MAX_FEEDBACK })}
+            {t(mode === "filled" ? "hintFilled" : many ? "hintBulk" : "hint", { max: MAX_FEEDBACK })}
           </p>
           {job.requirements.length > 0 &&
             group(
@@ -155,7 +168,7 @@ export function FeedbackFields({ idPrefix, mode, job, invalid = false }: { idPre
 
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <Label htmlFor={`${idPrefix}-message`}>{t(mode === "reject" ? "message" : "messageMany")}</Label>
+          <Label htmlFor={`${idPrefix}-message`}>{t(mode === "reject" ? (many ? "messageBulk" : "message") : "messageMany")}</Label>
           {custom !== null && custom !== generated && (
             <button
               type="button"
@@ -177,7 +190,7 @@ export function FeedbackFields({ idPrefix, mode, job, invalid = false }: { idPre
           className="min-h-40"
         />
         <p id={`${idPrefix}-message-hint`} className="text-sm text-muted-foreground">
-          {t(asks ? "messageHint" : "messageHintCancelled")}
+          {t(asks ? (many ? "messageHintBulk" : "messageHint") : "messageHintCancelled")}
         </p>
       </div>
     </div>

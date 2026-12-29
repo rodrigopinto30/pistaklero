@@ -1183,6 +1183,76 @@
       "errors": {
         "limit": "Llegaste al límite de notas de esta postulación o de las últimas 24 horas. Lo que escribiste sigue acá."
       }
+    },
+    "bulk": {
+      "barLabel": "Acciones sobre varias personas",
+      "selectAll": "Elegir todas las que se ven",
+      "selectFirst": "Elegir las primeras {max}",
+      "chooseCard": "Elegir",
+      "choosePerson": "Elegir a {name}",
+      "count": "{count, plural, =0 {Ninguna persona elegida} one {# persona elegida} other {# personas elegidas}}",
+      "countLimit": "Elegiste el máximo de {max} personas por vez.",
+      "close": "Cerrar",
+      "sending": "Enviando…",
+      "people": "Ver quiénes ({count})",
+      "buttons": {
+        "move": "Mover",
+        "reject": "Descartar",
+        "message": "Escribir"
+      },
+      "stages": {
+        "shortlisted": "Preseleccionadas",
+        "interview": "Entrevista"
+      },
+      "moveDialog": {
+        "title": "Mover a {count, plural, one {# persona} other {# personas}}",
+        "stage": "Mover a",
+        "description": "Cada persona pasa a la etapa elegida y ve el aviso en el sitio.",
+        "confirm": "Vas a mover {count, plural, one {a # persona} other {a # personas}} a «{stage}». Después no se puede volver a una etapa anterior.",
+        "submit": "Mover {count, plural, one {a # persona} other {a # personas}}",
+        "done": "{count, plural, one {Pasó # persona} other {Pasaron # personas}} a «{stage}». Ya {count, plural, one {tiene} other {tienen}} el aviso en el sitio."
+      },
+      "rejectDialog": {
+        "title": "Descartar a {count, plural, one {# persona} other {# personas}}",
+        "description": "Contá qué priorizaron para este puesto: cada persona recibe la misma devolución, junto con el mensaje.",
+        "warning": "Se descarta a cada persona por separado y no se puede deshacer.",
+        "submit": "Descartar {count, plural, one {a # persona} other {a # personas}}",
+        "done": "{count, plural, one {Se descartó a # persona} other {Se descartó a # personas}}. Ya {count, plural, one {tiene} other {tienen}} el aviso y la devolución en el sitio."
+      },
+      "messageDialog": {
+        "title": "Escribir a {count, plural, one {# persona} other {# personas}}",
+        "description": "Cada persona recibe el mensaje en su propia conversación, en privado: no ve a quién más se lo mandaste.",
+        "label": "Mensaje",
+        "hint": "Hasta {max} caracteres.",
+        "skipped": "No se les puede escribir a {names}: se las saltea.",
+        "none": "A ninguna de las personas elegidas se les puede escribir.",
+        "submit": "Enviar a {count, plural, one {# persona} other {# personas}}",
+        "done": "{count, plural, one {Se envió el mensaje a # persona} other {Se envió el mensaje a # personas}}."
+      },
+      "result": {
+        "title": "Resultado",
+        "partial": "Se hizo con {done} de {total} personas. Con {failed, plural, one {# persona} other {# personas}} no se pudo:",
+        "noticePartial": "Se hizo con {done} de {total} personas; con {failed, plural, one {# persona} other {# personas}} no se pudo.",
+        "retry": "Llegaste al límite de mensajes por hora. {count, plural, one {Sigue elegida # persona} other {Siguen elegidas # personas}}: probá de nuevo más tarde.",
+        "reasons": {
+          "not_found": "ya no está en esta oferta",
+          "invalid_transition": "ya estaba en esa etapa o su postulación se cerró",
+          "closed": "su postulación está cerrada",
+          "unavailable": "no se pudo con esta persona",
+          "rate_limited": "se llegó al límite de mensajes"
+        }
+      },
+      "errors": {
+        "invalid_selection": "Elegí entre 1 y {max} personas.",
+        "not_found": "Esta oferta ya no está disponible.",
+        "invalid_transition": "No se puede pasar a esa etapa.",
+        "feedback_required": "Elegí al menos una opción.",
+        "invalid_feedback": "Revisá lo que tildaste e intentá de nuevo.",
+        "message_too_long": "El mensaje es demasiado largo.",
+        "invalid_body": "Escribí un mensaje (hasta {max} caracteres).",
+        "account_changed": "No se hizo nada: en otra pestaña entraste con otra cuenta. Recargá la página para seguir.",
+        "unknown": "No se pudo completar. Revisá cómo quedaron las personas y probá de nuevo."
+      }
     }
   },
   "Report": {
@@ -1436,9 +1506,9 @@
     "preferences": {
       "title": "Preferencias",
       "emailLocale": "Idioma de los emails",
-      "emailLocaleHint": "Los avisos de tus postulaciones o de tu equipo te llegan en este idioma.",
+      "emailLocaleHint": "Los emails que te mandamos llegan en este idioma.",
       "notifications": "Emails opcionales",
-      "notificationsHint": "El resumen diario de postulaciones nuevas y los recordatorios a las empresas. Los avisos sobre tus postulaciones o tu equipo siempre llegan."
+      "notificationsHint": "El resumen diario de postulaciones nuevas y los recordatorios a las empresas. Los cambios en tus postulaciones los ves siempre en tus notificaciones."
     },
     "data": {
       "title": "Tus datos",
@@ -1514,7 +1584,7 @@
         },
         "purpose": {
           "title": "Para qué los usamos",
-          "body": "Para que puedas postularte o publicar ofertas, y para avisarte por email los cambios en tus postulaciones o en tu equipo. No vendemos datos ni los usamos para publicidad."
+          "body": "Para que puedas postularte o publicar ofertas, y para avisarte los cambios en tus postulaciones o en tu equipo, en el sitio o por email. No vendemos datos ni los usamos para publicidad."
         },
         "visibility": {
           "title": "Quién ve qué",
@@ -1720,7 +1790,7 @@
     "techAdded": "Tecnología agregada.",
     "logoUpdated": "Logo actualizado.",
     "photoUpdated": "Foto de perfil actualizada.",
-    "statusUpdated": "Estado actualizado: le avisamos por email.",
+    "statusUpdated": "Estado actualizado: le avisamos en el sitio.",
     "jobSaved": "Oferta guardada.",
     "published": "Oferta publicada.",
     "coverUpdated": "Portada actualizada.",
@@ -2978,6 +3048,7 @@
   "Feedback": {
     "legend": "¿Qué priorizaron para este puesto?",
     "hint": "Elegí de 1 a {max}. Con eso armamos el mensaje: así la persona sabe por qué no siguió en el proceso.",
+    "hintBulk": "Elegí de 1 a {max}. Con eso armamos el mensaje: así cada persona sabe por qué no siguió en el proceso.",
     "hintFilled": "Elegí de 1 a {max}. Armamos un único mensaje para todas las personas que seguían en proceso.",
     "groups": {
       "requirements": "Requisitos de la oferta",
@@ -3001,8 +3072,10 @@
     "required": "Elegí al menos una opción.",
     "message": "Mensaje para la persona",
     "messageMany": "Mensaje para quienes seguían en proceso",
-    "messageHint": "Se arma con lo que tildaste, en el idioma de la oferta, y le llega por email. Podés editarlo; hasta 1000 caracteres.",
-    "messageHintCancelled": "Le llega por email a cada persona que seguía en proceso. Podés editarlo; hasta 1000 caracteres.",
+    "messageBulk": "Mensaje para todas las personas",
+    "messageHint": "Se arma con lo que tildaste, en el idioma de la oferta, y lo ve en su postulación. Podés editarlo; hasta 1000 caracteres.",
+    "messageHintBulk": "Se arma con lo que tildaste, en el idioma de la oferta, y cada persona lo ve en su postulación. Podés editarlo; hasta 1000 caracteres.",
+    "messageHintCancelled": "Lo ve en su postulación cada persona que seguía en proceso. Podés editarlo; hasta 1000 caracteres.",
     "regenerate": "Volver a armar el mensaje"
   }
 }

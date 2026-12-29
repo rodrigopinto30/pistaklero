@@ -3,12 +3,16 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import type { FeedbackJob } from "@/components/applications/feedback-fields";
 import { Button } from "@/components/ui/button";
 import { filtersButtonClass } from "@/components/ui/filters-button";
 import { cn } from "@/lib/utils";
 import { NativeSelect } from "@/components/ui/native-select";
+import { bulkStagesFor, hasBulkActions, MAX_BULK, selectAllVisible, type BulkSummary, visibleSelection } from "@/lib/applicants/bulk";
 import { Link } from "@/i18n/navigation";
+import { BulkBar, type BulkKind } from "./bulk-bar";
+import { BulkDialogs } from "./bulk-dialogs";
 
 type Tab = "received" | "viewed" | "shortlisted" | "interview" | "closed";
 
@@ -82,6 +86,7 @@ export function ApplicantsBoard({
   salaryFilter,
   metas,
   cards,
+  bulk,
 }: {
   jobId: string;
   tab: Tab;
@@ -91,6 +96,8 @@ export function ApplicantsBoard({
   salaryFilter: boolean;
   metas: ApplicantMeta[];
   cards: Record<string, ReactNode>;
+  /** Para las acciones masivas de la pestaña que se ve (en Cerradas no hay): la oferta y, de cada postulación, nombre y si se le puede escribir. */
+  bulk?: { job: FeedbackJob; people: Record<string, { name: string; canMessage: boolean }> };
 }) {
   const t = useTranslations("Applicants");
   const tf = useTranslations("Applicants.filters");
@@ -132,6 +139,59 @@ export function ApplicantsBoard({
   const shown = inTab.filter((meta) => passes(meta, filters));
   // Los filtros siguen al pasar de pestaña.
   const filterQuery = toQuery(filters, questions);
+
+  // --- Acciones masivas -----------------------------------------------------------------------------------------------
+  const tb = useTranslations("Applicants.bulk");
+  const visibleIds = shown.map((meta) => meta.id);
+  // Con una sola persona a la vista no hay nada que hacer en masa: sin barra ni casillas.
+  const bulkEnabled = Boolean(bulk) && hasBulkActions(tab) && shown.length >= 2;
+  const [selected, setSelected] = useState<string[]>([]);
+  const [dialog, setDialog] = useState<BulkKind | null>(null);
+  const [notice, setNotice] = useState("");
+  // Solo cuentan las personas que se ven: al filtrar o cambiar de pestaña, quien deja de verse sale de la selección y no vuelve
+  // al sacar el filtro (así nunca se actúa sobre alguien que quedó oculto).
+  const chosen = bulkEnabled ? visibleSelection(new Set(selected), visibleIds) : [];
+  if (chosen.length !== selected.length || chosen.some((id, index) => id !== selected[index])) setSelected(chosen);
+  const chosenSet = new Set(chosen);
+  const people = chosen.map((id) => ({ id, name: bulk?.people[id]?.name ?? "", canMessage: bulk?.people[id]?.canMessage ?? false }));
+
+  const barRef = useRef<HTMLDivElement>(null);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const focusNotice = useRef(false);
+  const hasSelection = chosen.length > 0;
+
+  const choose = (next: string[]) => {
+    setNotice("");
+    setSelected(next);
+  };
+  const toggle = (id: string, on: boolean) =>
+    choose(on ? visibleSelection(new Set([...chosen, id]), visibleIds) : chosen.filter((value) => value !== id));
+  const applied = (summary: BulkSummary, text: string) => {
+    // Quienes quedaron afuera por un límite siguen elegidas para volver a intentar; las demás salen.
+    setSelected(summary.retry);
+    setNotice(text);
+    focusNotice.current = true;
+  };
+
+  // Al cerrar la ventana después de hacer algo, el foco pasa al aviso: el botón que la abrió queda inactivo (ya no hay nadie elegido).
+  useEffect(() => {
+    if (dialog === null && focusNotice.current) {
+      focusNotice.current = false;
+      requestAnimationFrame(() => noticeRef.current?.focus());
+    }
+  }, [dialog]);
+
+  // La barra pegada tapa lo que queda debajo: el desplazamiento al enfocar (Tab) deja ese lugar libre (WCAG 2.4.11).
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!hasSelection || !bar) return;
+    const root = document.documentElement;
+    const previous = root.style.scrollPaddingTop;
+    root.style.scrollPaddingTop = `calc(var(--header-height, 0px) + ${Math.ceil(bar.getBoundingClientRect().height)}px + 1.25rem)`;
+    return () => {
+      root.style.scrollPaddingTop = previous;
+    };
+  }, [hasSelection]);
 
   return (
     <>
@@ -262,6 +322,23 @@ export function ApplicantsBoard({
         <p role="status" className="text-sm text-muted-foreground empty:hidden">
           {active && inTab.length > 0 ? tf("showing", { shown: shown.length, total: inTab.length }) : ""}
         </p>
+        <p ref={noticeRef} role="status" tabIndex={-1} className="rounded-xl bg-primary/10 px-4 py-3 text-sm text-primary empty:hidden">
+          {notice}
+        </p>
+        {bulkEnabled && (
+          <BulkBar
+            count={chosen.length}
+            visible={shown.length}
+            canMove={bulkStagesFor(tab).length > 0}
+            sticky={hasSelection}
+            barRef={barRef}
+            onToggleAll={(on) => choose(on ? selectAllVisible(visibleIds) : [])}
+            onOpen={(kind) => {
+              setNotice("");
+              setDialog(kind);
+            }}
+          />
+        )}
 
         {inTab.length === 0 ? (
           <p className="rounded-2xl bg-card p-6 text-muted-foreground shadow-soft">{t("empty")}</p>
@@ -274,15 +351,42 @@ export function ApplicantsBoard({
           </div>
         ) : (
           <ul className="flex flex-col gap-3">
-            {shown.map((meta) => (
-              <li key={meta.id} className="rounded-2xl bg-card p-5 shadow-soft">
-                {cards[meta.id]}
-              </li>
-            ))}
+            {shown.map((meta) => {
+              const isChosen = chosenSet.has(meta.id);
+              return (
+                <li key={meta.id} className={cn("rounded-2xl bg-card p-5 shadow-soft", isChosen && "ring-2 ring-primary")}>
+                  {bulkEnabled && (
+                    <label className="-mt-1.5 mb-3 inline-flex min-h-10 cursor-pointer items-center gap-2.5 text-sm font-medium has-disabled:cursor-not-allowed has-disabled:opacity-60">
+                      <input
+                        type="checkbox"
+                        checked={isChosen}
+                        disabled={!isChosen && chosen.length >= MAX_BULK}
+                        aria-label={tb("choosePerson", { name: bulk?.people[meta.id]?.name || t("unavailable") })}
+                        onChange={(event) => toggle(meta.id, event.currentTarget.checked)}
+                        className="size-5 shrink-0 accent-primary"
+                      />
+                      <span aria-hidden="true">{tb("chooseCard")}</span>
+                    </label>
+                  )}
+                  {cards[meta.id]}
+                </li>
+              );
+            })}
           </ul>
         )}
         </div>
       </div>
+      {bulk && hasBulkActions(tab) && (
+        <BulkDialogs
+          jobId={jobId}
+          job={bulk.job}
+          tab={tab}
+          people={people}
+          open={dialog}
+          onClose={() => setDialog(null)}
+          onApplied={applied}
+        />
+      )}
     </>
   );
 }
