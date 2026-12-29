@@ -196,6 +196,14 @@ test("una oferta de empresa con postulaciones se edita entera, y las preguntas q
   await expect(questions.getByLabel(/^Tipo/).first()).toBeDisabled();
   await expectNoA11yViolations(page);
 
+  // Un error en otro campo no cambia lo que muestran las preguntas bloqueadas (no vuelven a «Sin pregunta» ni se vacían).
+  await page.getByRole("main").getByLabel(/^Puesto/).fill("ab");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(page.getByRole("main").getByText(/al menos 3 caracteres/)).toBeVisible();
+  await expect(questions.getByLabel(/^Tipo/).first()).toHaveValue("short_text");
+  await expect(questions.getByLabel(/^Tipo/).nth(1)).toHaveValue("single_choice");
+  await expect(questions.getByLabel(/^Enunciado/).first()).toHaveValue("¿Por qué te interesa?");
+
   // Todo lo demás sí se cambia, y las preguntas siguen como estaban.
   await page.getByRole("main").getByLabel(/^Puesto/).fill(`${title} (v2)`);
   await page.getByRole("main").getByLabel(/^Ciudad/).fill("Rosario");
