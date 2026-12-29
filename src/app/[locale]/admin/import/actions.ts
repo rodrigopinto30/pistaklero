@@ -13,6 +13,7 @@ import type { ReadPostingErrorCode, ReadPostingState } from "@/app/[locale]/dash
 import { dbErrorCode, errorState, type FieldError, type FormErrorCode, type FormState, formValues, successState, zodFieldErrors } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { importedJobSchema } from "@/lib/validation/import";
+import { closingDay, today } from "@/lib/jobs/closing-date";
 import { importedColumns } from "@/lib/jobs/imported";
 import { requirementsFromForm } from "@/lib/validation/job";
 
@@ -122,13 +123,11 @@ export async function saveImportedJob(_prev: FormState, formData: FormData): Pro
   if (!(await isAdmin())) return errorState(values, {}, "unknown");
   const jobId = z.uuid().safeParse(values.jobId);
   if (!jobId.success) return errorState(values, {}, "unknown");
-  const parsed = importedJobSchema.safeParse(values);
-  if (!parsed.success) return errorState(values, zodFieldErrors(parsed.error));
 
   const supabase = await createClient();
   const { data: job } = await supabase
     .from("jobs")
-    .select("id, employer_website")
+    .select("id, employer_website, valid_through")
     .eq("id", jobId.data)
     .eq("source", "imported")
     .eq("external_provider", "manual")
@@ -137,26 +136,34 @@ export async function saveImportedJob(_prev: FormState, formData: FormData): Pro
     .maybeSingle();
   if (!job) return errorState(values, {}, "not_found");
 
+  // Una oferta vencida se puede corregir sin tocarle la fecha: la que ya tenía guardada no se rechaza por ser pasada
+  // (cambiarla por otra del pasado, sí).
+  const keptDay = closingDay(job.valid_through);
+  const keepsPastDate = keptDay !== "" && values.validThrough === keptDay && keptDay < today();
+  const parsed = importedJobSchema.safeParse(keepsPastDate ? { ...values, validThrough: "" } : values);
+  if (!parsed.success) return errorState(values, zodFieldErrors(parsed.error));
+  const data = keepsPastDate ? { ...parsed.data, validThrough: keptDay } : parsed.data;
+
   // Si el sitio no cambió, no se vuelve a mirar: aunque la empresa se haya registrado después, la oferta se puede corregir.
-  const website = parsed.data.confidential ? null : (parsed.data.companyWebsite ?? null);
-  const code = website === job.employer_website ? null : await employerError(supabase, parsed.data);
+  const website = data.confidential ? null : (data.companyWebsite ?? null);
+  const code = website === job.employer_website ? null : await employerError(supabase, data);
   if (code) return errorState(values, code === "company_exists" ? { companyWebsite: { code: "invalid" } } : {}, code);
 
   // Los requisitos de antes, por si hay que devolverlos: si no se pueden leer, no se toca nada.
   const { data: before, error: beforeError } = await supabase.from("job_requirements").select("position, name, years").eq("job_id", job.id);
   if (beforeError) return errorState(values, {}, dbErrorCode(beforeError));
 
-  const { data: updated, error } = await supabase.from("jobs").update(importedColumns(parsed.data)).eq("id", job.id).select("id");
+  const { data: updated, error } = await supabase.from("jobs").update(importedColumns(data)).eq("id", job.id).select("id");
   if (error) return errorState(values, {}, dbErrorCode(error));
   if (!updated?.length) return errorState(values, {}, "not_found");
 
   // Los requisitos se reemplazan por los del formulario; si no se pueden guardar, vuelven los que había.
   const { error: deleteError } = await supabase.from("job_requirements").delete().eq("job_id", job.id);
   if (deleteError) return errorState(values, {}, dbErrorCode(deleteError));
-  if (parsed.data.requirements.length > 0) {
+  if (data.requirements.length > 0) {
     const { error: requirementsError } = await supabase
       .from("job_requirements")
-      .insert(parsed.data.requirements.map((r, index) => ({ job_id: job.id, position: index + 1, name: r.name, years: r.years ?? null })));
+      .insert(data.requirements.map((r, index) => ({ job_id: job.id, position: index + 1, name: r.name, years: r.years ?? null })));
     if (requirementsError) {
       if (before?.length) await supabase.from("job_requirements").insert(before.map((r) => ({ ...r, job_id: job.id })));
       return errorState(values, {}, dbErrorCode(requirementsError));

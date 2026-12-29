@@ -849,7 +849,7 @@
     "noTimezone": "Sin zona horaria",
     "flexibleHours": "Horario flexible",
     "flexibleHoursHint": "La persona puede acomodar su horario.",
-    "questionsLockedHint": "Esta oferta ya recibió postulaciones: las preguntas quedan como están, porque las respuestas dejarían de tener sentido."
+    "questionsLockedHint": "Esta oferta ya recibió postulaciones: las preguntas quedan como están, porque las respuestas dejarían de tener sentido. Si necesitás otras, duplicá la oferta."
   },
   "Search": {
     "submit": "Buscar",
@@ -1498,8 +1498,9 @@
     "companyWebsiteHint": "Se muestra como enlace en la oferta.",
     "edit": {
       "title": "Editar oferta importada",
-      "subtitle": "Podés cambiar cualquier dato: los cambios se ven enseguida en el sitio.",
-      "view": "Ver la oferta"
+      "view": "Ver oferta",
+      "subtitleVisible": "Podés cambiar cualquier dato: los cambios se ven enseguida en el sitio.",
+      "subtitleHidden": "{state, select, hidden {Esta oferta está oculta} expired {Esta oferta está vencida} other {Esta oferta está cerrada}} y no se ve en el sitio. Igual podés corregir cualquier dato."
     }
   },
   "Settings": {

@@ -849,7 +849,7 @@
     "noTimezone": "No time zone",
     "flexibleHours": "Flexible hours",
     "flexibleHoursHint": "People can adjust their own schedule.",
-    "questionsLockedHint": "This job already has applications: the questions stay as they are, because the answers would no longer make sense."
+    "questionsLockedHint": "This job already has applications: the questions stay as they are, because the answers would no longer make sense. If you need different ones, duplicate the job."
   },
   "Search": {
     "submit": "Search",
@@ -1498,8 +1498,9 @@
     "companyWebsiteHint": "Shown as a link on the job.",
     "edit": {
       "title": "Edit imported job",
-      "subtitle": "You can change any detail: changes show up on the site right away.",
-      "view": "View the job"
+      "view": "View job",
+      "subtitleVisible": "You can change any detail: changes show up on the site right away.",
+      "subtitleHidden": "{state, select, hidden {This job is hidden} expired {This job has expired} other {This job is closed}} and isn't shown on the site. You can still fix any detail."
     }
   },
   "Settings": {

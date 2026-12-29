@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
 import type { FieldError } from "@/lib/forms";
 import { Button } from "@/components/ui/button";
@@ -26,10 +26,16 @@ import { useKeepOnReset } from "@/components/forms/use-keep-on-reset";
 export type JobFormValues = Record<string, string>;
 
 function Fieldset({ legend, hint, disabled, children }: { legend: string; hint?: string; disabled?: boolean; children: React.ReactNode }) {
+  const hintId = useId();
   return (
-    <fieldset disabled={disabled} className="flex flex-col gap-4 rounded-2xl bg-card shadow-soft p-5">
+    // Bloqueado, el aviso explica por qué (lo lee también quien navega con lector de pantalla).
+    <fieldset disabled={disabled} aria-describedby={disabled && hint ? hintId : undefined} className="flex flex-col gap-4 rounded-2xl bg-card shadow-soft p-5">
       <legend className="px-1 text-lg font-semibold">{legend}</legend>
-      {hint && <p className="-mt-2 text-sm text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p id={hintId} className="-mt-2 text-sm text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {children}
     </fieldset>
   );
@@ -62,6 +68,8 @@ export function JobForm({
   const formRef = useFocusFirstError(state);
   const errors = state.status === "error" ? state.fieldErrors : {};
   const v = (name: string) => valueOf(state, name, saved[name]);
+  // Tras un error no se guardó nada: el botón sigue activo aunque el formulario ya muestre lo enviado.
+  const canSave = changed || state.status === "error";
 
   return (
     <form ref={formRef} action={action} noValidate className="flex flex-col gap-6">
@@ -82,18 +90,18 @@ export function JobForm({
             </Button>
           </>
         ) : (
-          <Tip label={changed ? null : tForm("noChanges")}>
+          <Tip label={canSave ? null : tForm("noChanges")}>
           <Button
             ref={saveButton}
             type="submit"
             name="intent"
             value="save"
             disabled={pending}
-            aria-disabled={!changed || undefined}
+            aria-disabled={!canSave || undefined}
             onClick={(event) => {
-              if (!changed) event.preventDefault();
+              if (!canSave) event.preventDefault();
             }}
-            className={changed ? undefined : "cursor-not-allowed opacity-50"}
+            className={canSave ? undefined : "cursor-not-allowed opacity-50"}
           >
             {t("saveChanges")}
           </Button>

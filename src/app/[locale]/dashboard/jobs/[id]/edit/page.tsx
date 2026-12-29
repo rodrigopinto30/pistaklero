@@ -37,13 +37,19 @@ export default async function EditJobPage({ params }: PageProps<"/[locale]/dashb
     if (!(await isActiveAdmin()) || job.deleted_at) notFound();
     const { data: saved } = await supabase.from("job_requirements").select("name, years").eq("job_id", id).order("position");
     const t = await getTranslations("Import.edit");
+    // Si está oculta, finalizada o vencida, no se ve en el sitio: la pantalla lo dice (igual se puede corregir).
+    const visible = job.status === "published" && new Date(job.valid_through) > new Date();
+    const stateOf = job.status === "hidden" ? "hidden" : job.status === "published" ? "expired" : "closed";
     return (
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
         <div className="flex flex-col gap-1">
           <BackLink fallback="/dashboard/jobs" />
           <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+          <p lang={job.language} className="text-lg font-medium break-words">
+            {job.title}
+          </p>
           <p className="text-muted-foreground">
-            {t("subtitle")}{" "}
+            {visible ? t("subtitleVisible") : t("subtitleHidden", { state: stateOf })}{" "}
             <Link href={{ pathname: "/jobs/[slug]", params: { slug: job.slug } }} className="font-medium text-foreground underline underline-offset-4">
               {t("view")}
             </Link>

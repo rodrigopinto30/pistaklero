@@ -136,6 +136,46 @@ test("el admin edita una oferta importada: cualquier dato, desde la oferta y des
   expect((await companyPage.goto(`/es/panel/ofertas/${job.id}/editar`))?.status()).toBe(404);
 });
 
+test("si el guardado falla no se pierde lo escrito y se puede reintentar; una oferta vencida se corrige sin tocarle la fecha", async ({ page, consoleErrors }) => {
+  test.slow();
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const title = `Vencida editable ${run}`;
+  const job = await seedImportedJob(run, title);
+  // Vencida: se publicó con fecha futura (la base no deja publicar una vencida) y después pasó el día.
+  const closedOn = new Date(Date.now() - 20 * 86_400_000);
+  await admin.from("jobs").update({ valid_through: new Date(closedOn.setUTCHours(23, 59, 59)).toISOString() }).eq("id", job.id);
+  await signInAsAdmin(page);
+  await page.goto(`/es/panel/ofertas/${job.id}/editar`);
+  const main = page.getByRole("main");
+  // La pantalla dice cuál es la oferta y que, vencida, no se ve en el sitio.
+  await expect(main.getByText(title, { exact: true })).toBeVisible();
+  await expect(main.getByText(/Esta oferta está vencida y no se ve en el sitio/)).toBeVisible();
+
+  // Sin red: el pedido ni llega. No aparece la pantalla de error de Next, lo escrito queda y el botón sigue activo.
+  const description = "Atender consultas de clientes y escalar los casos difíciles al equipo técnico.";
+  await main.getByLabel(/^Puesto/).fill(`${title} (corregida)`);
+  await main.getByRole("textbox", { name: /^Descripción de la oferta/ }).fill(description);
+  await page.route("**/*", (route) => (route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue()));
+  const save = main.getByRole("button", { name: "Guardar cambios" });
+  await save.click();
+  await expect(main.getByText(/No pudimos guardar/)).toBeVisible();
+  await expect(main.getByLabel(/^Puesto/)).toHaveValue(`${title} (corregida)`);
+  await expect(main.getByRole("textbox", { name: /^Descripción de la oferta/ })).toContainText("escalar los casos difíciles");
+  await expect(save).not.toHaveAttribute("aria-disabled");
+  // El navegador anota el pedido cortado en la consola: es lo que se provocó (cualquier otro error sí hace fallar el test).
+  const cut = (message: string) => message.includes("net::ERR_FAILED");
+  expect(consoleErrors.some(cut)).toBe(true);
+  consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((message) => !cut(message)));
+
+  // Vuelve la red: se reintenta con un clic y se guarda, sin cambiarle la fecha de cierre (sigue vencida).
+  await page.unroute("**/*");
+  await save.click();
+  await expectToast(page, "Oferta guardada.");
+  const { data: saved } = await admin.from("jobs").select("title, valid_through").eq("id", job.id).single();
+  expect(saved!.title).toBe(`${title} (corregida)`);
+  expect(new Date(saved!.valid_through).getTime()).toBeLessThan(Date.now());
+});
+
 test("una oferta de empresa con postulaciones se edita entera, y las preguntas quedan fijas con un aviso", async ({ page }) => {
   test.slow();
   const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;

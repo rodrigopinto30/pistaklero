@@ -22,7 +22,7 @@ type Confirm = "hide" | "show" | "end" | "delete" | "moderationHide" | "moderati
  * - Patrón "menu button" de WAI-ARIA: flechas para moverse, Esc para cerrar, el foco vuelve al botón.
  * - Va por encima del enlace que cubre la tarjeta (z-10): abrir el menú no abre la oferta.
  * - El admin, en "Mis ofertas": las que importó tienen las acciones de moderación (Ver oferta, Ocultar o
- *   Volver a publicar, Borrar) y pueden editarse (las demás acciones de una oferta propia no van), y puede volver a publicar una propia que ocultó.
+ *   Volver a publicar, Borrar) y también Editar (no tienen postulantes, pausa ni finalizar). Puede volver a publicar una propia que ocultó.
  */
 export function JobOwnerMenu({
   jobId,
