@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { BackLink } from "@/components/back-link";
 import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
+import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
@@ -12,6 +13,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const PAGE = 50;
+/** «Ver más» suma 50 entradas por vez, hasta este tope de páginas. */
+const MAX_PAGES = 10;
 
 /** Filtros: en la URL en castellano (?tipo=ofertas), en la base el tipo de lo moderado. */
 const TYPES = { ofertas: "job", publicaciones: "post", empresas: "company", cuentas: "user" } as const;
@@ -79,11 +82,20 @@ export default async function ModerationHistoryPage({ searchParams }: PageProps<
   const format = await getFormatter();
   const params = await searchParams;
   const type = typeof params.tipo === "string" && params.tipo in TYPES ? (params.tipo as TypeParam) : null;
-  const before = typeof params.antes === "string" && /^\d{1,18}$/.test(params.antes) ? Number(params.antes) : null;
+  const pages = typeof params.paginas === "string" && /^\d{1,2}$/.test(params.paginas) ? Math.min(Math.max(Number(params.paginas), 1), MAX_PAGES) : 1;
 
   const supabase = await createClient();
-  const { data } = await supabase.rpc("admin_moderation_log", { p_type: type ? TYPES[type] : undefined, p_before: before ?? undefined, p_limit: PAGE });
-  const entries = data ?? [];
+  // Cada pedido trae 50 (la función no da más de 100): para mostrar varias páginas juntas se encadenan por cursor,
+  // así «Ver más» agrega al final de la lista y quien la lee no pierde el lugar.
+  const entries: Database["public"]["Functions"]["admin_moderation_log"]["Returns"] = [];
+  let cursor: number | undefined;
+  for (let loaded = 0; loaded < pages; loaded++) {
+    const { data } = await supabase.rpc("admin_moderation_log", { p_type: type ? TYPES[type] : undefined, p_before: cursor, p_limit: PAGE });
+    const rows = data ?? [];
+    entries.push(...rows);
+    if (rows.length < PAGE) break;
+    cursor = rows[rows.length - 1]!.id;
+  }
   const filters: (TypeParam | null)[] = [null, ...(Object.keys(TYPES) as TypeParam[])];
 
   return (
@@ -145,9 +157,10 @@ export default async function ModerationHistoryPage({ searchParams }: PageProps<
         </ol>
       )}
 
-      {entries.length === PAGE && (
+      {entries.length === PAGE * pages && pages < MAX_PAGES && (
         <Link
-          href={{ pathname: "/admin/history", query: { ...(type ? { tipo: type } : {}), antes: String(entries[entries.length - 1].id) } }}
+          href={{ pathname: "/admin/history", query: { ...(type ? { tipo: type } : {}), paginas: String(pages + 1) } }}
+          scroll={false}
           className="self-center rounded-full bg-action px-5 py-2.5 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover"
         >
           {t("more")}

@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CompanyCard } from "@/components/companies/company-card";
 import { GuestPreviewNote, GuestPreviewZone, GuestResultsStatus } from "@/components/guest-preview";
-import { Masonry } from "@/components/masonry";
+import { MasonryBatches } from "@/components/masonry";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
 import { GUEST_LIMIT, guestPreview, previewItemClass } from "@/lib/guest-preview";
@@ -54,13 +54,13 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/[local
         </p>
       )}
       {companies.length > 0 ? (
-        <Masonry label={t("title")}>
+        <MasonryBatches label={t("title")} size={signedIn ? PAGE_SIZE : companies.length}>
           {companies.map((company, index) => (
             <li key={company.id} className={signedIn ? undefined : previewItemClass(index)}>
               <CompanyCard company={company} locale={locale} signedIn={signedIn} />
             </li>
           ))}
-        </Masonry>
+        </MasonryBatches>
       ) : (
         <div className="flex flex-col items-start gap-3 rounded-2xl bg-card p-6 shadow-soft">
           <p>{q ? t("emptySearch") : t("empty")}</p>

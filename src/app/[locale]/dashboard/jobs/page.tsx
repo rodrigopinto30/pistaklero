@@ -208,7 +208,7 @@ export default async function MyJobsPage({ searchParams }: PageProps<"/[locale]/
       {rows.length >= 50 && rows.length < total && <p className="text-center text-sm text-muted-foreground">{t("capped", { shown: rows.length, total })}</p>}
 
       {rows.length < total && page < 10 && rows.length < 50 && (
-        <Link href={{ pathname: "/dashboard/jobs", query: { ...filters, page: String(page + 1) } }} className={buttonVariants({ variant: "outline", className: "self-center" })}>
+        <Link href={{ pathname: "/dashboard/jobs", query: { ...filters, page: String(page + 1) } }} scroll={false} className={buttonVariants({ variant: "outline", className: "self-center" })}>
           {t("more")}
         </Link>
       )}

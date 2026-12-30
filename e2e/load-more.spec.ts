@@ -1,0 +1,126 @@
+import type { Page } from "@playwright/test";
+import { admin, expect, expectNoA11yViolations, seedCandidate, seedCompanyWithJobs, signIn, signInAsAdmin, signInAsReader, test, uniqueEmail, waitForHydration } from "./support/fixtures";
+
+// «Ver más» / «Cargar más»: quien llegó leyendo hasta el final del listado tiene que quedarse ahí, con lo que ya vio
+// donde estaba y las tarjetas nuevas debajo. Antes, Talento y Mis ofertas subían al principio, y las columnas
+// (Talento, Empresas, Publicaciones) se reacomodaban enteras al sumar tarjetas.
+
+const token = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+type Seeded = { talent: string; companies: string; posts: string };
+
+/** Datos propios (todo se busca con `?q=`): un poco más que una página de cada sección (24). */
+async function seed(): Promise<Seeded> {
+  const words = { talent: `Tala${token()}`, companies: `Emp${token()}`, posts: `Pub${token()}` };
+  const authorId = await seedCandidate(uniqueEmail("autora"));
+  await Promise.all([
+    ...Array.from({ length: 30 }, async (_, i) => {
+      const id = await seedCandidate(uniqueEmail(`tala${i}`), `${words.talent} Persona${i + 1}`);
+      await admin.from("candidates").update({ visibility: "public" }).eq("user_id", id);
+    }),
+    ...Array.from({ length: 27 }, (_, i) => seedCompanyWithJobs(`${words.companies} Empresa ${i + 1}`, [{ title: `Puesto de ${words.companies} ${i + 1}` }])),
+    admin
+      .from("posts")
+      .insert(Array.from({ length: 27 }, (_, i) => ({ author_id: authorId, slug: `carga-${token()}-${i}`, title: `${words.posts} Consejo ${i + 1}`, body: "Un cuerpo con suficiente texto para publicar." })))
+      .then(({ error }) => {
+        if (error) throw error;
+      }),
+  ]);
+  return words;
+}
+
+let seeded: Promise<Seeded> | undefined;
+const data = () => (seeded ??= seed());
+
+/** Las tarjetas de la lista (las que llevan la palabra buscada), con su posición en la página. */
+const cards = (page: Page, word: string) =>
+  page.evaluate((needle) => {
+    // Solo los elementos de la lista principal (no los de listas que hay dentro de cada tarjeta).
+    return [...document.querySelectorAll("main li")]
+      .filter((li) => li.textContent?.includes(needle) && !li.parentElement?.closest("li"))
+      .map((li) => {
+        const r = li.getBoundingClientRect();
+        return { text: li.textContent ?? "", x: Math.round(r.left), y: Math.round(r.top + scrollY), bottom: Math.round(r.bottom + scrollY) };
+      });
+  }, word);
+
+async function expectStaysPut(page: Page, word: string, button: RegExp) {
+  await waitForHydration(page);
+  const more = page.getByRole("link", { name: button });
+  await more.evaluate((el) => el.scrollIntoView({ block: "end" }));
+  await page.waitForTimeout(300);
+  const scrollBefore = await page.evaluate(() => Math.round(scrollY));
+  const before = await cards(page, word);
+  expect(before.length).toBeGreaterThan(0);
+
+  await more.click();
+  await expect.poll(async () => (await cards(page, word)).length, { timeout: 15_000 }).toBeGreaterThan(before.length);
+  // Que haya terminado de pintar la página nueva antes de medir.
+  await page.waitForTimeout(600);
+  const after = await cards(page, word);
+
+  // La pantalla no se movió (ni subió al principio)…
+  expect(Math.abs((await page.evaluate(() => Math.round(scrollY))) - scrollBefore)).toBeLessThanOrEqual(2);
+  // …lo que ya se había visto sigue exactamente donde estaba…
+  for (const old of before) {
+    const same = after.find((card) => card.text === old.text);
+    expect(same, `«${old.text.slice(0, 50)}» sigue en la lista`).toBeTruthy();
+    expect(Math.abs(same!.x - old.x), `«${old.text.slice(0, 50)}» no cambió de columna`).toBeLessThanOrEqual(2);
+    expect(Math.abs(same!.y - old.y), `«${old.text.slice(0, 50)}» no cambió de altura`).toBeLessThanOrEqual(2);
+  }
+  // …y con las listas nuevas, la página sigue sin problemas de accesibilidad.
+  await expectNoA11yViolations(page);
+  // …y las nuevas están todas debajo de lo anterior.
+  const known = new Set(before.map((card) => card.text));
+  const added = after.filter((card) => !known.has(card.text));
+  expect(added.length).toBeGreaterThan(0);
+  const oldBottom = Math.max(...before.map((card) => card.bottom));
+  for (const card of added) expect(card.y, `«${card.text.slice(0, 50)}» aparece debajo de lo anterior`).toBeGreaterThanOrEqual(oldBottom - 2);
+}
+
+for (const [device, viewport] of [["compu", { width: 1366, height: 900 }], ["celu", { width: 390, height: 844 }]] as const) {
+  test.describe(device, () => {
+    test.use({ viewport });
+    test.setTimeout(150_000);
+
+    test("Talento: «Ver más» no sube y deja lo ya visto en su lugar con la gente nueva debajo", async ({ page }) => {
+      const { talent } = await data();
+      await signInAsReader(page, `/es/talento?q=${talent}`);
+      await expectStaysPut(page, talent, /^Ver más$/);
+    });
+
+    test("Empresas: «Cargar más» no sube y deja lo ya visto en su lugar con las nuevas debajo", async ({ page }) => {
+      const { companies } = await data();
+      await signInAsReader(page, `/es/empresas?q=${companies}`);
+      await expectStaysPut(page, companies, /^Cargar más$/);
+    });
+
+    test("Publicaciones: «Cargar más» no sube y deja lo ya visto en su lugar con las nuevas debajo", async ({ page }) => {
+      const { posts } = await data();
+      await signInAsReader(page, `/es/publicaciones?q=${posts}`);
+      await expectStaysPut(page, posts, /^Cargar más$/);
+    });
+
+    test("Mis ofertas: «Ver más» no sube y deja lo ya visto en su lugar con las ofertas nuevas debajo", async ({ page }) => {
+      const word = `Muchas${token()}`;
+      const companyId = await seedCompanyWithJobs(`Empresa ${word}`, Array.from({ length: 24 }, (_, i) => ({ title: `${word} puesto ${i + 1}` })));
+      const { data: company } = await admin.from("companies").select("domain").eq("id", companyId).single();
+      await signIn(page, `rrhh@${company!.domain}`, "/es/panel/ofertas");
+      await expectStaysPut(page, word, /^Ver más$/);
+    });
+
+    test("Historial del admin: «Ver más» agrega entradas al final, no sube y deja lo ya visto en su lugar", async ({ page }) => {
+      // 60 entradas propias, las más nuevas del registro (la primera página trae 50).
+      const word = `Historial${token()}`;
+      const { error } = await admin
+        .from("audit_log")
+        .insert(Array.from({ length: 60 }, (_, i) => ({ action: "job.hidden", target_type: "job", target_id: `sin-oferta-${i}`, metadata: { title: `${word} oferta ${i + 1}` } })));
+      if (error) throw error;
+      await signInAsAdmin(page);
+      await page.goto("/es/admin/historial");
+      await expectStaysPut(page, word, /^Ver más$/);
+      // El pedido se hizo a la misma lista (una sola, que crece), no a otra página.
+      await expect(page).toHaveURL(/paginas=2/);
+    });
+  });
+}

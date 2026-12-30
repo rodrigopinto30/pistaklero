@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Emoji } from "@/components/emoji";
 import { GuestPreviewNote, GuestPreviewZone, GuestResultsStatus } from "@/components/guest-preview";
-import { Masonry } from "@/components/masonry";
+import { MasonryBatches } from "@/components/masonry";
 import { TalentCard } from "@/components/talent/talent-card";
 import { buttonVariants } from "@/components/ui/button";
 import { filtersButtonClass } from "@/components/ui/filters-button";
@@ -141,13 +141,13 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
       )}
 
       {people.length > 0 ? (
-        <Masonry label={t("title")} className="xl:columns-3">
+        <MasonryBatches label={t("title")} className="xl:columns-3" size={guest ? people.length : PAGE_SIZE}>
           {people.map((person, index) => (
             <li key={person.user_id} className={guest ? previewItemClass(index) : undefined}>
               <TalentCard person={person} locale={locale} saved={isCompany ? person.saved : undefined} />
             </li>
           ))}
-        </Masonry>
+        </MasonryBatches>
       ) : (
         <div className="flex flex-col items-start gap-3 rounded-2xl bg-card p-6 shadow-soft">
           {/* Sin filtros ni búsqueda, «vacío» no es culpa de lo que se pidió: todavía no hay perfiles públicos
@@ -172,7 +172,7 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
 
       {preview?.visible && <GuestPreviewZone kind="talent" layout="masonry3" zoneClass={preview.zoneClass} returnTo="/talent" params={params} />}
       {!guest && people.length < total && (
-        <Link href={{ pathname: "/talent", query: { ...filters, page: String(page + 1) } }} className={buttonVariants({ variant: "outline", className: "self-center" })}>
+        <Link href={{ pathname: "/talent", query: { ...filters, page: String(page + 1) } }} scroll={false} className={buttonVariants({ variant: "outline", className: "self-center" })}>
           {t("more")}
         </Link>
       )}
