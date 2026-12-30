@@ -152,6 +152,31 @@ test("si cierra el diálogo mientras se envía y falla, se avisa igual", async (
   await restore();
 });
 
+// El aviso de un error con el diálogo cerrado es solo para el error que llega con el diálogo cerrado: no tiene que volver a
+// salir cuando la página se refresca por otra cosa (por ejemplo, guardar la oferta).
+test("un error ya visto no vuelve a avisarse cuando la página se refresca por otra acción", async ({ page, consoleErrors }) => {
+  test.slow();
+  const { dialog, send } = await fillApplication(page);
+  const restore = await cutNetwork(page, consoleErrors);
+  await send.click();
+  await expect(dialog.getByRole("status")).toHaveText(NO_NETWORK);
+  await restore();
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dialog).toBeHidden();
+  // La página se refresca por otra acción (guardar la oferta, un aviso nuevo…): el formulario sigue montado y vuelve a
+  // renderizarse con datos nuevos del servidor.
+  const refreshed = page.waitForResponse((response) => response.request().headers()["rsc"] === "1");
+  await page.evaluate(() => (window as unknown as { next: { router: { refresh: () => void } } }).next.router.refresh());
+  await refreshed;
+  // El formulario vuelve a renderizarse un poco después de llegar la respuesta y un aviso dura poco: se vigila de corrido,
+  // no con una sola mirada al final.
+  const toast = page.getByRole("region", { name: /^(Avisos|Notifications)$/ }).getByText(NO_NETWORK);
+  for (let i = 0; i < 30; i++) {
+    expect(await toast.count(), "no vuelve a salir el aviso del error ya visto").toBe(0);
+    await page.waitForTimeout(100);
+  }
+});
+
 // El campo de archivo se desmonta al cambiar de opción: al volver, está vacío y no se puede enviar sin elegir uno.
 test("al cambiar de opción de CV y volver, el archivo no queda como elegido", async ({ page }) => {
   test.slow();

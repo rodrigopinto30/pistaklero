@@ -2,7 +2,7 @@
 
 import { FileText, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ChangeEvent, useActionState, useEffect, useId, useRef, useState } from "react";
+import { type ChangeEvent, useActionState, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { keepOnFailure } from "@/components/forms/keep-on-failure";
 import { notify } from "@/components/toaster";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -127,7 +127,11 @@ function CvPicker({
             name="cv"
             value={option.value}
             defaultChecked={option.value === choice}
-            onChange={() => onChoice(option.value)}
+            onChange={() => {
+              // Un PDF que todavía se está revisando no tiene que pisar el estado si la persona ya cambió de opción.
+              attempt.current++;
+              onChoice(option.value);
+            }}
             className="size-4 shrink-0 accent-primary"
           />
           {option.label}
@@ -198,7 +202,9 @@ export function ApplyForm({
         ? t("errors.unknown")
         : null;
 
-  useEffect(() => {
+  // Se avisa una vez por cada respuesta del servidor. Solo depende de `state`: `t` cambia cuando la página se refresca
+  // por otra acción (por ejemplo guardar la oferta) y volvería a avisar un error ya visto.
+  const announce = useEffectEvent(() => {
     if (state.status === "success") {
       dialogRef.current?.close();
       notify(t("successToast"));
@@ -208,7 +214,10 @@ export function ApplyForm({
       // Si cerró el diálogo mientras se enviaba, el error no se vería en ningún lado: se avisa aparte.
       notify(errorText ?? t("errors.unknown"), "error");
     }
-  }, [state, t, alreadyApplied, errorText]);
+  });
+  useEffect(() => {
+    announce();
+  }, [state]);
 
   // Desde el botón de la tarjeta (?postular=1): el diálogo ya se abre.
   useEffect(() => {
