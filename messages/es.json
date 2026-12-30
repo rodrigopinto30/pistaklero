@@ -851,6 +851,10 @@
     "flexibleHoursHint": "La persona puede acomodar su horario.",
     "questionsLockedHint": "Esta oferta ya recibió postulaciones: las preguntas quedan como están, porque las respuestas dejarían de tener sentido. Si necesitás otras, duplicá la oferta."
   },
+  "LoadMore": {
+    "loading": "Cargando…",
+    "added": "{count, plural, one {Se agregó # resultado.} other {Se agregaron # resultados.}}"
+  },
   "Search": {
     "submit": "Buscar",
     "quickFilters": "Filtros rápidos",
@@ -1377,6 +1381,9 @@
       },
       "listLabel": "Acciones de moderación",
       "empty": "Todavía no hay acciones de moderación.",
+      "olderNote": "Estas son las acciones anteriores a las que ya viste.",
+      "noMoreOlder": "No hay más acciones anteriores.",
+      "backToNewest": "Volver a lo más nuevo",
       "system": "El sistema",
       "more": "Ver más",
       "actions": {

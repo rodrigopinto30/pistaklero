@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { GuestPreviewNote, GuestPreviewZone, GuestResultsStatus } from "@/components/guest-preview";
-import { Masonry } from "@/components/masonry";
+import { LoadMore } from "@/components/load-more";
+import { MasonryBatches } from "@/components/masonry";
 import { PostCard } from "@/components/posts/post-card";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -74,13 +75,13 @@ export default async function PostsPage({ searchParams }: PageProps<"/[locale]/p
       )}
 
       {posts.length > 0 ? (
-        <Masonry label={t("title")}>
+        <MasonryBatches label={t("title")} size={signedIn ? PAGE_SIZE : posts.length}>
           {posts.map((post, index) => (
             <li key={post.id} className={signedIn ? undefined : previewItemClass(index)}>
               <PostCard post={post} locale={locale} signedIn={signedIn} />
             </li>
           ))}
-        </Masonry>
+        </MasonryBatches>
       ) : (
         <div className="flex flex-col items-start gap-3 rounded-2xl bg-card p-6 shadow-soft">
           <p>{q ? t("emptySearch") : t("empty")}</p>
@@ -93,14 +94,14 @@ export default async function PostsPage({ searchParams }: PageProps<"/[locale]/p
       )}
 
       {preview?.visible && <GuestPreviewZone kind="posts" layout="masonry" zoneClass={preview.zoneClass} returnTo="/posts" params={params} />}
-      {signedIn && total > posts.length && page < 20 && (
-        <Link
+      {signedIn && (
+        <LoadMore
           href={{ pathname: "/posts", query: { ...(q ? { q } : {}), ...(tag ? { tag } : {}), page: String(page + 1) } }}
-          scroll={false}
+          hasMore={total > posts.length && page < 20}
           className={buttonVariants({ variant: "outline", className: "self-center rounded-full" })}
         >
           {t("loadMore")}
-        </Link>
+        </LoadMore>
       )}
     </div>
   );

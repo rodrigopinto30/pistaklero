@@ -851,6 +851,10 @@
     "flexibleHoursHint": "People can adjust their own schedule.",
     "questionsLockedHint": "This job already has applications: the questions stay as they are, because the answers would no longer make sense. If you need different ones, duplicate the job."
   },
+  "LoadMore": {
+    "loading": "Loading…",
+    "added": "{count, plural, one {# result added.} other {# results added.}}"
+  },
   "Search": {
     "submit": "Search",
     "quickFilters": "Quick filters",
@@ -1377,6 +1381,9 @@
       },
       "listLabel": "Moderation actions",
       "empty": "There are no moderation actions yet.",
+      "olderNote": "These are older actions than the ones you already saw.",
+      "noMoreOlder": "There are no more older actions.",
+      "backToNewest": "Back to the newest",
       "system": "The system",
       "more": "Load more",
       "actions": {
