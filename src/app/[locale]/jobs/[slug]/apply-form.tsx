@@ -2,13 +2,18 @@
 
 import { FileText, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ChangeEvent, useActionState, useEffect, useId, useRef, useState } from "react";
+import { type ChangeEvent, useActionState, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { keepOnFailure } from "@/components/forms/keep-on-failure";
 import { notify } from "@/components/toaster";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { checkCvFile, type CvFileCheck } from "@/lib/cv-import/file";
+import { cn } from "@/lib/utils";
 import { type ApplyState, applyToJob } from "./apply-actions";
+
+// Si el pedido ni llega (sin red), Next mostraría su pantalla de error y se perdería lo escrito: se vuelve un error común.
+const applyKeepingInput = keepOnFailure(applyToJob);
 
 type Question = { id: string; type: "short_text" | "single_choice"; prompt: string; options: string[] | null; required: boolean };
 
@@ -122,7 +127,11 @@ function CvPicker({
             name="cv"
             value={option.value}
             defaultChecked={option.value === choice}
-            onChange={() => onChoice(option.value)}
+            onChange={() => {
+              // Un PDF que todavía se está revisando no tiene que pisar el estado si la persona ya cambió de opción.
+              attempt.current++;
+              onChoice(option.value);
+            }}
             className="size-4 shrink-0 accent-primary"
           />
           {option.label}
@@ -174,7 +183,7 @@ export function ApplyForm({
   autoOpen?: boolean;
 }) {
   const t = useTranslations("Apply");
-  const [state, action, pending] = useActionState<ApplyState, FormData>(applyToJob, { status: "idle" });
+  const [state, action, pending] = useActionState<ApplyState, FormData>(applyKeepingInput, { status: "idle" });
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const dialogId = useId();
@@ -182,31 +191,43 @@ export function ApplyForm({
   const [choice, setChoice] = useState<CvChoice>(initialChoice);
   const [file, setFile] = useState<"none" | "checking" | CvFileCheck>("none");
 
+  // «Ya te postulaste» no es un error de quien se postula: pasa cuando la respuesta de un envío anterior se perdió (o se
+  // postuló desde otra pestaña). Se trata como lo que es, como hecho, igual que la tarjeta.
+  const alreadyApplied = state.status === "apply_error" && state.code === "already_applied";
+  const cvProblem = state.status === "apply_error" && state.code.startsWith("cv_") ? state.code : null;
+  const errorText =
+    state.status === "apply_error" && !cvProblem && !alreadyApplied
+      ? t(`errors.${state.code as Exclude<typeof state.code, `cv_${string}`>}`)
+      : state.status === "error"
+        ? t("errors.unknown")
+        : null;
+
+  // Se avisa una vez por cada respuesta del servidor. Solo depende de `state`: `t` cambia cuando la página se refresca
+  // por otra acción (por ejemplo guardar la oferta) y volvería a avisar un error ya visto.
+  const announce = useEffectEvent(() => {
+    if (state.status === "success") {
+      dialogRef.current?.close();
+      notify(t("successToast"));
+    } else if (alreadyApplied) {
+      notify(t("errors.already_applied"));
+    } else if (state.status !== "idle" && !dialogRef.current?.open) {
+      // Si cerró el diálogo mientras se enviaba, el error no se vería en ningún lado: se avisa aparte.
+      notify(errorText ?? t("errors.unknown"), "error");
+    }
+  });
   useEffect(() => {
-    if (state.status !== "success") return;
-    dialogRef.current?.close();
-    notify(t("successToast"));
-  }, [state, t]);
+    announce();
+  }, [state]);
 
   // Desde el botón de la tarjeta (?postular=1): el diálogo ya se abre.
   useEffect(() => {
     if (autoOpen) dialogRef.current?.showModal();
   }, [autoOpen]);
 
-  const cvProblem = state.status === "apply_error" && state.code.startsWith("cv_") ? state.code : null;
-  const message =
-    state.status === "success" ? (
-      <span className="text-primary">{t("success")}</span>
-    ) : state.status === "apply_error" && !cvProblem ? (
-      <span className="text-destructive">{t(`errors.${state.code as Exclude<typeof state.code, `cv_${string}`>}`)}</span>
-    ) : state.status === "error" ? (
-      <span className="text-destructive">{t("errors.unknown")}</span>
-    ) : null;
-
-  if (state.status === "success") {
+  if (state.status === "success" || alreadyApplied) {
     return (
-      <p role="status" className="text-sm">
-        {message}
+      <p role="status" className="text-sm text-primary">
+        {alreadyApplied ? t("errors.already_applied") : t("success")}
       </p>
     );
   }
@@ -232,24 +253,40 @@ export function ApplyForm({
         aria-labelledby={titleId}
         className="m-auto max-h-[calc(100dvh-2rem)] overflow-y-auto w-[min(32rem,calc(100%-2rem))] rounded-2xl bg-card p-0 text-foreground shadow-soft-lg backdrop:bg-black/50"
       >
-        {/* Después de enviar, React vacía el formulario: el CV vuelve a la opción de entrada. */}
-        <form
-          action={action}
-          onReset={() => {
-            setChoice(initialChoice);
-            setFile("none");
-          }}
-          className="flex flex-col gap-4 p-6"
-        >
+        {/*
+          React vacía el formulario después de CADA respuesta del servidor, también si es un error (la oferta se cerró, el
+          límite diario, un corte de red): se perdían las respuestas y el CV elegido. Se cancela ese reinicio. Al enviarse
+          bien el formulario se reemplaza por el aviso, así que no hace falta vaciarlo.
+        */}
+        <form action={action} onReset={(event) => event.preventDefault()} className="flex flex-col gap-4 p-6">
           <input type="hidden" name="jobId" value={jobId} />
           <h2 id={titleId} className="text-xl font-semibold">
             {t("dialogTitle")}
           </h2>
           <p className="text-sm text-muted-foreground">{t(questions.length > 0 ? "dialogHint" : "dialogHintNoQuestions")}</p>
-          <CvPicker storedCv={storedCv} choice={choice} onChoice={setChoice} file={file} onFile={setFile} serverProblem={cvProblem} />
+          <CvPicker
+            storedCv={storedCv}
+            choice={choice}
+            // Al cambiar de opción el campo de archivo se desmonta: al volver está vacío, no con el archivo de antes.
+            onChoice={(next) => {
+              setChoice(next);
+              setFile("none");
+            }}
+            file={file}
+            onFile={setFile}
+            serverProblem={cvProblem}
+          />
           <Questions questions={questions} />
-          <p role="status" className="text-sm empty:hidden">
-            {message}
+          {/*
+            Lo que ve la persona, y aparte el aviso para el lector de pantalla, siempre montado: entre un resultado y el
+            siguiente dice «Enviando…», así un segundo error idéntico se vuelve a anunciar. Mientras envía se oculta el
+            error del intento anterior (sin que el diseño salte).
+          */}
+          <p aria-hidden="true" className={cn("text-sm text-destructive empty:hidden", pending && "invisible")}>
+            {errorText}
+          </p>
+          <p role="status" className="sr-only">
+            {pending ? t("sending") : errorText}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={pending || fileNotReady}>

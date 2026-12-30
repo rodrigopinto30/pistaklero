@@ -27,7 +27,9 @@ export function QuickApplyButton({ jobId, slug, title, applied }: { jobId: strin
       const formData = new FormData();
       formData.set("jobId", jobId);
       formData.set("cv", "auto");
-      const result = await applyToJob({ status: "idle" }, formData);
+      // Si el pedido ni llega (sin red), Next mostraría su pantalla de error: se avisa como cualquier otro fallo.
+      const result = await applyToJob({ status: "idle" }, formData).catch(() => null);
+      if (!result) return notify(tApply("errors.unknown"), "error");
       if (result.status === "success") {
         setDone(true);
         notify(t("appliedToast", { title }));
