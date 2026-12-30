@@ -199,6 +199,31 @@ for (const [device, viewport] of [["compu", { width: 1366, height: 900 }], ["cel
       await expect(page).toHaveURL(/paginas=2/);
     });
 
+    test("Historial del admin: dos «Ver más» seguidos, sin esperar, también llevan el foco y cuentan lo nuevo", async ({ page }) => {
+      // Quien recorre rápido toca el botón de nuevo apenas llega lo anterior (el aviso anterior todavía está).
+      const word = `Doble${token()}`;
+      await signInAsAdmin(page);
+      const { error } = await admin
+        .from("audit_log")
+        .insert(Array.from({ length: 160 }, (_, i) => ({ action: "job.hidden", target_type: "job", target_id: `sin-oferta-${i}`, metadata: { title: `${word} oferta ${i + 1}` } })));
+      if (error) throw error;
+      await page.goto("/es/admin/historial");
+      await waitForHydration(page);
+      const notice = page.locator("p[aria-live=polite]").filter({ hasText: /agreg/ });
+      const focusedIndex = () =>
+        page.evaluate(() => {
+          const li = document.activeElement?.closest("[data-results] > li");
+          return li ? [...document.querySelectorAll("[data-results] > li")].indexOf(li) : -1;
+        });
+      await page.getByRole("link", { name: "Ver más" }).click();
+      await expect(notice).toHaveText("Se agregaron 50 resultados.");
+      expect(await focusedIndex()).toBe(50);
+      // Segundo toque con el aviso del primero todavía visible.
+      await page.getByRole("link", { name: "Ver más" }).click();
+      await expect.poll(focusedIndex).toBe(100);
+      await expect(notice).toHaveText("Se agregaron 50 resultados.");
+    });
+
     test("Historial del admin: al llegar al tope de páginas juntas sigue desde la última entrada, sin perder las anteriores", async ({ page }) => {
       // 260 entradas propias: con 5 páginas juntas se ven las 250 más nuevas y falta una más.
       const word = `Tope${token()}`;
@@ -223,6 +248,10 @@ for (const [device, viewport] of [["compu", { width: 1366, height: 900 }], ["cel
       await page.getByRole("link", { name: "Volver a lo más nuevo" }).click();
       await expect(page).not.toHaveURL(/antes=/);
       await expect(page.getByText("Estas son las acciones anteriores a las que ya viste.")).toHaveCount(0);
+      // Si desde ahí ya no queda nada (el total justo en el tope), lo dice en vez de «todavía no hay acciones».
+      await page.goto("/es/admin/historial?antes=1");
+      await expect(page.getByText("No hay más acciones anteriores.")).toBeVisible();
+      await expect(page.getByText("Todavía no hay acciones de moderación.")).toHaveCount(0);
     });
   });
 }

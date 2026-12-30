@@ -136,7 +136,7 @@ export default async function ModerationHistoryPage({ searchParams }: PageProps<
       )}
 
       {entries.length === 0 ? (
-        <p className="rounded-2xl bg-card p-6 text-sm text-muted-foreground shadow-soft">{t("empty")}</p>
+        <p className="rounded-2xl bg-card p-6 text-sm text-muted-foreground shadow-soft">{from ? t("noMoreOlder") : t("empty")}</p>
       ) : (
         <ol aria-label={t("listLabel")} data-results className="flex flex-col gap-2">
           {entries.map((entry) => {

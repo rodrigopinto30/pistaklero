@@ -12,12 +12,6 @@ const GIVE_UP_MS = 15_000;
 /** El aviso dura lo justo: no queda un «Se agregaron 24 resultados» suelto en el texto de la página. */
 const MESSAGE_MS = 8_000;
 
-/** La pantalla del botón: el ancestro más cercano que contiene una lista de resultados. */
-function pageOf(link: HTMLElement): HTMLElement {
-  let node: HTMLElement = link;
-  while (node.parentElement && !node.querySelector(RESULTS)) node = node.parentElement;
-  return node;
-}
 
 /** Dentro del enlace: mientras llega lo nuevo dice «Cargando…» sin cambiar el ancho del botón. */
 function Label({ children }: { children: ReactNode }) {
@@ -40,8 +34,8 @@ function Label({ children }: { children: ReactNode }) {
  *   un campo, abrió un menú), no se le saca el foco;
  * - un aviso con la cantidad agregada (lo lee el lector de pantalla), que se borra solo. Sigue montado aunque ya
  *   no haya más.
- * Solo mira la pantalla del propio botón: con `cacheComponents` Next deja las ya visitadas ocultas en el documento
- * y no deben contar ni recibir el foco. Next conserva este componente al pedir más, así que su estado dura toda
+ * Solo mira el contenedor del propio botón, que tiene que ser el mismo de la lista (hermanos): con `cacheComponents`
+ * Next deja las pantallas ya visitadas ocultas en el documento y no deben contar ni recibir el foco. Next conserva este componente al pedir más, así que su estado dura toda
  * la secuencia.
  */
 export function LoadMore({ href, hasMore = true, className, children }: { href: ComponentProps<typeof Link>["href"]; hasMore?: boolean; className?: string; children: ReactNode }) {
@@ -53,17 +47,23 @@ export function LoadMore({ href, hasMore = true, className, children }: { href: 
     () => () => {
       stopWatching.current?.();
       window.clearTimeout(clearMessage.current);
+      // Con la pantalla oculta (Next la conserva) el aviso no tiene que quedar para cuando se vuelva.
+      setMessage("");
     },
     [],
   );
 
   function watchNewResults(event: MouseEvent<HTMLAnchorElement>) {
+    // Ctrl, Cmd, Mayús o botón del medio abren otra pestaña o ventana: acá no cambia nada.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
     stopWatching.current?.();
     window.clearTimeout(clearMessage.current);
     setMessage("");
     const link = event.currentTarget;
-    const page = pageOf(link);
+    const page = link.parentElement;
+    if (!page?.querySelector(RESULTS)) return;
     const before = page.querySelectorAll(ITEMS).length;
+    const origin = window.location.search;
     const search = new URL(link.href).search;
     const stop = () => {
       observer.disconnect();
@@ -71,8 +71,10 @@ export function LoadMore({ href, hasMore = true, className, children }: { href: 
       stopWatching.current = null;
     };
     const observer = new MutationObserver(() => {
-      // Si mientras tanto cambió la búsqueda (filtro, Atrás), lo que llegó es otra lista: no es de este pedido.
-      if (window.location.search !== search) return stop();
+      // Hasta que llega lo pedido la dirección sigue siendo la de origen (y cualquier otro cambio de la pantalla, como
+      // borrar el aviso anterior, también dispara esto): solo se abandona si pasó a otra distinta (filtro, Atrás).
+      const now = window.location.search;
+      if (now !== search) return now === origin ? undefined : stop();
       const items = page.querySelectorAll<HTMLElement>(ITEMS);
       if (items.length <= before) return;
       stop();
