@@ -23,6 +23,19 @@ describe("keepOnFailure", () => {
     expect(state).toEqual({ status: "error", fieldErrors: {}, formError: "unknown", values: { title: "Backend", city: "Rosario" } });
   });
 
+  it("usa la función de valores que se le pase (formularios con listas)", async () => {
+    const save = keepOnFailure(
+      async () => {
+        throw new TypeError("Failed to fetch");
+      },
+      (data) => ({ names: data.getAll("name").join(",") }),
+    );
+    const data = new FormData();
+    data.append("name", "React");
+    data.append("name", "Testing");
+    expect(await save(idleState, data)).toMatchObject({ status: "error", values: { names: "React,Testing" } });
+  });
+
   it("deja pasar las redirecciones y los «no encontrado» de Next", async () => {
     const redirects = keepOnFailure(async () => redirect("/es/panel/ofertas"));
     await expect(redirects(idleState, form({}))).rejects.toMatchObject({ digest: expect.stringContaining("NEXT_REDIRECT") });

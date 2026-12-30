@@ -8,11 +8,12 @@ import { useFormChanged } from "@/components/forms/use-form-changed";
 import { Button } from "@/components/ui/button";
 import { Tip } from "@/components/tip";
 import { idleState } from "@/lib/forms";
+import { jobFormValues } from "@/lib/validation/job";
 import { saveImportedJob } from "./actions";
 import { ImportFields, type Option } from "./import-fields";
 
 // Sin red o con un corte, lo escrito queda en pantalla (ver keepOnFailure).
-const save = keepOnFailure(saveImportedJob);
+const save = keepOnFailure(saveImportedJob, jobFormValues);
 
 /**
  * Editar una oferta importada a mano: los mismos campos que al importarla, con lo guardado. "Guardar cambios"

@@ -13,7 +13,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { idleState } from "@/lib/forms";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "@/lib/validation/profile";
-import { EMPLOYMENT_TYPES, QUESTION_TYPES, APPLY_MODES, SENIORITIES, WORK_MODES } from "@/lib/validation/job";
+import { EMPLOYMENT_TYPES, QUESTION_TYPES, APPLY_MODES, SENIORITIES, WORK_MODES, jobFormValues } from "@/lib/validation/job";
 import { saveJob } from "../actions";
 import { ClosingDateField } from "@/components/forms/closing-date-field";
 import { RichTextarea } from "@/components/editor/rich-textarea";
@@ -43,7 +43,7 @@ function Fieldset({ legend, hint, disabled, children }: { legend: string; hint?:
 }
 
 // Sin red o con un corte, lo escrito queda en pantalla y se puede reintentar (ver keepOnFailure).
-const save = keepOnFailure(saveJob);
+const save = keepOnFailure(saveJob, jobFormValues);
 
 export function JobForm({
   locale,

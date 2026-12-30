@@ -5,10 +5,10 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { scheduleOutboxFlush } from "@/lib/email/outbox";
 import { getCurrentRecruiter } from "@/lib/auth/recruiter";
-import { dbErrorCode, errorState, type FormErrorCode, type FormState, formValues, normalizeNewlines, successState, zodFieldErrors } from "@/lib/forms";
+import { dbErrorCode, errorState, type FormErrorCode, type FormState, normalizeNewlines, successState, zodFieldErrors } from "@/lib/forms";
 import { parseFeedback } from "@/lib/applications/feedback-server";
 import { createClient } from "@/lib/supabase/server";
-import { jobInputFromForm, jobSchema, requirementsFromForm } from "@/lib/validation/job";
+import { jobFormValues, jobInputFromForm, jobSchema } from "@/lib/validation/job";
 import { jobRow } from "@/lib/jobs/row";
 import { NO_CLOSING_DATE } from "@/lib/jobs/closing-date";
 import { redirect } from "@/i18n/navigation";
@@ -27,11 +27,7 @@ function jobErrorCode(error: { message?: string; code?: string }): FormErrorCode
 }
 
 export async function saveJob(_prev: FormState, formData: FormData): Promise<FormState> {
-  const values: Record<string, string> = {
-    ...formValues(formData),
-    requirements: JSON.stringify(requirementsFromForm(formData)),
-    countries: formData.getAll("countries").map(String).join(","),
-  };
+  const values = jobFormValues(formData);
   const locale = parseLocale(formData.get("locale"));
   const member = await requireMember();
   if (!member) return errorState(values, {}, "unknown");

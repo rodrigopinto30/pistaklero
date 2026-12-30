@@ -289,3 +289,52 @@ test("publicar sin red conserva lo escrito, y con red sigue llevando a Mis ofert
   await page.waitForURL(/\/es\/panel\/ofertas\?nueva=[0-9a-f-]{36}$/);
   await expect(page.locator("article[data-highlighted]").getByRole("heading", { name: title })).toBeVisible();
 });
+
+test("sin red no se pierden los requisitos ni las regiones, y al reintentar se guardan (no se borran)", async ({ page, consoleErrors }) => {
+  test.slow();
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const domain = `listas-${run}.com`;
+  const companyName = `Listas ${run}`;
+  const title = `Oferta con listas ${run}`;
+  await signIn(page, uniqueEmail("rrhh", domain));
+  await onboardAsCompany(page, companyName, domain);
+  const job = await publishJobFor(companyName, title);
+  // Ya tiene dos requisitos guardados (el caso en que un reintento sin ellos los borraría).
+  await admin.from("job_requirements").insert([
+    { job_id: job.id, position: 1, name: "React", years: 2 },
+    { job_id: job.id, position: 2, name: "Testing", years: null },
+  ]);
+  await page.goto(`/es/panel/ofertas/${job.id}/editar`);
+  const main = page.getByRole("main");
+  const requirements = main.getByRole("group", { name: "Requisitos" });
+  await expect(requirements.getByRole("textbox", { name: "Requisito 2", exact: true })).toHaveValue("Testing");
+
+  // Se cambia el puesto y se eligen dos regiones; el pedido no llega.
+  await main.getByLabel(/^Puesto/).fill(`${title} (v2)`);
+  await main.getByRole("radio", { name: "Elegir regiones o países" }).check();
+  await main.getByRole("checkbox", { name: "LATAM" }).check();
+  await main.getByRole("checkbox", { name: "Europa" }).check();
+  const restore = await cutNetwork(page, consoleErrors);
+  const save = main.getByRole("button", { name: "Guardar cambios" });
+  await save.click();
+  await expect(main.getByText(/No pudimos guardar/)).toBeVisible();
+  // Los requisitos y las regiones siguen en pantalla, con sus años.
+  await expect(requirements.getByRole("textbox", { name: "Requisito 1", exact: true })).toHaveValue("React");
+  await expect(requirements.getByRole("spinbutton", { name: /requisito 1 / })).toHaveValue("2");
+  await expect(requirements.getByRole("textbox", { name: "Requisito 2", exact: true })).toHaveValue("Testing");
+  await expect(main.getByRole("checkbox", { name: "LATAM" })).toBeChecked();
+  await expect(main.getByRole("checkbox", { name: "Europa" })).toBeChecked();
+  await restore();
+
+  // Con red, el reintento guarda todo y los requisitos siguen en la base.
+  await save.click();
+  await expectToast(page, "Oferta guardada.");
+  const { data: saved } = await admin.from("jobs").select("title, regions").eq("id", job.id).single();
+  expect(saved!.title).toBe(`${title} (v2)`);
+  expect([...saved!.regions].sort()).toEqual(["europe", "latam"]);
+  const { data: kept } = await admin.from("job_requirements").select("name, years").eq("job_id", job.id).order("position");
+  expect(kept).toEqual([
+    { name: "React", years: 2 },
+    { name: "Testing", years: null },
+  ]);
+});
