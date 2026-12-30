@@ -1,6 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import type { Page } from "@playwright/test";
-import { addQuestions, admin, expect, expectToast, seedCompanyWithJobs, signInAsReadyCandidate, test, waitForHydration } from "./support/fixtures";
+import { addQuestions, admin, expect, expectToast, seedCompanyWithJobs, seedOldApplication, signInAsReadyCandidate, test, userIdOf, waitForHydration } from "./support/fixtures";
 
 /*
  * Postularse no debe hacer perder lo escrito: React vacía el formulario después de CADA respuesta del servidor
@@ -46,6 +46,27 @@ async function expectKept(dialog: ReturnType<Page["getByRole"]>, cv: ReturnType<
   await expect(dialog.getByRole("button", { name: "Enviar postulación" })).toBeEnabled();
 }
 
+/**
+ * Corta los pedidos de las Server Actions (con `delay`, el corte tarda en llegar). Devuelve cómo restablecer la red:
+ * el navegador anota el pedido cortado en la consola, es lo que se provocó, y se lo quita para que cualquier otro
+ * error siga haciendo fallar el test.
+ */
+async function cutNetwork(page: Page, consoleErrors: string[], delay = 0) {
+  await page.route("**/*", async (route) => {
+    if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.continue();
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+    return route.abort();
+  });
+  return async () => {
+    const cut = (message: string) => message.includes("net::ERR_FAILED");
+    expect(consoleErrors.some(cut)).toBe(true);
+    consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((message) => !cut(message)));
+    await page.unroute("**/*");
+  };
+}
+
+const NO_NETWORK = "No pudimos enviar la postulación. Probá de nuevo.";
+
 test("si el servidor rechaza la postulación, no se pierden las respuestas ni el CV elegido", async ({ page }) => {
   test.slow();
   const { title, dialog, cv, send } = await fillApplication(page);
@@ -74,18 +95,73 @@ test("si el servidor rechaza la postulación, no se pierden las respuestas ni el
 test("sin red, la postulación no pierde las respuestas ni el CV y se puede reintentar", async ({ page, consoleErrors }) => {
   test.slow();
   const { dialog, cv, send } = await fillApplication(page);
-  await page.route("**/*", (route) => (route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue()));
+  const restore = await cutNetwork(page, consoleErrors);
   await send.click();
-  await expect(dialog.getByRole("status").filter({ hasText: "No pudimos enviar la postulación. Probá de nuevo." })).toBeVisible();
+  await expect(dialog.getByRole("status").filter({ hasText: NO_NETWORK })).toBeVisible();
   await expectKept(dialog, cv);
 
-  // El navegador anota el pedido cortado en la consola: es lo que se provocó (cualquier otro error sí hace fallar el test).
-  const cut = (message: string) => message.includes("net::ERR_FAILED");
-  expect(consoleErrors.some(cut)).toBe(true);
-  consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((message) => !cut(message)));
-  await page.unroute("**/*");
+  await restore();
   await send.click();
   await expect(page.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
+});
+
+// Quien reintenta sin red varias veces recibe el mismo error: el lector de pantalla tiene que enterarse de cada intento
+// (el aviso pasa por «Enviando…») y el error del intento anterior no queda a la vista mientras se envía.
+test("un segundo error idéntico se vuelve a anunciar: el aviso pasa por «Enviando…»", async ({ page, consoleErrors }) => {
+  test.slow();
+  const { dialog, send } = await fillApplication(page);
+  const restore = await cutNetwork(page, consoleErrors, 1200);
+  const status = dialog.getByRole("status");
+  const visible = dialog.locator("p[aria-hidden=true]").filter({ hasText: NO_NETWORK });
+  await send.click();
+  await expect(status).toHaveText("Enviando…");
+  await expect(status).toHaveText(NO_NETWORK);
+  await expect(visible).toBeVisible();
+  const height = (await dialog.boundingBox())!.height;
+  await send.click();
+  await expect(status).toHaveText("Enviando…");
+  // Mientras envía, el texto del error anterior no se muestra (ni cambia el alto del diálogo).
+  await expect(visible).toBeHidden();
+  expect(Math.abs((await dialog.boundingBox())!.height - height)).toBeLessThanOrEqual(1);
+  await expect(status).toHaveText(NO_NETWORK);
+  await restore();
+});
+
+// La respuesta se perdió pero el servidor ya había procesado la postulación: al reintentar dice «Ya te postulaste», y eso
+// no es un error de la persona.
+test("si ya estaba postulada (la respuesta anterior se perdió), se muestra como hecho y no como error", async ({ page }) => {
+  test.slow();
+  const { title, dialog, send } = await fillApplication(page);
+  const { data: job } = await admin.from("jobs").select("id").eq("title", title).single();
+  await seedOldApplication(job!.id, await userIdOf(page), 0);
+  await send.click();
+  await expect(page.getByRole("status").filter({ hasText: "Ya te postulaste a esta oferta." })).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expectToast(page, "Ya te postulaste a esta oferta.");
+});
+
+// Cerrar el diálogo mientras se envía: el error no puede quedar donde nadie lo ve.
+test("si cierra el diálogo mientras se envía y falla, se avisa igual", async ({ page, consoleErrors }) => {
+  test.slow();
+  const { dialog, send } = await fillApplication(page);
+  const restore = await cutNetwork(page, consoleErrors, 1200);
+  await send.click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expectToast(page, NO_NETWORK);
+  await restore();
+});
+
+// El campo de archivo se desmonta al cambiar de opción: al volver, está vacío y no se puede enviar sin elegir uno.
+test("al cambiar de opción de CV y volver, el archivo no queda como elegido", async ({ page }) => {
+  test.slow();
+  const { dialog, cv, send } = await fillApplication(page);
+  await cv.getByRole("radio", { name: "No adjuntar CV" }).check();
+  await expect(send).toBeEnabled();
+  await cv.getByRole("radio", { name: "Subir un CV en PDF" }).check();
+  await expect.poll(() => cv.getByLabel(/Tu CV en PDF/).evaluate((input: HTMLInputElement) => input.files?.length ?? -1)).toBe(0);
+  await expect(send).toBeDisabled();
+  await expect(dialog.getByRole("status")).toHaveText("");
 });
 
 // La postulación rápida de la tarjeta (1 clic) usa la misma acción: sin red tampoco debe llevar a la pantalla de error.
@@ -99,15 +175,12 @@ test("la postulación rápida de la tarjeta sin red avisa, no rompe la página y
   await waitForHydration(page);
   const apply = page.getByRole("button", { name: `Postulación rápida a ${title}` });
   await expect(apply).toBeVisible();
-  await page.route("**/*", (route) => (route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue()));
+  const restore = await cutNetwork(page, consoleErrors);
   await apply.click();
-  await expectToast(page, "No pudimos enviar la postulación. Probá de nuevo.");
+  await expectToast(page, NO_NETWORK);
   await expect(apply).toBeEnabled();
 
-  const cut = (message: string) => message.includes("net::ERR_FAILED");
-  expect(consoleErrors.some(cut)).toBe(true);
-  consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((message) => !cut(message)));
-  await page.unroute("**/*");
+  await restore();
   await apply.click();
   await expectToast(page, `¡Listo! Te postulaste a ${title}.`);
 });
