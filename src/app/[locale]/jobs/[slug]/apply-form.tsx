@@ -3,12 +3,16 @@
 import { FileText, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ChangeEvent, useActionState, useEffect, useId, useRef, useState } from "react";
+import { keepOnFailure } from "@/components/forms/keep-on-failure";
 import { notify } from "@/components/toaster";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { checkCvFile, type CvFileCheck } from "@/lib/cv-import/file";
 import { type ApplyState, applyToJob } from "./apply-actions";
+
+// Si el pedido ni llega (sin red), Next mostraría su pantalla de error y se perdería lo escrito: se vuelve un error común.
+const applyKeepingInput = keepOnFailure(applyToJob);
 
 type Question = { id: string; type: "short_text" | "single_choice"; prompt: string; options: string[] | null; required: boolean };
 
@@ -174,7 +178,7 @@ export function ApplyForm({
   autoOpen?: boolean;
 }) {
   const t = useTranslations("Apply");
-  const [state, action, pending] = useActionState<ApplyState, FormData>(applyToJob, { status: "idle" });
+  const [state, action, pending] = useActionState<ApplyState, FormData>(applyKeepingInput, { status: "idle" });
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const dialogId = useId();
@@ -232,15 +236,12 @@ export function ApplyForm({
         aria-labelledby={titleId}
         className="m-auto max-h-[calc(100dvh-2rem)] overflow-y-auto w-[min(32rem,calc(100%-2rem))] rounded-2xl bg-card p-0 text-foreground shadow-soft-lg backdrop:bg-black/50"
       >
-        {/* Después de enviar, React vacía el formulario: el CV vuelve a la opción de entrada. */}
-        <form
-          action={action}
-          onReset={() => {
-            setChoice(initialChoice);
-            setFile("none");
-          }}
-          className="flex flex-col gap-4 p-6"
-        >
+        {/*
+          React vacía el formulario después de CADA respuesta del servidor, también si es un error (la oferta se cerró, el
+          límite diario, un corte de red): se perdían las respuestas y el CV elegido. Se cancela ese reinicio. Al enviarse
+          bien el formulario se reemplaza por el aviso, así que no hace falta vaciarlo.
+        */}
+        <form action={action} onReset={(event) => event.preventDefault()} className="flex flex-col gap-4 p-6">
           <input type="hidden" name="jobId" value={jobId} />
           <h2 id={titleId} className="text-xl font-semibold">
             {t("dialogTitle")}
