@@ -44,6 +44,10 @@ const cards = (page: Page, word: string) =>
       });
   }, word);
 
+/** Cuántos elementos tiene en total la lista a la vista (no las de pantallas ocultas); el aviso cuenta todos, no solo los de la búsqueda. */
+const visibleItems = (page: Page) =>
+  page.evaluate(() => [...document.querySelectorAll("[data-results] > li")].filter((li) => li.getClientRects().length > 0).length);
+
 async function expectStaysPut(page: Page, word: string, button: RegExp) {
   await waitForHydration(page);
   const more = page.getByRole("link", { name: button });
@@ -52,6 +56,7 @@ async function expectStaysPut(page: Page, word: string, button: RegExp) {
   const scrollBefore = await page.evaluate(() => Math.round(scrollY));
   const before = await cards(page, word);
   expect(before.length).toBeGreaterThan(0);
+  const itemsBefore = await visibleItems(page);
 
   await more.click();
   await expect.poll(async () => (await cards(page, word)).length, { timeout: 15_000 }).toBeGreaterThan(before.length);
@@ -82,7 +87,8 @@ async function expectStaysPut(page: Page, word: string, button: RegExp) {
   await expect
     .poll(() => page.evaluate(() => document.activeElement?.closest("[data-results] > li")?.textContent ?? ""))
     .toBe(added[0]!.text);
-  await expect(page.locator("p[aria-live=polite]").filter({ hasText: /agreg/ })).toHaveText(/Se agreg(ó|aron) \d+ resultados?\./);
+  const count = (await visibleItems(page)) - itemsBefore;
+  await expect(page.locator("p[aria-live=polite]").filter({ hasText: /agreg/ })).toHaveText(count === 1 ? "Se agregó 1 resultado." : `Se agregaron ${count} resultados.`);
 }
 
 for (const [device, viewport] of [["compu", { width: 1366, height: 900 }], ["celu", { width: 390, height: 844 }], ["celu chico", { width: 320, height: 640 }]] as const) {
@@ -114,6 +120,50 @@ for (const [device, viewport] of [["compu", { width: 1366, height: 900 }], ["cel
       const { data: company } = await admin.from("companies").select("domain").eq("id", companyId).single();
       await signIn(page, `rrhh@${company!.domain}`, "/es/panel/ofertas");
       await expectStaysPut(page, word, /^Ver más$/);
+    });
+
+    test("después de pasar por otra sección, «Ver más» lleva el foco a la primera tarjeta nueva y cuenta las que se agregaron", async ({ page }) => {
+      // Next deja las pantallas ya visitadas ocultas en el documento: no tienen que contar ni recibir el foco.
+      const { talent, companies } = await data();
+      await signInAsReader(page, `/es/empresas?q=${companies}`);
+      await waitForHydration(page);
+      await expect(page.getByRole("link", { name: /^Cargar más$/ })).toBeVisible();
+      await page.evaluate((url) => (window as unknown as { next: { router: { push: (url: string) => void } } }).next.router.push(url), `/es/talento?q=${talent}`);
+      await expect(page).toHaveURL(new RegExp(`talento\\?q=${talent}`));
+      await waitForHydration(page);
+      const more = page.getByRole("link", { name: /^Ver más$/ });
+      await expect(more).toBeVisible();
+      const before = await cards(page, talent);
+      await more.click();
+      await expect.poll(async () => (await cards(page, talent)).length).toBeGreaterThan(before.length);
+      const after = await cards(page, talent);
+      const known = new Set(before.map((card) => card.text));
+      const firstNew = after.find((card) => !known.has(card.text))!;
+      await expect.poll(() => page.evaluate(() => document.activeElement?.closest("[data-results] > li")?.textContent ?? "")).toBe(firstNew.text);
+      const notice = page.locator("p[aria-live=polite]").filter({ hasText: /agreg/ });
+      await expect(notice).toHaveText(`Se agregaron ${after.length - before.length} resultados.`);
+      // El aviso se borra solo: no queda un texto suelto en la página.
+      await expect(notice).toHaveCount(0, { timeout: 12_000 });
+    });
+
+    test("si mientras llega lo nuevo la persona ya está escribiendo en otro lado, el foco no se le mueve", async ({ page }) => {
+      const { talent } = await data();
+      await signInAsReader(page, `/es/talento?q=${talent}`);
+      await waitForHydration(page);
+      await page.route(/page=2/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+      });
+      const before = (await cards(page, talent)).length;
+      const more = page.getByRole("link", { name: /^Ver más$/ });
+      await more.evaluate((el) => el.scrollIntoView({ block: "end" }));
+      await more.click();
+      const search = page.getByPlaceholder(/Buscá por nombre/);
+      await search.focus();
+      await expect.poll(async () => (await cards(page, talent)).length).toBeGreaterThan(before);
+      await expect(page.locator("p[aria-live=polite]").filter({ hasText: /agreg/ })).toHaveText(/Se agreg(ó|aron) \d+ resultados?\./);
+      // Sigue en el buscador: lo nuevo se avisa, pero no se le saca el foco a quien escribe.
+      await expect(search).toBeFocused();
     });
 
     test("el botón dice «Cargando…» mientras llega lo nuevo, con conexión lenta", async ({ page }) => {
@@ -167,6 +217,12 @@ for (const [device, viewport] of [["compu", { width: 1366, height: 900 }], ["cel
       // La lista nueva sigue donde quedó: la primera es la que viene después de las 250 vistas.
       await expect(list.getByRole("listitem").filter({ hasText: word }).first()).toContainText(`${word} oferta 10`);
       await expect(list.getByRole("listitem").filter({ hasText: `${word} oferta 11` })).toHaveCount(0);
+      // Se nota que es una continuación y hay salida para volver a lo más nuevo.
+      await expect(page.getByText("Estas son las acciones anteriores a las que ya viste.")).toBeVisible();
+      await expectNoA11yViolations(page);
+      await page.getByRole("link", { name: "Volver a lo más nuevo" }).click();
+      await expect(page).not.toHaveURL(/antes=/);
+      await expect(page.getByText("Estas son las acciones anteriores a las que ya viste.")).toHaveCount(0);
     });
   });
 }

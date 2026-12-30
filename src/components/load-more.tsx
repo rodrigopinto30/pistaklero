@@ -2,19 +2,29 @@
 
 import { useTranslations } from "next-intl";
 import { useLinkStatus } from "next/link";
-import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 
 /** Las listas de resultados que crecen con «Ver más» llevan `data-results` (ver `MasonryBatches`). */
-const ITEMS = "[data-results] > li";
+const RESULTS = "[data-results]";
+const ITEMS = `${RESULTS} > li`;
 const GIVE_UP_MS = 15_000;
+/** El aviso dura lo justo: no queda un «Se agregaron 24 resultados» suelto en el texto de la página. */
+const MESSAGE_MS = 8_000;
+
+/** La pantalla del botón: el ancestro más cercano que contiene una lista de resultados. */
+function pageOf(link: HTMLElement): HTMLElement {
+  let node: HTMLElement = link;
+  while (node.parentElement && !node.querySelector(RESULTS)) node = node.parentElement;
+  return node;
+}
 
 /** Dentro del enlace: mientras llega lo nuevo dice «Cargando…» sin cambiar el ancho del botón. */
 function Label({ children }: { children: ReactNode }) {
   const t = useTranslations("LoadMore");
   const { pending } = useLinkStatus();
   return (
-    <span className="inline-grid *:col-start-1 *:row-start-1">
+    <span className="inline-grid justify-items-center *:col-start-1 *:row-start-1">
       <span className={pending ? "invisible" : undefined}>{children}</span>
       <span className={pending ? undefined : "invisible"}>{t("loading")}</span>
     </span>
@@ -26,40 +36,62 @@ function Label({ children }: { children: ReactNode }) {
  * necesita que algo avise y lleve el foco a lo nuevo:
  * - mientras llega lo nuevo, el botón dice «Cargando…» (en la misma ruta no hay esqueleto);
  * - cuando llega, el foco pasa al primer elemento nuevo, sin desplazar la pantalla: Tab sigue desde ahí y no
- *   hay que volver hacia atrás desde el pie de página;
- * - un aviso con la cantidad agregada (lo lee el lector de pantalla). Sigue montado aunque ya no haya más.
- * Next conserva este componente al pedir más, así que su estado dura toda la secuencia.
+ *   hay que volver hacia atrás desde el pie de página. Si en la espera la persona ya fue a otra cosa (escribió en
+ *   un campo, abrió un menú), no se le saca el foco;
+ * - un aviso con la cantidad agregada (lo lee el lector de pantalla), que se borra solo. Sigue montado aunque ya
+ *   no haya más.
+ * Solo mira la pantalla del propio botón: con `cacheComponents` Next deja las ya visitadas ocultas en el documento
+ * y no deben contar ni recibir el foco. Next conserva este componente al pedir más, así que su estado dura toda
+ * la secuencia.
  */
 export function LoadMore({ href, hasMore = true, className, children }: { href: ComponentProps<typeof Link>["href"]; hasMore?: boolean; className?: string; children: ReactNode }) {
   const t = useTranslations("LoadMore");
   const [message, setMessage] = useState("");
   const stopWatching = useRef<(() => void) | null>(null);
-  useEffect(() => () => stopWatching.current?.(), []);
+  const clearMessage = useRef<number | undefined>(undefined);
+  useEffect(
+    () => () => {
+      stopWatching.current?.();
+      window.clearTimeout(clearMessage.current);
+    },
+    [],
+  );
 
-  function watchNewResults() {
+  function watchNewResults(event: MouseEvent<HTMLAnchorElement>) {
     stopWatching.current?.();
+    window.clearTimeout(clearMessage.current);
     setMessage("");
-    const before = document.querySelectorAll(ITEMS).length;
+    const link = event.currentTarget;
+    const page = pageOf(link);
+    const before = page.querySelectorAll(ITEMS).length;
+    const search = new URL(link.href).search;
     const stop = () => {
       observer.disconnect();
       window.clearTimeout(timer);
       stopWatching.current = null;
     };
     const observer = new MutationObserver(() => {
-      const items = document.querySelectorAll<HTMLElement>(ITEMS);
+      // Si mientras tanto cambió la búsqueda (filtro, Atrás), lo que llegó es otra lista: no es de este pedido.
+      if (window.location.search !== search) return stop();
+      const items = page.querySelectorAll<HTMLElement>(ITEMS);
       if (items.length <= before) return;
       stop();
-      const first = items[before]!;
-      let target = first.querySelector<HTMLElement>("a[href]");
-      if (!target) {
-        first.tabIndex = -1;
-        target = first;
+      const active = document.activeElement;
+      // El foco se mueve solo si estaba en este botón (o en ningún lado: ya se desmontó).
+      if (!active || active === document.body || active === link || !document.contains(active)) {
+        const first = items[before]!;
+        let target = first.querySelector<HTMLElement>("a[href]");
+        if (!target) {
+          first.tabIndex = -1;
+          target = first;
+        }
+        target.focus({ preventScroll: true });
       }
-      target.focus({ preventScroll: true });
       setMessage(t("added", { count: items.length - before }));
+      clearMessage.current = window.setTimeout(() => setMessage(""), MESSAGE_MS);
     });
     const timer = window.setTimeout(stop, GIVE_UP_MS);
-    observer.observe(document.querySelector("main") ?? document.body, { childList: true, subtree: true });
+    observer.observe(page, { childList: true, subtree: true });
     stopWatching.current = stop;
   }
 

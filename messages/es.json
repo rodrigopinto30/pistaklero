@@ -1381,6 +1381,8 @@
       },
       "listLabel": "Acciones de moderación",
       "empty": "Todavía no hay acciones de moderación.",
+      "olderNote": "Estas son las acciones anteriores a las que ya viste.",
+      "backToNewest": "Volver a lo más nuevo",
       "system": "El sistema",
       "more": "Ver más",
       "actions": {

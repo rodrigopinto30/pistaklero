@@ -1381,6 +1381,8 @@
       },
       "listLabel": "Moderation actions",
       "empty": "There are no moderation actions yet.",
+      "olderNote": "These are the actions before the ones you already saw.",
+      "backToNewest": "Back to the newest",
       "system": "The system",
       "more": "Load more",
       "actions": {

@@ -86,7 +86,7 @@ export default async function ModerationHistoryPage({ searchParams }: PageProps<
   const type = typeof params.tipo === "string" && params.tipo in TYPES ? (params.tipo as TypeParam) : null;
   const pages = typeof params.paginas === "string" && /^\d{1,2}$/.test(params.paginas) ? Math.min(Math.max(Number(params.paginas), 1), MAX_PAGES) : 1;
   // Desde dónde empieza esta lista: sin esto, desde lo más nuevo; con esto, las entradas anteriores a esa (id).
-  const from = typeof params.antes === "string" && /^\d{1,18}$/.test(params.antes) ? Number(params.antes) : undefined;
+  const from = typeof params.antes === "string" && /^[1-9]\d{0,17}$/.test(params.antes) ? Number(params.antes) : undefined;
 
   const supabase = await createClient();
   // Cada pedido trae 50 (la función no da más de 100): para mostrar varias páginas juntas se encadenan por cursor,
@@ -125,6 +125,15 @@ export default async function ModerationHistoryPage({ searchParams }: PageProps<
           ))}
         </ul>
       </nav>
+
+      {from && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          {t("olderNote")}
+          <Link href={{ pathname: "/admin/history", query: type ? { tipo: type } : {} }} className="inline-flex h-10 items-center font-medium text-foreground underline underline-offset-4">
+            {t("backToNewest")}
+          </Link>
+        </p>
+      )}
 
       {entries.length === 0 ? (
         <p className="rounded-2xl bg-card p-6 text-sm text-muted-foreground shadow-soft">{t("empty")}</p>
