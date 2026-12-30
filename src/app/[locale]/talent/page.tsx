@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Emoji } from "@/components/emoji";
 import { GuestPreviewNote, GuestPreviewZone, GuestResultsStatus } from "@/components/guest-preview";
+import { LoadMore } from "@/components/load-more";
 import { MasonryBatches } from "@/components/masonry";
 import { TalentCard } from "@/components/talent/talent-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -171,10 +172,14 @@ export default async function TalentPage({ searchParams }: PageProps<"/[locale]/
       )}
 
       {preview?.visible && <GuestPreviewZone kind="talent" layout="masonry3" zoneClass={preview.zoneClass} returnTo="/talent" params={params} />}
-      {!guest && people.length < total && (
-        <Link href={{ pathname: "/talent", query: { ...filters, page: String(page + 1) } }} scroll={false} className={buttonVariants({ variant: "outline", className: "self-center" })}>
+      {!guest && (
+        <LoadMore
+          href={{ pathname: "/talent", query: { ...filters, page: String(page + 1) } }}
+          hasMore={people.length < total && page < 20}
+          className={buttonVariants({ variant: "outline", className: "self-center" })}
+        >
           {t("more")}
-        </Link>
+        </LoadMore>
       )}
     </div>
   );

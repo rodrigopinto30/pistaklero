@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { BackLink } from "@/components/back-link";
+import { LoadMore } from "@/components/load-more";
 import { getCurrentUser, isActiveAdmin } from "@/lib/auth/session";
 import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -13,8 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const PAGE = 50;
-/** «Ver más» suma 50 entradas por vez, hasta este tope de páginas. */
-const MAX_PAGES = 10;
+/** «Ver más» suma 50 entradas por vez; con este tope de páginas juntas, sigue con una lista nueva desde donde quedó. */
+const MAX_PAGES = 5;
+const moreClass = "self-center rounded-full bg-action px-5 py-2.5 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover";
 
 /** Filtros: en la URL en castellano (?tipo=ofertas), en la base el tipo de lo moderado. */
 const TYPES = { ofertas: "job", publicaciones: "post", empresas: "company", cuentas: "user" } as const;
@@ -83,12 +85,14 @@ export default async function ModerationHistoryPage({ searchParams }: PageProps<
   const params = await searchParams;
   const type = typeof params.tipo === "string" && params.tipo in TYPES ? (params.tipo as TypeParam) : null;
   const pages = typeof params.paginas === "string" && /^\d{1,2}$/.test(params.paginas) ? Math.min(Math.max(Number(params.paginas), 1), MAX_PAGES) : 1;
+  // Desde dónde empieza esta lista: sin esto, desde lo más nuevo; con esto, las entradas anteriores a esa (id).
+  const from = typeof params.antes === "string" && /^\d{1,18}$/.test(params.antes) ? Number(params.antes) : undefined;
 
   const supabase = await createClient();
   // Cada pedido trae 50 (la función no da más de 100): para mostrar varias páginas juntas se encadenan por cursor,
   // así «Ver más» agrega al final de la lista y quien la lee no pierde el lugar.
   const entries: Database["public"]["Functions"]["admin_moderation_log"]["Returns"] = [];
-  let cursor: number | undefined;
+  let cursor = from;
   for (let loaded = 0; loaded < pages; loaded++) {
     const { data } = await supabase.rpc("admin_moderation_log", { p_type: type ? TYPES[type] : undefined, p_before: cursor, p_limit: PAGE });
     const rows = data ?? [];
@@ -125,7 +129,7 @@ export default async function ModerationHistoryPage({ searchParams }: PageProps<
       {entries.length === 0 ? (
         <p className="rounded-2xl bg-card p-6 text-sm text-muted-foreground shadow-soft">{t("empty")}</p>
       ) : (
-        <ol aria-label={t("listLabel")} className="flex flex-col gap-2">
+        <ol aria-label={t("listLabel")} data-results className="flex flex-col gap-2">
           {entries.map((entry) => {
             const href = targetHref(entry);
             const key = actionKey(entry.action);
@@ -157,12 +161,16 @@ export default async function ModerationHistoryPage({ searchParams }: PageProps<
         </ol>
       )}
 
-      {entries.length === PAGE * pages && pages < MAX_PAGES && (
-        <Link
-          href={{ pathname: "/admin/history", query: { ...(type ? { tipo: type } : {}), paginas: String(pages + 1) } }}
-          scroll={false}
-          className="self-center rounded-full bg-action px-5 py-2.5 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover"
-        >
+      <LoadMore
+        href={{ pathname: "/admin/history", query: { ...(type ? { tipo: type } : {}), ...(from ? { antes: String(from) } : {}), paginas: String(pages + 1) } }}
+        hasMore={entries.length === PAGE * pages && pages < MAX_PAGES}
+        className={moreClass}
+      >
+        {t("more")}
+      </LoadMore>
+      {/* Con el tope de páginas juntas, sigue con una lista nueva (arriba de todo) desde la última entrada vista. */}
+      {entries.length === PAGE * pages && pages >= MAX_PAGES && (
+        <Link href={{ pathname: "/admin/history", query: { ...(type ? { tipo: type } : {}), antes: String(entries[entries.length - 1]!.id) } }} className={moreClass}>
           {t("more")}
         </Link>
       )}

@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CompanyCard } from "@/components/companies/company-card";
 import { GuestPreviewNote, GuestPreviewZone, GuestResultsStatus } from "@/components/guest-preview";
+import { LoadMore } from "@/components/load-more";
 import { MasonryBatches } from "@/components/masonry";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -72,14 +73,14 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/[local
         </div>
       )}
       {preview?.visible && <GuestPreviewZone kind="companies" layout="masonry" zoneClass={preview.zoneClass} returnTo="/companies" params={params} />}
-      {signedIn && total > companies.length && page < 20 && (
-        <Link
+      {signedIn && (
+        <LoadMore
           href={{ pathname: "/companies", query: { ...(q ? { q } : {}), page: String(page + 1) } }}
-          scroll={false}
+          hasMore={total > companies.length && page < 20}
           className={buttonVariants({ variant: "outline", className: "self-center rounded-full" })}
         >
           {t("loadMore")}
-        </Link>
+        </LoadMore>
       )}
     </div>
   );

@@ -7,6 +7,7 @@ import { BackLink } from "@/components/back-link";
 import { Emoji } from "@/components/emoji";
 import { FilterChips, queryWithout } from "@/components/filter-chips";
 import { JobStatusBadge } from "@/components/jobs/job-status-badge";
+import { LoadMore } from "@/components/load-more";
 import { buttonVariants } from "@/components/ui/button";
 import { filtersButtonClass } from "@/components/ui/filters-button";
 import { Input } from "@/components/ui/input";
@@ -182,7 +183,7 @@ export default async function MyJobsPage({ searchParams }: PageProps<"/[locale]/
       </p>
 
       {rows.length > 0 ? (
-        <ul className="flex flex-col gap-3">
+        <ul data-results className="flex flex-col gap-3">
           {rows.map((row) => (
             <li key={row.id}>
               <MyJobRow row={row} highlighted={row.id === highlighted} locale={locale} admin={admin} />
@@ -207,11 +208,13 @@ export default async function MyJobsPage({ searchParams }: PageProps<"/[locale]/
 
       {rows.length >= 50 && rows.length < total && <p className="text-center text-sm text-muted-foreground">{t("capped", { shown: rows.length, total })}</p>}
 
-      {rows.length < total && page < 10 && rows.length < 50 && (
-        <Link href={{ pathname: "/dashboard/jobs", query: { ...filters, page: String(page + 1) } }} scroll={false} className={buttonVariants({ variant: "outline", className: "self-center" })}>
-          {t("more")}
-        </Link>
-      )}
+      <LoadMore
+        href={{ pathname: "/dashboard/jobs", query: { ...filters, page: String(page + 1) } }}
+        hasMore={rows.length < total && page < 10 && rows.length < 50}
+        className={buttonVariants({ variant: "outline", className: "self-center" })}
+      >
+        {t("more")}
+      </LoadMore>
     </div>
   );
 }

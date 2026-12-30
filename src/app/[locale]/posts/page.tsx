@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { GuestPreviewNote, GuestPreviewZone, GuestResultsStatus } from "@/components/guest-preview";
+import { LoadMore } from "@/components/load-more";
 import { MasonryBatches } from "@/components/masonry";
 import { PostCard } from "@/components/posts/post-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -93,14 +94,14 @@ export default async function PostsPage({ searchParams }: PageProps<"/[locale]/p
       )}
 
       {preview?.visible && <GuestPreviewZone kind="posts" layout="masonry" zoneClass={preview.zoneClass} returnTo="/posts" params={params} />}
-      {signedIn && total > posts.length && page < 20 && (
-        <Link
+      {signedIn && (
+        <LoadMore
           href={{ pathname: "/posts", query: { ...(q ? { q } : {}), ...(tag ? { tag } : {}), page: String(page + 1) } }}
-          scroll={false}
+          hasMore={total > posts.length && page < 20}
           className={buttonVariants({ variant: "outline", className: "self-center rounded-full" })}
         >
           {t("loadMore")}
-        </Link>
+        </LoadMore>
       )}
     </div>
   );

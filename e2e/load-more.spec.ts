@@ -76,9 +76,16 @@ async function expectStaysPut(page: Page, word: string, button: RegExp) {
   expect(added.length).toBeGreaterThan(0);
   const oldBottom = Math.max(...before.map((card) => card.bottom));
   for (const card of added) expect(card.y, `«${card.text.slice(0, 50)}» aparece debajo de lo anterior`).toBeGreaterThanOrEqual(oldBottom - 2);
+
+  // Quien navega con teclado o lector de pantalla sigue desde lo nuevo: el foco pasó a la primera tarjeta nueva (sin
+  // mover la pantalla; ya se comprobó arriba) y se avisó cuántas se agregaron.
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.closest("[data-results] > li")?.textContent ?? ""))
+    .toBe(added[0]!.text);
+  await expect(page.locator("p[aria-live=polite]").filter({ hasText: /agreg/ })).toHaveText(/Se agreg(ó|aron) \d+ resultados?\./);
 }
 
-for (const [device, viewport] of [["compu", { width: 1366, height: 900 }], ["celu", { width: 390, height: 844 }]] as const) {
+for (const [device, viewport] of [["compu", { width: 1366, height: 900 }], ["celu", { width: 390, height: 844 }], ["celu chico", { width: 320, height: 640 }]] as const) {
   test.describe(device, () => {
     test.use({ viewport });
     test.setTimeout(150_000);
@@ -109,18 +116,57 @@ for (const [device, viewport] of [["compu", { width: 1366, height: 900 }], ["cel
       await expectStaysPut(page, word, /^Ver más$/);
     });
 
+    test("el botón dice «Cargando…» mientras llega lo nuevo, con conexión lenta", async ({ page }) => {
+      const { talent } = await data();
+      await signInAsReader(page, `/es/talento?q=${talent}`);
+      await waitForHydration(page);
+      await page.route(/page=2/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+      });
+      const more = page.getByRole("link", { name: /^Ver más$/ });
+      await more.evaluate((el) => el.scrollIntoView({ block: "end" }));
+      const width = (await more.boundingBox())!.width;
+      await more.click();
+      const loading = page.getByRole("link", { name: "Cargando…" });
+      await expect(loading).toBeVisible();
+      // El botón no cambia de ancho al mostrar el texto de espera (nada salta).
+      expect(Math.abs((await loading.boundingBox())!.width - width)).toBeLessThanOrEqual(1);
+      await expect(page.getByRole("link", { name: "Cargando…" })).toHaveCount(0);
+    });
+
     test("Historial del admin: «Ver más» agrega entradas al final, no sube y deja lo ya visto en su lugar", async ({ page }) => {
       // 60 entradas propias, las más nuevas del registro (la primera página trae 50).
       const word = `Historial${token()}`;
+      await signInAsAdmin(page);
       const { error } = await admin
         .from("audit_log")
         .insert(Array.from({ length: 60 }, (_, i) => ({ action: "job.hidden", target_type: "job", target_id: `sin-oferta-${i}`, metadata: { title: `${word} oferta ${i + 1}` } })));
       if (error) throw error;
-      await signInAsAdmin(page);
       await page.goto("/es/admin/historial");
       await expectStaysPut(page, word, /^Ver más$/);
       // El pedido se hizo a la misma lista (una sola, que crece), no a otra página.
       await expect(page).toHaveURL(/paginas=2/);
+    });
+
+    test("Historial del admin: al llegar al tope de páginas juntas sigue desde la última entrada, sin perder las anteriores", async ({ page }) => {
+      // 260 entradas propias: con 5 páginas juntas se ven las 250 más nuevas y falta una más.
+      const word = `Tope${token()}`;
+      // Primero se ingresa (nombrar admin también queda en el historial) y después se siembra: así son las más nuevas.
+      await signInAsAdmin(page);
+      const { error } = await admin
+        .from("audit_log")
+        .insert(Array.from({ length: 260 }, (_, i) => ({ action: "job.hidden", target_type: "job", target_id: `sin-oferta-${i}`, metadata: { title: `${word} oferta ${i + 1}` } })));
+      if (error) throw error;
+      await page.goto("/es/admin/historial?paginas=5");
+      await waitForHydration(page);
+      const list = page.getByRole("list", { name: "Acciones de moderación" });
+      await expect(list.getByRole("listitem").filter({ hasText: word })).toHaveCount(250);
+      await page.getByRole("link", { name: "Ver más" }).click();
+      await expect(page).toHaveURL(/antes=\d+/);
+      // La lista nueva sigue donde quedó: la primera es la que viene después de las 250 vistas.
+      await expect(list.getByRole("listitem").filter({ hasText: word }).first()).toContainText(`${word} oferta 10`);
+      await expect(list.getByRole("listitem").filter({ hasText: `${word} oferta 11` })).toHaveCount(0);
     });
   });
 }
