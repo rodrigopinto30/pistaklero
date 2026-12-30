@@ -10,12 +10,12 @@ import { extractImport, isJobImportEnabled } from "@/lib/ai/extract-posting";
 import { normalizeImport } from "@/lib/job-import/normalize-import";
 import { postingSourceFromForm } from "@/lib/job-import/source.server";
 import type { ReadPostingErrorCode, ReadPostingState } from "@/app/[locale]/dashboard/jobs/import-actions";
-import { dbErrorCode, errorState, type FieldError, type FormErrorCode, type FormState, formValues, successState, zodFieldErrors } from "@/lib/forms";
+import { dbErrorCode, errorState, type FieldError, type FormErrorCode, type FormState, successState, zodFieldErrors } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { importedJobSchema } from "@/lib/validation/import";
 import { closingDay, today } from "@/lib/jobs/closing-date";
 import { importedColumns } from "@/lib/jobs/imported";
-import { requirementsFromForm } from "@/lib/validation/job";
+import { jobFormValues } from "@/lib/validation/job";
 
 
 async function isAdmin() {
@@ -85,12 +85,7 @@ export type PublishImportedJobState = FormState | { status: "success"; savedAt: 
 /** Paso 2 (una posición): el admin la revisa y la publica. */
 export async function publishImportedJob(_prev: PublishImportedJobState, formData: FormData): Promise<PublishImportedJobState> {
   // Un campo por país: van juntos, separados por comas (así también se vuelven a mostrar si hay errores).
-  const values = {
-    ...formValues(formData),
-    countries: formData.getAll("countries").map(String).join(","),
-    regions: formData.getAll("regions").map(String).join(","),
-    requirements: JSON.stringify(requirementsFromForm(formData)),
-  };
+  const values = jobFormValues(formData);
   if (!(await isAdmin())) return errorState(values, {}, "unknown");
 
   const parsed = importedJobSchema.safeParse(values);
@@ -114,12 +109,7 @@ export async function publishImportedJob(_prev: PublishImportedJobState, formDat
  * puede editar por acá (la base tampoco deja cambiar el nombre escrito en esas).
  */
 export async function saveImportedJob(_prev: FormState, formData: FormData): Promise<FormState> {
-  const values: Record<string, string> = {
-    ...formValues(formData),
-    countries: formData.getAll("countries").map(String).join(","),
-    regions: formData.getAll("regions").map(String).join(","),
-    requirements: JSON.stringify(requirementsFromForm(formData)),
-  };
+  const values = jobFormValues(formData);
   if (!(await isAdmin())) return errorState(values, {}, "unknown");
   const jobId = z.uuid().safeParse(values.jobId);
   if (!jobId.success) return errorState(values, {}, "unknown");

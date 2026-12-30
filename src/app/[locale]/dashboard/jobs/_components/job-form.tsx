@@ -5,6 +5,7 @@ import { useActionState, useId, useRef, useState } from "react";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
 import type { FieldError } from "@/lib/forms";
 import { Button } from "@/components/ui/button";
+import { keepOnFailure } from "@/components/forms/keep-on-failure";
 import { useFormChanged } from "@/components/forms/use-form-changed";
 import { CountryPicker } from "@/components/forms/country-picker";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { idleState } from "@/lib/forms";
 import { CURRENCIES, SALARY_BASES, SALARY_PERIODS } from "@/lib/validation/profile";
-import { EMPLOYMENT_TYPES, QUESTION_TYPES, APPLY_MODES, SENIORITIES, WORK_MODES } from "@/lib/validation/job";
+import { EMPLOYMENT_TYPES, QUESTION_TYPES, APPLY_MODES, SENIORITIES, WORK_MODES, jobFormValues } from "@/lib/validation/job";
 import { saveJob } from "../actions";
 import { ClosingDateField } from "@/components/forms/closing-date-field";
 import { RichTextarea } from "@/components/editor/rich-textarea";
@@ -41,6 +42,9 @@ function Fieldset({ legend, hint, disabled, children }: { legend: string; hint?:
   );
 }
 
+// Sin red o con un corte, lo escrito queda en pantalla y se puede reintentar (ver keepOnFailure).
+const save = keepOnFailure(saveJob, jobFormValues);
+
 export function JobForm({
   locale,
   jobId,
@@ -62,7 +66,7 @@ export function JobForm({
 }) {
   const t = useTranslations("Jobs");
   const tForm = useTranslations("Form");
-  const [state, action, pending] = useActionState(saveJob, idleState);
+  const [state, action, pending] = useActionState(save, idleState);
   // Editando una oferta publicada, "Guardar cambios" se activa recién cuando algo cambió.
   const { button: saveButton, changed } = useFormChanged(mode !== "draft");
   const formRef = useFocusFirstError(state);

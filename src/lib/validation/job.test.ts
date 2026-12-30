@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canonicalTimeZone } from "@/lib/timezones";
-import { jobSchema } from "./job";
+import { jobFormValues, jobSchema } from "./job";
 
 const valid = {
   title: "Frontend Junior",
@@ -129,5 +129,34 @@ describe("fecha de cierre", () => {
     for (const validThrough of ["2030-02-30", "31/12/2030", "9999-12-31"]) {
       expect(errorPaths({ ...valid, validThrough }), validThrough).toContain("validThrough");
     }
+  });
+});
+
+describe("jobFormValues", () => {
+  it("junta requisitos, países y regiones, que formValues dejaría con un solo valor", () => {
+    const data = new FormData();
+    data.set("title", "Backend");
+    data.append("requirementName", "React");
+    data.append("requirementYears", "2");
+    data.append("requirementName", "Testing");
+    data.append("requirementYears", "");
+    data.append("requirementName", "");
+    data.append("requirementYears", "");
+    data.append("regions", "latam");
+    data.append("regions", "europe");
+    data.append("countries", "AR");
+    data.append("countries", "UY");
+    const values = jobFormValues(data);
+    expect(values.title).toBe("Backend");
+    expect(JSON.parse(values.requirements)).toEqual([
+      { name: "React", years: "2" },
+      { name: "Testing", years: "" },
+    ]);
+    expect(values.regions).toBe("latam,europe");
+    expect(values.countries).toBe("AR,UY");
+  });
+
+  it("sin listas, las deja vacías (no se pierde la clave)", () => {
+    expect(jobFormValues(new FormData())).toEqual({ requirements: "[]", countries: "", regions: "" });
   });
 });

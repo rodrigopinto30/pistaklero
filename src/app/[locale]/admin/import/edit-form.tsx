@@ -3,24 +3,17 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
+import { keepOnFailure } from "@/components/forms/keep-on-failure";
 import { useFormChanged } from "@/components/forms/use-form-changed";
 import { Button } from "@/components/ui/button";
 import { Tip } from "@/components/tip";
-import { errorState, type FormState, formValues, idleState } from "@/lib/forms";
+import { idleState } from "@/lib/forms";
+import { jobFormValues } from "@/lib/validation/job";
 import { saveImportedJob } from "./actions";
 import { ImportFields, type Option } from "./import-fields";
 
-/**
- * Si el pedido ni llega (sin red, corte, error del servidor), la excepción tiraría la pantalla de error de Next y se
- * perdería lo escrito: se devuelve como un error común, con los campos como estaban.
- */
-async function save(previous: FormState, formData: FormData): Promise<FormState> {
-  try {
-    return await saveImportedJob(previous, formData);
-  } catch {
-    return errorState(formValues(formData), {}, "unknown");
-  }
-}
+// Sin red o con un corte, lo escrito queda en pantalla (ver keepOnFailure).
+const save = keepOnFailure(saveImportedJob, jobFormValues);
 
 /**
  * Editar una oferta importada a mano: los mismos campos que al importarla, con lo guardado. "Guardar cambios"

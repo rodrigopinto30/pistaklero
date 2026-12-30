@@ -1,4 +1,5 @@
 import { richText } from "@/lib/editor/text";
+import { formValues } from "@/lib/forms";
 import { AREAS } from "@/lib/areas";
 import { z } from "zod";
 import { today } from "@/lib/jobs/closing-date";
@@ -153,6 +154,20 @@ export function requirementsFromForm(formData: FormData) {
   return names
     .map((name, index) => ({ name, years: years[index] ?? "" }))
     .filter((row) => row.name.trim() !== "" || row.years.trim() !== "");
+}
+
+/**
+ * Lo que el formulario de una oferta vuelve a mostrar tras un error (de validación o de red): los campos planos y,
+ * como `formValues` se queda con un solo valor por nombre, las listas armadas a mano: requisitos (JSON), países y
+ * regiones (separados por comas). Sin esto, el editor de requisitos se vaciaría y, al reintentar, se borrarían.
+ */
+export function jobFormValues(formData: FormData): Record<string, string> {
+  return {
+    ...formValues(formData),
+    requirements: JSON.stringify(requirementsFromForm(formData)),
+    countries: formData.getAll("countries").map(String).join(","),
+    regions: formData.getAll("regions").map(String).join(","),
+  };
 }
 
 /** Arma el objeto a validar a partir del FormData (campos planos y listas). */
