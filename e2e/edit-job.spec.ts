@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { admin, expect, expectNoA11yViolations, expectToast, onboardAsCompany, publishJobFor, seedCandidate, seedOldApplication, signIn, signInAsAdmin, test, uniqueEmail, addQuestions } from "./support/fixtures";
 
 // Una oferta importada a mano, directo en la base (como la deja «Importar una oferta»).
@@ -216,4 +217,75 @@ test("una oferta de empresa con postulaciones se edita entera, y las preguntas q
   expect(saved).toEqual({ title: `${title} (v2)`, city: "Rosario" });
   const { data: kept } = await admin.from("job_questions").select("prompt").eq("job_id", job.id).order("position");
   expect(kept?.map((q) => q.prompt)).toEqual(["¿Por qué te interesa?", "¿Qué nivel de inglés tenés?"]);
+});
+
+// El pedido de guardar ni llega (sin red). El navegador anota el corte en la consola: es lo que se provocó, y el
+// test lo quita para que cualquier otro error siga haciéndolo fallar.
+async function cutNetwork(page: Page, consoleErrors: string[]) {
+  await page.route("**/*", (route) => (route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue()));
+  return async () => {
+    const cut = (message: string) => message.includes("net::ERR_FAILED");
+    expect(consoleErrors.some(cut)).toBe(true);
+    consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((message) => !cut(message)));
+    await page.unroute("**/*");
+  };
+}
+
+test("una empresa que edita su oferta sin red no pierde lo escrito y puede reintentar", async ({ page, consoleErrors }) => {
+  test.slow();
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const domain = `sinred-${run}.com`;
+  const companyName = `Sin red ${run}`;
+  const title = `Oferta sin red ${run}`;
+  await signIn(page, uniqueEmail("rrhh", domain));
+  await onboardAsCompany(page, companyName, domain);
+  const job = await publishJobFor(companyName, title);
+  await page.goto(`/es/panel/ofertas/${job.id}/editar`);
+  const main = page.getByRole("main");
+
+  await main.getByLabel(/^Puesto/).fill(`${title} (v2)`);
+  await main.getByLabel(/^Ciudad/).fill("Rosario");
+  const restore = await cutNetwork(page, consoleErrors);
+  const save = main.getByRole("button", { name: "Guardar cambios" });
+  await save.click();
+  // Nada de pantalla de error de Next: el aviso común, lo escrito intacto y el botón activo.
+  await expect(main.getByText(/No pudimos guardar/)).toBeVisible();
+  await expect(main.getByLabel(/^Puesto/)).toHaveValue(`${title} (v2)`);
+  await expect(main.getByLabel(/^Ciudad/)).toHaveValue("Rosario");
+  await expect(save).not.toHaveAttribute("aria-disabled");
+  await restore();
+
+  // Vuelve la red: con un clic se guarda lo que estaba escrito.
+  await save.click();
+  await expectToast(page, "Oferta guardada.");
+  const { data: saved } = await admin.from("jobs").select("title, city").eq("id", job.id).single();
+  expect(saved).toEqual({ title: `${title} (v2)`, city: "Rosario" });
+});
+
+test("publicar sin red conserva lo escrito, y con red sigue llevando a Mis ofertas", async ({ page, consoleErrors }) => {
+  test.slow();
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const domain = `publica-${run}.com`;
+  await signIn(page, uniqueEmail("rrhh", domain));
+  await onboardAsCompany(page, `Publica ${run}`, domain);
+  await page.goto("/es/panel/ofertas/nueva");
+  const main = page.getByRole("main");
+  const title = `Publicación sin red ${run}`;
+  await main.getByLabel(/^Puesto/).fill(title);
+  await main.getByRole("combobox", { name: "Área" }).selectOption({ label: "Tecnología y desarrollo" });
+  await page.getByRole("textbox", { name: /^Descripción/ }).click();
+  await page.keyboard.type("Vas a trabajar en un equipo chico con React y TypeScript.");
+
+  const restore = await cutNetwork(page, consoleErrors);
+  await main.getByRole("button", { name: "Publicar" }).click();
+  await expect(main.getByText(/No pudimos guardar/)).toBeVisible();
+  await expect(main.getByLabel(/^Puesto/)).toHaveValue(title);
+  await expect(page.getByRole("textbox", { name: /^Descripción/ })).toContainText("equipo chico con React");
+  await expect(main.getByRole("button", { name: "Publicar" })).toBeEnabled();
+  await restore();
+
+  // Con red la redirección de Next sigue funcionando (el envoltorio no se la traga).
+  await main.getByRole("button", { name: "Publicar" }).click();
+  await page.waitForURL(/\/es\/panel\/ofertas\?nueva=[0-9a-f-]{36}$/);
+  await expect(page.locator("article[data-highlighted]").getByRole("heading", { name: title })).toBeVisible();
 });
