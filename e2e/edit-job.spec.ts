@@ -156,11 +156,21 @@ test("si el guardado falla no se pierde lo escrito y se puede reintentar; una of
   const description = "Atender consultas de clientes y escalar los casos difíciles al equipo técnico.";
   await main.getByLabel(/^Puesto/).fill(`${title} (corregida)`);
   await main.getByRole("textbox", { name: /^Descripción de la oferta/ }).fill(description);
+  // También un requisito y una región (listas de varios campos con el mismo nombre): tampoco se pierden.
+  await main.getByRole("textbox", { name: "Requisito 1", exact: true }).fill("Atención al cliente");
+  await main.getByRole("spinbutton", { name: /^Años .*requisito 1/i }).fill("2");
+  await main.getByRole("radio", { name: "Elegir regiones o países" }).check();
+  await main.getByRole("checkbox", { name: "LATAM" }).check();
+  await main.getByRole("checkbox", { name: "Europa" }).check();
   await page.route("**/*", (route) => (route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue()));
   const save = main.getByRole("button", { name: "Guardar cambios" });
   await save.click();
   await expect(main.getByText(/No pudimos guardar/)).toBeVisible();
   await expect(main.getByLabel(/^Puesto/)).toHaveValue(`${title} (corregida)`);
+  await expect(main.getByRole("textbox", { name: "Requisito 1", exact: true })).toHaveValue("Atención al cliente");
+  await expect(main.getByRole("spinbutton", { name: /^Años .*requisito 1/i })).toHaveValue("2");
+  await expect(main.getByRole("checkbox", { name: "LATAM" })).toBeChecked();
+  await expect(main.getByRole("checkbox", { name: "Europa" })).toBeChecked();
   await expect(main.getByRole("textbox", { name: /^Descripción de la oferta/ })).toContainText("escalar los casos difíciles");
   await expect(save).not.toHaveAttribute("aria-disabled");
   // El navegador anota el pedido cortado en la consola: es lo que se provocó (cualquier otro error sí hace fallar el test).
@@ -175,6 +185,10 @@ test("si el guardado falla no se pierde lo escrito y se puede reintentar; una of
   const { data: saved } = await admin.from("jobs").select("title, valid_through").eq("id", job.id).single();
   expect(saved!.title).toBe(`${title} (corregida)`);
   expect(new Date(saved!.valid_through).getTime()).toBeLessThan(Date.now());
+  const { data: lists } = await admin.from("jobs").select("regions").eq("id", job.id).single();
+  expect([...lists!.regions].sort()).toEqual(["europe", "latam"]);
+  const { data: reqs } = await admin.from("job_requirements").select("name, years").eq("job_id", job.id).order("position");
+  expect(reqs).toEqual([{ name: "Atención al cliente", years: 2 }]);
 });
 
 test("una oferta de empresa con postulaciones se edita entera, y las preguntas quedan fijas con un aviso", async ({ page }) => {
