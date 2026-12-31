@@ -347,7 +347,9 @@ export async function completeCandidateSetup(_prev: FormState, formData: FormDat
   // Solo si el formulario avisa que mostró la casilla (`visibilityChoice`): un envío de un formulario viejo, o a medias,
   // nunca deja público a alguien que no lo eligió.
   const visibility = values.visibilityChoice === "1" && values.privateProfile !== "on" ? "public" : "companies_only";
-  const { data: candidate } = await auth.supabase.from("candidates").select("setup_completed_at").eq("user_id", auth.userId).single();
+  const { data: candidate, error: readError } = await auth.supabase.from("candidates").select("setup_completed_at").eq("user_id", auth.userId).single();
+  // Si la lectura falla no se sabe si el alta ya estaba terminada: seguir insertaría todo otra vez y pisaría la privacidad.
+  if (readError) return unknownError(values);
   if (candidate?.setup_completed_at) {
     // El alta ya estaba terminada: típico de un envío anterior que sí llegó y se perdió solo la respuesta, y la persona
     // reintenta (quizás cambiando algo). El formulario no se vuelve a aplicar, pero lo que pide sobre la privacidad no se
@@ -359,7 +361,7 @@ export async function completeCandidateSetup(_prev: FormState, formData: FormDat
       if (restricted.error) {
         // No se pudo y sigue público: no se la manda a su perfil diciendo que está todo bien. Repetirlo es seguro.
         console.error("No se pudo restringir la visibilidad al reintentar el alta", { code: restricted.error.code });
-        return errorState(values, {}, "unknown");
+        return errorState(values, {}, "setup_not_private");
       }
     }
     await flash(askedPrivate ? "setupAlreadyDonePrivate" : "setupAlreadyDone");

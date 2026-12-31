@@ -11,20 +11,15 @@ import { cn } from "@/lib/utils";
  */
 export const isNoResponse = (state: FormState) => state.status === "error" && state.at !== undefined;
 
-// Orden de los últimos envíos y de la última tecla de texto: «escribiendo» es haber tecleado DESPUÉS de enviar. Enviar con Enter
-// deja el foco en un campo sin que la persona haya escrito nada: ahí el aviso sí tiene que recibir el foco.
+// Orden de los últimos envíos y de la última edición de texto: «escribiendo» es haber modificado un campo DESPUÉS de enviar. Se
+// escucha `input` (y no `keydown`) porque también lo dispara el teclado virtual, el dictado, pegar y los teclados de composición.
+// Enviar con Enter deja el foco en un campo sin que la persona haya escrito nada (no dispara `input`): ahí el aviso sí recibe el foco.
 let lastEvent = 0;
 let submittedAt = 0;
 let typedAt = 0;
 if (typeof document !== "undefined") {
   document.addEventListener("submit", () => void (submittedAt = ++lastEvent), true);
-  document.addEventListener(
-    "keydown",
-    (event) => {
-      if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") typedAt = ++lastEvent;
-    },
-    true,
-  );
+  document.addEventListener("input", () => void (typedAt = ++lastEvent), true);
 }
 
 /**

@@ -166,7 +166,8 @@
       "unconfirmed": "We don't know if it was saved. Before trying again, check whether it already went through, for example in another tab.",
       "stage_changed": "This application already changed stage. We refreshed the list.",
       "unconfirmed_retry": "We don't know if it was already saved. Try again: if it was already done, we'll let you know.",
-      "outdated": "Pistaklero was updated while you had this page open. Copy what you wrote and reload the page."
+      "outdated": "Pistaklero was updated while you had this page open. Copy what you wrote and reload the page.",
+      "setup_not_private": "Your sign-up is already complete, but we couldn't make your profile private: it may be visible to people with an account. Try again."
     },
     "noChanges": "Nothing to save yet"
   },
@@ -1822,7 +1823,7 @@
     "companyReady": "Done! Your company page is live on Pistaklero. 🎉",
     "profileReady": "Done! Your profile is live on Pistaklero. 🎉",
     "setupAlreadyDone": "Your sign-up was already complete, so what you sent this last time wasn't applied. Check that everything is the way you want it.",
-    "setupAlreadyDonePrivate": "Your sign-up was already complete and your profile is now private. Everything else from this last submission wasn't applied: check that everything is the way you want it.",
+    "setupAlreadyDonePrivate": "Your sign-up was already complete and we asked for your profile to be private: check on your profile that it is. Everything else from this last submission wasn't applied.",
     "jobPublished": "Your job is live! 📣",
     "jobDrafted": "Draft saved 📝",
     "jobDuplicated": "Job copied as a draft ✨",
