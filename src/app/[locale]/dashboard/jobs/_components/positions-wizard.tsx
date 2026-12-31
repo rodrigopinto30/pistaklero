@@ -2,7 +2,8 @@
 
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { recoverFromFailure } from "@/components/forms/keep-on-failure";
 import { Button } from "@/components/ui/button";
 import type { PostingPrefill } from "@/lib/job-import/normalize";
 import type { Option } from "@/lib/search-options";
@@ -60,17 +61,27 @@ export function PositionsWizard({
   );
 }
 
+// Sin respuesta (sin red, corte, error del servidor) la excepción haría salir la pantalla de error de Next: se perderían
+// todas las posiciones generadas. Se las deja en pantalla. Pero acá no se sabe si el servidor llegó a crearlas (la
+// respuesta pudo perderse después) y reintentar las duplicaría: el aviso manda a mirar «Mis ofertas» antes de probar.
+const createKeepingPositions = recoverFromFailure<CreateJobsState>(createJobsFromPositions, () => ({ status: "error", code: "unconfirmed", run: Date.now() }));
+
 function CreateJobs({ locale, context }: { locale: string; context: ConfirmContext }) {
   const t = useTranslations("JobImport.wizard");
-  const [created, createAction, creating] = useActionState<CreateJobsState, FormData>(createJobsFromPositions, { status: "idle" });
+  const [created, createAction, creating] = useActionState<CreateJobsState, FormData>(createKeepingPositions, { status: "idle" });
   const count = context.included.length;
+  // Los botones se deshabilitaron mientras se enviaba: si falla, el foco va al aviso y no se pierde en el diálogo.
+  const note = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (created.status === "error") note.current?.focus();
+  }, [created]);
   return (
     <form action={createAction} className="flex flex-col items-end gap-2">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="payload" value={JSON.stringify(context.included.map((item) => item.values))} />
       {created.status === "error" && (
-        <p role="alert" className="text-sm text-destructive">
-          {t("failed")}
+        <p key={created.run} ref={note} role="alert" tabIndex={-1} className="text-sm text-destructive focus:outline-none">
+          {created.code === "unconfirmed" ? t("unconfirmed") : t("failed")}
         </p>
       )}
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">

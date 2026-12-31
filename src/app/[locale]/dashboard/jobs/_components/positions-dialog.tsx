@@ -70,6 +70,16 @@ export function PositionsDialog({
   const [errors, setErrors] = useState<StepErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  // Cada respuesta de la revisión vuelve a insertar el aviso, así un fallo igual al anterior se vuelve a anunciar.
+  const [attempt, setAttempt] = useState(0);
+  // La revisión no pudo decir nada (sin red, error del servidor, sesión vencida): el aviso va junto al botón.
+  const [checkFailed, setCheckFailed] = useState(false);
+  const failureNote = useRef<HTMLParagraphElement>(null);
+  // El paso en que está la persona ahora: la respuesta de una revisión lenta no tiene que aplicarse a otro.
+  const currentStep = useRef(step);
+  useEffect(() => {
+    currentStep.current = step;
+  }, [step]);
 
   const total = items.length;
   const confirming = step === total;
@@ -90,6 +100,11 @@ export function PositionsDialog({
   useEffect(() => {
     if (Object.keys(errors).length > 0) stepForm.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
   }, [errors]);
+
+  // Si la revisión falló, el foco va al aviso: el botón estuvo deshabilitado y el foco se habría perdido.
+  useEffect(() => {
+    if (checkFailed) failureNote.current?.focus();
+  }, [checkFailed, attempt]);
 
   const stayButton = useRef<HTMLButtonElement>(null);
   const askToLeave = () => {
@@ -118,6 +133,7 @@ export function PositionsDialog({
     saveStep();
     setErrors({});
     setMessage(null);
+    setCheckFailed(false);
     setStep(target);
   };
 
@@ -127,8 +143,21 @@ export function PositionsDialog({
     const item = saved[step];
     if (item && !item.discarded) {
       setChecking(true);
-      const result = await check(item.values);
+      // Si no hay respuesta (sin red, error del servidor) se avisa y se puede reintentar: sin esto, «Siguiente»
+      // quedaba deshabilitado para siempre y la única salida era cerrar y perder todas las posiciones.
+      const result = await check(item.values).catch(() => null);
       setChecking(false);
+      // Si mientras esperaba pasó a otra posición («Volver», «Descartar»), esta respuesta ya no es de esa: sin avisos,
+      // sin marcar campos y sin avanzar (si no, «Volver» terminaba saltándose una posición).
+      if (currentStep.current !== step) return;
+      setAttempt((count) => count + 1);
+      // Tampoco dice nada de los campos si no hubo permiso (sesión vencida, cuenta suspendida): sin aviso,
+      // «Siguiente» parecería no hacer nada.
+      if (!result || (!result.ok && Object.keys(result.fieldErrors).length === 0)) {
+        setCheckFailed(true);
+        return;
+      }
+      setCheckFailed(false);
       if (!result.ok) {
         setErrors(result.fieldErrors);
         setMessage(null);
@@ -145,6 +174,7 @@ export function PositionsDialog({
     setItems(saved.map((item, i) => (i === index ? { ...item, discarded } : item)));
     setErrors({});
     setMessage(null);
+    setCheckFailed(false);
     // Descartar desde la sección pasa a la siguiente; volver a incluir se queda para revisarla.
     if (discarded && index === step) setStep(step + 1);
   };
@@ -154,6 +184,7 @@ export function PositionsDialog({
     showStep: (index, stepErrors, stepMessage) => {
       setErrors(stepErrors);
       setMessage(stepMessage ?? null);
+      setCheckFailed(false);
       setStep(index);
     },
   };
@@ -227,7 +258,7 @@ export function PositionsDialog({
           </ol>
         </header>
 
-        <div ref={body} className="flex-1 overflow-y-auto px-5 py-5">
+        <div ref={body} className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">
           {current ? (
             <form key={step} ref={stepForm} id={`${id}-step`} onSubmit={next} noValidate className="flex flex-col gap-6">
               <div className="flex flex-col gap-2">
@@ -245,7 +276,7 @@ export function PositionsDialog({
                   )
                 )}
                 {(message || Object.keys(errors).length > 0) && (
-                  <p role="alert" className="text-sm text-destructive">
+                  <p key={attempt} role="alert" className="text-sm text-destructive">
                     {message ?? t("fix")}
                   </p>
                 )}
@@ -324,7 +355,7 @@ export function PositionsDialog({
           )}
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-5 py-3">
+        <footer className="flex flex-wrap items-end justify-between gap-2 border-t border-border bg-card px-5 py-3">
           <div>
             {step > 0 && (
               <Button type="button" variant="ghost" onClick={() => goTo(step - 1)}>
@@ -336,23 +367,30 @@ export function PositionsDialog({
           {/* Sin posiciones incluidas no hay nada que confirmar (el cuerpo dice que vuelva a incluir alguna). */}
           {!current && included.length > 0 && confirm(context)}
           {current && (
-            <div className="flex flex-wrap gap-2">
-              {current.discarded ? (
-                <Button type="button" variant="outline" onClick={() => setDiscarded(step, false)}>
-                  <Undo2 aria-hidden="true" />
-                  {t("restore")}
-                </Button>
-              ) : (
-                <Button type="button" variant="outline" onClick={() => setDiscarded(step, true)} className="text-destructive">
-                  <Trash2 aria-hidden="true" />
-                  {t("discard")}
-                </Button>
+            <div className="flex flex-col items-end gap-2">
+              {checkFailed && (
+                <p key={attempt} ref={failureNote} role="alert" tabIndex={-1} className="text-sm text-destructive focus:outline-none">
+                  {t("checkFailed")}
+                </p>
               )}
-              <Button type="submit" form={`${id}-step`} disabled={checking} aria-busy={checking || undefined}>
-                {checking ? <Loader2 aria-hidden="true" className="motion-safe:animate-spin" /> : null}
-                {checking ? t("checking") : t("next")}
-                {!checking && <ArrowRight aria-hidden="true" />}
-              </Button>
+              <div className="flex flex-wrap justify-end gap-2">
+                {current.discarded ? (
+                  <Button type="button" variant="outline" onClick={() => setDiscarded(step, false)}>
+                    <Undo2 aria-hidden="true" />
+                    {t("restore")}
+                  </Button>
+                ) : (
+                  <Button type="button" variant="outline" onClick={() => setDiscarded(step, true)} className="text-destructive">
+                    <Trash2 aria-hidden="true" />
+                    {t("discard")}
+                  </Button>
+                )}
+                <Button type="submit" form={`${id}-step`} disabled={checking} aria-busy={checking || undefined}>
+                  {checking ? <Loader2 aria-hidden="true" className="motion-safe:animate-spin" /> : null}
+                  {checking ? t("checking") : t("next")}
+                  {!checking && <ArrowRight aria-hidden="true" />}
+                </Button>
+              </div>
             </div>
           )}
         </footer>

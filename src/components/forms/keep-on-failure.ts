@@ -2,9 +2,13 @@ import { unstable_rethrow } from "next/navigation";
 import { errorState, type FormState, formValues } from "@/lib/forms";
 
 /**
- * Envuelve una Server Action de formulario para que, si el pedido ni llega (sin red, corte, error del servidor),
- * no suba la excepción: Next mostraría su pantalla de error y se perdería lo escrito. Se devuelve como un error
+ * Envuelve una Server Action de formulario para que, si no hay respuesta (sin red, corte, error del servidor), no
+ * suba la excepción: Next mostraría su pantalla de error y se perdería lo escrito. Se devuelve como un error
  * común («No pudimos guardar») con los campos como estaban, y el botón sigue activo para reintentar.
+ *
+ * Ojo: «sin respuesta» no es «no llegó». El servidor pudo hacer el trabajo y perderse solo la respuesta. Con una
+ * acción que no se repite sin consecuencias (crear algo sin una clave única que frene el duplicado) el aviso no puede
+ * decir «no se guardó»: tiene que mandar a mirar antes de reintentar (ver `recoverFromFailure`).
  *
  * `valuesOf` arma lo que se vuelve a mostrar: por defecto `formValues`, que se queda con un solo valor por nombre. Un
  * formulario con listas (requisitos, países, regiones) tiene que pasar el suyo (`jobFormValues`), igual al que usa
@@ -25,6 +29,29 @@ export function keepOnFailure<State extends { status: string } = FormState>(
     } catch (error) {
       unstable_rethrow(error);
       return errorState(valuesOf(formData), {}, "unknown");
+    }
+  };
+}
+
+/**
+ * Lo mismo que `keepOnFailure` para un formulario cuyo contenido no vive en el formulario sino en el estado de React
+ * (el último paso del asistente de posiciones: lo generado y corregido está en memoria y el formulario solo lleva
+ * un campo oculto). No hay valores que devolver: el estado de error lo arma quien llama con `failure`, con la
+ * forma que ese formulario ya sabe mostrar. Las redirecciones y los «no encontrado» siguen su camino.
+ *
+ * `failure` no sabe si el servidor llegó a hacer el trabajo: si crear dos veces es un problema, el estado que arme
+ * tiene que decirlo (como `unconfirmed` en el asistente de posiciones) y no afirmar que no se creó nada.
+ */
+export function recoverFromFailure<State extends { status: string }>(
+  action: (previous: State, formData: FormData) => Promise<NoInfer<State>>,
+  failure: () => State,
+) {
+  return async function save(previous: State, formData: FormData): Promise<State> {
+    try {
+      return await action(previous, formData);
+    } catch (error) {
+      unstable_rethrow(error);
+      return failure();
     }
   };
 }

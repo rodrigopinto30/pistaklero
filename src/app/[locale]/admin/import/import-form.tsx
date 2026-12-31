@@ -3,6 +3,7 @@
 import { ArrowRight, CircleCheck, Loader2, Send, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
+import { recoverFromFailure } from "@/components/forms/keep-on-failure";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import type { ReadPostingState } from "@/app/[locale]/dashboard/jobs/import-actions";
@@ -14,7 +15,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { idleState } from "@/lib/forms";
 import { requirementsFromForm } from "@/lib/validation/job";
 import { ImportFields, type Option } from "./import-fields";
-import { checkImportedJob, type PublishedJob, publishImportedJob, publishImportedJobs, readImportPosting } from "./actions";
+import { checkImportedJob, type PublishedJob, type PublishImportedJobsState, publishImportedJob, publishImportedJobs, readImportPosting } from "./actions";
 
 type Values = Record<string, string>;
 
@@ -232,12 +233,27 @@ function ImportWizard({
   );
 }
 
+// Sin respuesta (sin red, corte, error del servidor) se deja el asistente abierto, en vez de la pantalla de error de
+// Next que haría perder todas las posiciones. No se sabe si el servidor llegó a publicarlas (la respuesta pudo
+// perderse después) y reintentar las duplicaría: el aviso manda a mirar «Mis ofertas» antes de probar.
+const publishKeepingPositions = recoverFromFailure<PublishImportedJobsState>(publishImportedJobs, () => ({ status: "error", run: Date.now(), code: "unconfirmed" }));
+
+/** El servidor rechazó una posición con algo que marcar (o la empresa ya existe): se vuelve a ella. Si no, el aviso va en el pie. */
+function jumpsToPosition(state: PublishImportedJobsState) {
+  return state.status === "error" && state.index !== undefined && (state.code === "company_exists" || Object.keys(state.fieldErrors ?? {}).length > 0);
+}
+
 function PublishAll({ context, onPublished }: { context: ConfirmContext; onPublished: (jobs: PublishedJob[]) => void }) {
   const t = useTranslations("Import");
   const tw = useTranslations("JobImport.wizard");
-  const [state, action, pending] = useActionState(publishImportedJobs, { status: "idle" });
+  const [state, action, pending] = useActionState<PublishImportedJobsState, FormData>(publishKeepingPositions, { status: "idle" });
   const count = context.included.length;
   const handled = useRef(0);
+  // Los botones se deshabilitaron mientras se enviaba: si falla, el foco va al aviso y no se pierde en el diálogo.
+  const note = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (state.status === "error" && !jumpsToPosition(state)) note.current?.focus();
+  }, [state]);
 
   useEffect(() => {
     if (state.status === "idle" || handled.current === state.run) return;
@@ -245,7 +261,7 @@ function PublishAll({ context, onPublished }: { context: ConfirmContext; onPubli
     if (state.status === "done") {
       // Desmonta el modal (se cierra sin preguntar).
       onPublished(state.jobs);
-    } else if (state.index !== undefined) {
+    } else if (jumpsToPosition(state) && state.index !== undefined) {
       // Vuelve a la posición rechazada, con el campo marcado.
       const step = context.included[state.index]?.index;
       if (step !== undefined) context.showStep(step, state.fieldErrors ?? {}, state.code === "company_exists" ? t("sources.errors.company_exists") : undefined);
@@ -255,9 +271,9 @@ function PublishAll({ context, onPublished }: { context: ConfirmContext; onPubli
   return (
     <form action={action} className="flex flex-col items-end gap-2">
       <input type="hidden" name="payload" value={JSON.stringify(context.included.map((item) => item.values))} />
-      {state.status === "error" && state.index === undefined && (
-        <p role="alert" className="text-sm text-destructive">
-          {tw("failed")}
+      {state.status === "error" && !jumpsToPosition(state) && (
+        <p key={state.run} ref={note} role="alert" tabIndex={-1} className="text-sm text-destructive focus:outline-none">
+          {state.code === "unconfirmed" ? tw("unconfirmed") : tw("failed")}
         </p>
       )}
       <Button type="submit" disabled={pending || count === 0} aria-busy={pending || undefined}>

@@ -2779,6 +2779,8 @@
       "back": "Back",
       "next": "Next",
       "checking": "Checking…",
+      "checkFailed": "We couldn't check this position. Check your connection or your session and try again.",
+      "unconfirmed": "We don't know if they were created. Before retrying, open My jobs in another tab and check which are already there.",
       "discard": "Discard this position",
       "restore": "Include again",
       "confirmTitle": "Confirm and upload",

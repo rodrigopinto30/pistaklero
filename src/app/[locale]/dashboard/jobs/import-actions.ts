@@ -95,7 +95,9 @@ export async function checkJobPosition(values: Record<string, string>): Promise<
   return job.success ? { ok: true } : { ok: false, fieldErrors: zodFieldErrors(job.error) };
 }
 
-export type CreateJobsState = { status: "idle" } | { status: "error"; code: "failed" };
+// `run` distingue una respuesta de la siguiente: el aviso de un error igual al anterior se vuelve a anunciar.
+// `unconfirmed`: no hubo respuesta (se arma en el navegador) y no se sabe si se crearon.
+export type CreateJobsState = { status: "idle" } | { status: "error"; code: "failed" | "unconfirmed"; run: number };
 
 /**
  * Crea las posiciones que la empresa confirmó en el asistente: publicadas o como borradores. Cada una se
@@ -103,16 +105,17 @@ export type CreateJobsState = { status: "idle" } | { status: "error"; code: "fai
  * empresa llegó al tope de ofertas activas), queda como borrador en vez de perderse.
  */
 export async function createJobsFromPositions(_prev: CreateJobsState, formData: FormData): Promise<CreateJobsState> {
+  const fail = (): CreateJobsState => ({ status: "error", code: "failed", run: Date.now() });
   const member = await requireMember();
-  if (!member) return { status: "error", code: "failed" };
+  if (!member) return fail();
   let payload: unknown;
   try {
     payload = JSON.parse(String(formData.get("payload") ?? ""));
   } catch {
-    return { status: "error", code: "failed" };
+    return fail();
   }
   const parsed = payloadSchema.safeParse(payload);
-  if (!parsed.success) return { status: "error", code: "failed" };
+  if (!parsed.success) return fail();
   const publish = formData.get("intent") === "publish";
 
   let created = 0;
@@ -146,7 +149,7 @@ export async function createJobsFromPositions(_prev: CreateJobsState, formData: 
     }
     created++;
   }
-  if (created === 0) return { status: "error", code: "failed" };
+  if (created === 0) return fail();
 
   const complete = created === parsed.data.length;
   if (publish) await flash(complete && asDraft === 0 ? "jobsPublished" : "jobsPublishedPartly");
