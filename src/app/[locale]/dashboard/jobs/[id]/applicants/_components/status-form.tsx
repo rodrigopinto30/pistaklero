@@ -1,14 +1,16 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect, useId, useRef, useTransition } from "react";
+import { useActionState, useEffect, useId, useMemo, useRef, useTransition } from "react";
 import { FeedbackFields, type FeedbackJob } from "@/components/applications/feedback-fields";
 import { FormMessage } from "@/components/forms/field";
+import { recoverFromFailure } from "@/components/forms/keep-on-failure";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { idleState } from "@/lib/forms";
+import { notify } from "@/components/toaster";
+import { type FormState, idleState } from "@/lib/forms";
 import { changeApplicationStatus, rejectApplication } from "../actions";
 
 export type OpenStatus = "received" | "viewed" | "in_review" | "shortlisted" | "interview";
@@ -66,18 +68,63 @@ export function StatusForm({
   );
 }
 
-/** "Descartar a …": diálogo con la devolución. Esc o Cancelar cierran sin hacer nada. */
+/**
+ * Lo que arma el navegador cuando el pedido no tuvo respuesta (red cortada o servidor caído): el diálogo sigue abierto con lo
+ * tildado y el mensaje. `run` hace que cada fallo sea uno nuevo para el aviso (se vuelve a anunciar y a enfocar).
+ */
+type RejectState = FormState | { status: "no_response"; run: number };
+
+const noResponseState = (): RejectState => ({ status: "no_response", run: Date.now() });
+
+/**
+ * "Descartar a …": diálogo con la devolución. Esc o Cancelar cierran sin hacer nada (mientras envía no se puede cerrar:
+ * cerrar no frena el pedido, que puede llegar igual y descartar a la persona sin que se vea).
+ */
 function RejectDialog({ applicationId, candidateName, job }: { applicationId: string; candidateName: string; job: FeedbackJob }) {
   const t = useTranslations("Applicants");
   const tConfirm = useTranslations("Confirm");
-  const [state, action] = useActionState(rejectApplication, idleState);
+  const tForm = useTranslations("Form");
+  const tToasts = useTranslations("Toasts");
+  const notOpen = tForm("errors.not_open");
+  const updated = tToasts("statusUpdated");
+  // Sin respuesta no se sabe si el servidor descartó o no (pudo hacerlo y perderse solo la respuesta): por eso el aviso no
+  // afirma que falló. Reintentar es seguro (si ya estaba descartada, la base lo rechaza y la acción actualiza la lista),
+  // pero conviene mirar antes. El enlace abre «Cerradas» en otra pestaña: el diálogo es modal y cerrarlo para ir a mirar
+  // (la pestaña es otra lista) descartaría lo tildado y el mensaje.
+  const rejectOrRecover = useMemo(
+    () =>
+      recoverFromFailure<RejectState>(
+        async (_previous, formData) => {
+          const result = await rejectApplication(idleState, formData);
+          // Al descartar la lista se actualiza y la tarjeta se va con este diálogo: ni el aviso de éxito (que antes no se
+          // llegaba a ver) ni el de «ya no está abierta» pueden depender de que el diálogo siga montado. El toast sale del
+          // layout y sobrevive.
+          if (result.status === "success") notify(updated);
+          if (result.status === "error" && result.formError === "not_open") notify(notOpen, "error");
+          return result;
+        },
+        noResponseState
+      ),
+    [notOpen, updated]
+  );
+  const [state, action] = useActionState<RejectState, FormData>(rejectOrRecover, idleState);
   const [pending, startTransition] = useTransition();
   const dialog = useRef<HTMLDialogElement>(null);
+  const noResponse = useRef<HTMLParagraphElement>(null);
+  const actions = useRef<HTMLDivElement>(null);
   const id = useId();
 
   // Listo: se cierra (la persona pasa a Cerradas y el aviso sale como toast).
   useEffect(() => {
     if (state.status === "success") dialog.current?.close();
+  }, [state]);
+
+  // El botón se deshabilita mientras envía y el foco se pierde: al fallar, pasa al aviso. El aviso va justo encima de los
+  // botones: se muestran juntos para poder reintentar sin desplazarse dentro del diálogo.
+  useEffect(() => {
+    if (state.status !== "no_response") return;
+    noResponse.current?.focus({ preventScroll: true });
+    actions.current?.scrollIntoView({ block: "nearest" });
   }, [state]);
 
   return (
@@ -94,6 +141,9 @@ function RejectDialog({ applicationId, candidateName, job }: { applicationId: st
         ref={dialog}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
+        onCancel={(event) => {
+          if (pending) event.preventDefault();
+        }}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))] overflow-y-auto overscroll-contain rounded-2xl bg-card p-6 text-foreground shadow-soft-lg backdrop:bg-black/50"
       >
         {/* Se envía a mano (sin el reinicio automático de React): después de un error no se pierde lo tildado. */}
@@ -115,13 +165,25 @@ function RejectDialog({ applicationId, candidateName, job }: { applicationId: st
             </p>
           </div>
           <FeedbackFields idPrefix={`${id}-fb`} mode="reject" job={job} invalid={state.status === "error" && Boolean(state.fieldErrors.feedback)} />
-          <FormMessage state={state} success="statusUpdated" />
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={() => dialog.current?.close()} className={buttonVariants({ variant: "ghost" })}>
+          {/* El éxito y «no_response» se avisan aparte (toast desde la acción y aviso con enlace): acá solo los errores de siempre. */}
+          <FormMessage state={state.status === "no_response" || state.status === "success" ? idleState : state} success="statusUpdated" />
+          {state.status === "no_response" && (
+            <p key={state.run} ref={noResponse} role="alert" tabIndex={-1} className="text-sm text-destructive focus:outline-none">
+              {t.rich("rejectNoResponse", {
+                link: (chunks) => (
+                  <a href="?estado=closed" target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-4">
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </p>
+          )}
+          <div ref={actions} className="flex scroll-mb-6 flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" disabled={pending} onClick={() => dialog.current?.close()} className={buttonVariants({ variant: "ghost" })}>
               {tConfirm("cancel")}
             </button>
             <Button type="submit" disabled={pending}>
-              {t("reject")}
+              {pending ? t("bulk.sending") : t("reject")}
             </Button>
           </div>
         </form>
