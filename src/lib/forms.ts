@@ -48,7 +48,9 @@ export type FormErrorCode =
   | "unavailable"
   | "meeting_passed"
   // La postulación ya no está abierta (la descartó o movió otra persona del equipo, o una respuesta anterior sí llegó).
-  | "not_open";
+  | "not_open"
+  // Sin respuesta al crear algo: no se sabe si se guardó y reintentar podría duplicarlo (lo arma `keepOnFailure`).
+  | "unconfirmed";
 
 export type FormState =
   | { status: "idle" }
@@ -58,6 +60,8 @@ export type FormState =
       fieldErrors: Record<string, FieldError>;
       formError?: FormErrorCode;
       values: Record<string, string>;
+      // Solo lo pone `keepOnFailure`: identifica cada fallo sin respuesta para volver a anunciarlo y enfocarlo aunque el texto sea igual.
+      at?: number;
     };
 
 export const idleState: FormState = { status: "idle" };

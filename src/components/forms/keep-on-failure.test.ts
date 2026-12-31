@@ -20,7 +20,22 @@ describe("keepOnFailure", () => {
       throw new TypeError("Failed to fetch");
     });
     const state = await save(idleState, form({ title: "Backend", city: "Rosario" }));
-    expect(state).toEqual({ status: "error", fieldErrors: {}, formError: "unknown", values: { title: "Backend", city: "Rosario" } });
+    expect(state).toEqual({ status: "error", fieldErrors: {}, formError: "unknown", values: { title: "Backend", city: "Rosario" }, at: expect.any(Number) });
+  });
+
+  it("al crear algo devuelve «unconfirmed» (no afirma que no se guardó) y cada fallo lleva su marca", async () => {
+    const save = keepOnFailure(
+      async () => {
+        throw new TypeError("Failed to fetch");
+      },
+      undefined,
+      "unconfirmed",
+    );
+    const first = await save(idleState, form({ title: "a" }));
+    expect(first).toMatchObject({ status: "error", formError: "unconfirmed" });
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    const second = await save(idleState, form({ title: "a" }));
+    expect(second.status === "error" && first.status === "error" && second.at !== first.at).toBe(true);
   });
 
   it("usa la función de valores que se le pase (formularios con listas)", async () => {

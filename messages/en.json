@@ -162,7 +162,8 @@
       "invalid_timezone": "Pick a time zone from the list.",
       "unavailable": "We couldn't schedule the meeting with this person.",
       "meeting_passed": "That meeting has already happened, so it can't be answered.",
-      "not_open": "This application is no longer open. We refreshed the list."
+      "not_open": "This application is no longer open. We refreshed the list.",
+      "unconfirmed": "We don't know if it was saved. Before trying again, check in another tab whether it's already there."
     },
     "noChanges": "Nothing to save yet"
   },
