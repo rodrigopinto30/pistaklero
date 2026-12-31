@@ -162,7 +162,8 @@
       "invalid_timezone": "Elegí una zona horaria de la lista.",
       "unavailable": "No pudimos agendar la reunión con esta persona.",
       "meeting_passed": "Esa reunión ya pasó, así que no se puede responder.",
-      "not_open": "Esta postulación ya no está abierta. Actualizamos la lista."
+      "not_open": "Esta postulación ya no está abierta. Actualizamos la lista.",
+      "unconfirmed": "No sabemos si se guardó. Antes de probar de nuevo, mirá en otra pestaña si ya está."
     },
     "noChanges": "No hay cambios para guardar"
   },
