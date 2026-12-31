@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect, useId, useRef, useTransition } from "react";
+import { useActionState, useEffect, useId, useMemo, useRef, useTransition } from "react";
 import { FeedbackFields, type FeedbackJob } from "@/components/applications/feedback-fields";
 import { FormMessage } from "@/components/forms/field";
 import { recoverFromFailure } from "@/components/forms/keep-on-failure";
@@ -9,6 +9,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { notify } from "@/components/toaster";
 import { type FormState, idleState } from "@/lib/forms";
 import { changeApplicationStatus, rejectApplication } from "../actions";
 
@@ -73,19 +74,39 @@ export function StatusForm({
  */
 type RejectState = FormState | { status: "no_response"; run: number };
 
-// Sin respuesta no se sabe si el servidor descartó o no (pudo hacerlo y perderse solo la respuesta): por eso el aviso no
-// afirma que falló. Reintentar es seguro (si ya estaba descartada, la base lo rechaza y la acción actualiza la lista),
-// pero conviene mirar antes. El enlace abre «Cerradas» en otra pestaña: el diálogo es modal y cerrarlo para ir a mirar
-// (la pestaña es otra lista) descartaría lo tildado y el mensaje.
-const rejectOrRecover = recoverFromFailure<RejectState>(
-  (_previous, formData) => rejectApplication(idleState, formData),
-  () => ({ status: "no_response", run: Date.now() })
-);
+const noResponseState = (): RejectState => ({ status: "no_response", run: Date.now() });
 
-/** "Descartar a …": diálogo con la devolución. Esc o Cancelar cierran sin hacer nada. */
+/**
+ * "Descartar a …": diálogo con la devolución. Esc o Cancelar cierran sin hacer nada (mientras envía no se puede cerrar:
+ * cerrar no frena el pedido, que puede llegar igual y descartar a la persona sin que se vea).
+ */
 function RejectDialog({ applicationId, candidateName, job }: { applicationId: string; candidateName: string; job: FeedbackJob }) {
   const t = useTranslations("Applicants");
   const tConfirm = useTranslations("Confirm");
+  const tForm = useTranslations("Form");
+  const tToasts = useTranslations("Toasts");
+  const notOpen = tForm("errors.not_open");
+  const updated = tToasts("statusUpdated");
+  // Sin respuesta no se sabe si el servidor descartó o no (pudo hacerlo y perderse solo la respuesta): por eso el aviso no
+  // afirma que falló. Reintentar es seguro (si ya estaba descartada, la base lo rechaza y la acción actualiza la lista),
+  // pero conviene mirar antes. El enlace abre «Cerradas» en otra pestaña: el diálogo es modal y cerrarlo para ir a mirar
+  // (la pestaña es otra lista) descartaría lo tildado y el mensaje.
+  const rejectOrRecover = useMemo(
+    () =>
+      recoverFromFailure<RejectState>(
+        async (_previous, formData) => {
+          const result = await rejectApplication(idleState, formData);
+          // Al descartar la lista se actualiza y la tarjeta se va con este diálogo: ni el aviso de éxito (que antes no se
+          // llegaba a ver) ni el de «ya no está abierta» pueden depender de que el diálogo siga montado. El toast sale del
+          // layout y sobrevive.
+          if (result.status === "success") notify(updated);
+          if (result.status === "error" && result.formError === "not_open") notify(notOpen, "error");
+          return result;
+        },
+        noResponseState
+      ),
+    [notOpen, updated]
+  );
   const [state, action] = useActionState<RejectState, FormData>(rejectOrRecover, idleState);
   const [pending, startTransition] = useTransition();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -120,6 +141,9 @@ function RejectDialog({ applicationId, candidateName, job }: { applicationId: st
         ref={dialog}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
+        onCancel={(event) => {
+          if (pending) event.preventDefault();
+        }}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))] overflow-y-auto overscroll-contain rounded-2xl bg-card p-6 text-foreground shadow-soft-lg backdrop:bg-black/50"
       >
         {/* Se envía a mano (sin el reinicio automático de React): después de un error no se pierde lo tildado. */}
@@ -141,7 +165,8 @@ function RejectDialog({ applicationId, candidateName, job }: { applicationId: st
             </p>
           </div>
           <FeedbackFields idPrefix={`${id}-fb`} mode="reject" job={job} invalid={state.status === "error" && Boolean(state.fieldErrors.feedback)} />
-          <FormMessage state={state.status === "no_response" ? idleState : state} success="statusUpdated" />
+          {/* El éxito y «no_response» se avisan aparte (toast desde la acción y aviso con enlace): acá solo los errores de siempre. */}
+          <FormMessage state={state.status === "no_response" || state.status === "success" ? idleState : state} success="statusUpdated" />
           {state.status === "no_response" && (
             <p key={state.run} ref={noResponse} role="alert" tabIndex={-1} className="text-sm text-destructive focus:outline-none">
               {t.rich("rejectNoResponse", {
@@ -153,12 +178,12 @@ function RejectDialog({ applicationId, candidateName, job }: { applicationId: st
               })}
             </p>
           )}
-          <div ref={actions} className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={() => dialog.current?.close()} className={buttonVariants({ variant: "ghost" })}>
+          <div ref={actions} className="flex scroll-mb-6 flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" disabled={pending} onClick={() => dialog.current?.close()} className={buttonVariants({ variant: "ghost" })}>
               {tConfirm("cancel")}
             </button>
             <Button type="submit" disabled={pending}>
-              {t("reject")}
+              {pending ? t("bulk.sending") : t("reject")}
             </Button>
           </div>
         </form>

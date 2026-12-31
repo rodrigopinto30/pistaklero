@@ -49,8 +49,14 @@ test("descartar sin red no pierde lo tildado ni el mensaje, avisa y se puede rei
   const { dialog, prioritized, message, applicationId, send } = await openRejectDialog(page);
   const aviso = dialog.getByRole("alert").filter({ hasText: NO_RESPONSE });
 
-  const restore = await cutNetwork(page, consoleErrors);
+  // El corte tarda en llegar: mientras el pedido está en vuelo el botón lo dice y no se puede cerrar (cerrar no frena el pedido,
+  // que podría llegar igual y descartar a la persona sin que se vea).
+  const restore = await cutNetwork(page, consoleErrors, 800);
   await send.click();
+  await expect(dialog.getByRole("button", { name: "Procesando…" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
   await expect(aviso).toBeVisible();
   // El botón estuvo deshabilitado y el foco se perdía: ahora pasa al aviso.
   await expect(aviso).toBeFocused();
@@ -77,6 +83,7 @@ test("descartar sin red no pierde lo tildado ni el mensaje, avisa y se puede rei
   await restore();
   await send.click();
   await expect(dialog).toBeHidden();
+  await expect(page.getByText("Estado actualizado: le avisamos en el sitio.")).toBeVisible();
   await expect.poll(async () => (await applicationOf(applicationId))?.status, { timeout: 15_000 }).toBe("rejected");
   const saved = await applicationOf(applicationId);
   expect(saved?.rejection_message).toBe(CUSTOM_MESSAGE);
@@ -113,5 +120,8 @@ test("descartar: si el servidor descarta y se pierde la respuesta, no dice que f
   expect(body).toMatch(/"formError":"not_open"/);
   expect(body).not.toMatch(/"formError":"unknown"/);
   await expect(page.getByRole("heading", { name: "Ana Lima", exact: true })).toBeHidden();
+  // El diálogo se va con la tarjeta: el aviso tiene que verse igual (como toast), no quedar escrito en un diálogo que ya no está.
+  // (El texto está dos veces en el DOM: el toast, que es un h2, y una copia de 1 px para lectores de pantalla.)
+  await expect(page.locator("h2", { hasText: "Esta postulación ya no está abierta. Actualizamos la lista." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Cerradas 1" })).toBeVisible();
 });
