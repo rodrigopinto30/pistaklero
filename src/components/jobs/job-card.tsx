@@ -24,7 +24,6 @@ import { LocationLine } from "./location-line";
 
 export type JobCardData = Database["public"]["Functions"]["search_jobs"]["Returns"][number];
 
-/** Tarjeta uniforme, escaneable en 3 segundos: puesto, empresa, sueldo, modalidad y antigüedad. */
 /**
  * Guardar (arriba, a la derecha) y postularse (abajo), según quién mira.
  * Van por encima del enlace que cubre la tarjeta (z-10): un clic en ellos no abre la oferta.
@@ -72,6 +71,7 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
   return viewer.applied.has(job.id) ? <AppliedLink /> : externalLink(true);
 }
 
+/** Tarjeta uniforme, escaneable en 3 segundos: puesto, empresa, sueldo y modalidad; la antigüedad, solo con sesión. */
 export async function JobCard({ job, locale, index, viewer }: { job: JobCardData; locale: string; index?: number; viewer?: JobViewer }) {
   const t = await getTranslations("Jobs");
   const tImages = await getTranslations("Images");

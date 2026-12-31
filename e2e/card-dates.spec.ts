@@ -62,8 +62,12 @@ test("un visitante no ve la antigüedad en las tarjetas de empleos ni de publica
     await expect(card(page, screen.card), screen.name).toBeVisible();
     await expect(card(page, screen.card).locator("time"), screen.name).toHaveCount(0);
     await expect(card(page, screen.card), screen.name).not.toContainText(AGO);
-    // Tampoco llega en el HTML (no está solo oculta).
-    expect(await page.content(), screen.name).not.toMatch(new RegExp(`<time[^>]*>[^<]*(${AGO.source})`, "i"));
+    // Tampoco llega en la página (no está solo oculta): ni la etiqueta `<time>` ni los campos de fecha que viajarían
+    // si alguien le pasara el empleo o la publicación a un componente de cliente.
+    const html = await page.content();
+    expect(html, screen.name).not.toContain("<time");
+    expect(html, screen.name).not.toContain("published_at");
+    expect(html, screen.name).not.toContain("created_at");
   }
 });
 
