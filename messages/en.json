@@ -1065,6 +1065,7 @@
     "reject": "Reject and send",
     "rejectTitle": "Reject {name}",
     "rejectDescription": "Tell them what you prioritized for this role: they get it as feedback, along with the message.",
+    "rejectNoResponse": "No response. It may already be rejected: check “Closed” before trying again.",
     "downloadCv": "Download CV",
     "cvOf": "of {name}",
     "noCv": "No CV attached",

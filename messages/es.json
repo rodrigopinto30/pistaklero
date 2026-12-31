@@ -1065,6 +1065,7 @@
     "reject": "Descartar y enviar",
     "rejectTitle": "Descartar a {name}",
     "rejectDescription": "Contale qué priorizaron para este puesto: le llega como devolución, junto con el mensaje.",
+    "rejectNoResponse": "No tuvimos respuesta. Puede que ya se haya descartado: mirá en «Cerradas» antes de probar de nuevo.",
     "downloadCv": "Descargar CV",
     "cvOf": "de {name}",
     "noCv": "No adjuntó CV",

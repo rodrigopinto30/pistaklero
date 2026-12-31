@@ -4,11 +4,12 @@ import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useId, useRef, useTransition } from "react";
 import { FeedbackFields, type FeedbackJob } from "@/components/applications/feedback-fields";
 import { FormMessage } from "@/components/forms/field";
+import { recoverFromFailure } from "@/components/forms/keep-on-failure";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { idleState } from "@/lib/forms";
+import { type FormState, idleState } from "@/lib/forms";
 import { changeApplicationStatus, rejectApplication } from "../actions";
 
 export type OpenStatus = "received" | "viewed" | "in_review" | "shortlisted" | "interview";
@@ -66,18 +67,37 @@ export function StatusForm({
   );
 }
 
+/**
+ * Lo que arma el navegador cuando el pedido no tuvo respuesta (red cortada o servidor caído): el diálogo sigue abierto con lo
+ * tildado y el mensaje. `run` hace que cada fallo sea uno nuevo para el aviso (se vuelve a anunciar y a enfocar).
+ */
+type RejectState = FormState | { status: "no_response"; run: number };
+
+// Sin respuesta no se sabe si el servidor descartó o no (pudo hacerlo y perderse solo la respuesta): por eso el aviso no
+// afirma que falló. Reintentar es seguro (si ya estaba descartada, la base lo rechaza), pero conviene mirar antes.
+const rejectOrRecover = recoverFromFailure<RejectState>(
+  (_previous, formData) => rejectApplication(idleState, formData),
+  () => ({ status: "no_response", run: Date.now() })
+);
+
 /** "Descartar a …": diálogo con la devolución. Esc o Cancelar cierran sin hacer nada. */
 function RejectDialog({ applicationId, candidateName, job }: { applicationId: string; candidateName: string; job: FeedbackJob }) {
   const t = useTranslations("Applicants");
   const tConfirm = useTranslations("Confirm");
-  const [state, action] = useActionState(rejectApplication, idleState);
+  const [state, action] = useActionState<RejectState, FormData>(rejectOrRecover, idleState);
   const [pending, startTransition] = useTransition();
   const dialog = useRef<HTMLDialogElement>(null);
+  const noResponse = useRef<HTMLParagraphElement>(null);
   const id = useId();
 
   // Listo: se cierra (la persona pasa a Cerradas y el aviso sale como toast).
   useEffect(() => {
     if (state.status === "success") dialog.current?.close();
+  }, [state]);
+
+  // El botón se deshabilita mientras envía y el foco se pierde: al fallar, pasa al aviso.
+  useEffect(() => {
+    if (state.status === "no_response") noResponse.current?.focus();
   }, [state]);
 
   return (
@@ -115,7 +135,12 @@ function RejectDialog({ applicationId, candidateName, job }: { applicationId: st
             </p>
           </div>
           <FeedbackFields idPrefix={`${id}-fb`} mode="reject" job={job} invalid={state.status === "error" && Boolean(state.fieldErrors.feedback)} />
-          <FormMessage state={state} success="statusUpdated" />
+          <FormMessage state={state.status === "no_response" ? idleState : state} success="statusUpdated" />
+          {state.status === "no_response" && (
+            <p key={state.run} ref={noResponse} role="alert" tabIndex={-1} className="text-sm text-destructive focus:outline-none">
+              {t("rejectNoResponse")}
+            </p>
+          )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button type="button" onClick={() => dialog.current?.close()} className={buttonVariants({ variant: "ghost" })}>
               {tConfirm("cancel")}
