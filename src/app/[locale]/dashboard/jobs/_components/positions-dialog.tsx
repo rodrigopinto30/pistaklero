@@ -70,6 +70,8 @@ export function PositionsDialog({
   const [errors, setErrors] = useState<StepErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  // Cada respuesta de la revisión vuelve a insertar el aviso, así un fallo igual al anterior se vuelve a anunciar.
+  const [attempt, setAttempt] = useState(0);
 
   const total = items.length;
   const confirming = step === total;
@@ -127,8 +129,15 @@ export function PositionsDialog({
     const item = saved[step];
     if (item && !item.discarded) {
       setChecking(true);
-      const result = await check(item.values);
+      // Si el pedido ni llega (sin red, error del servidor) se avisa y se puede reintentar: sin esto, «Siguiente»
+      // quedaba deshabilitado para siempre y la única salida era cerrar y perder todas las posiciones.
+      const result = await check(item.values).catch(() => null);
       setChecking(false);
+      setAttempt((count) => count + 1);
+      if (!result) {
+        setMessage(t("checkFailed"));
+        return;
+      }
       if (!result.ok) {
         setErrors(result.fieldErrors);
         setMessage(null);
@@ -245,7 +254,7 @@ export function PositionsDialog({
                   )
                 )}
                 {(message || Object.keys(errors).length > 0) && (
-                  <p role="alert" className="text-sm text-destructive">
+                  <p key={attempt} role="alert" className="text-sm text-destructive">
                     {message ?? t("fix")}
                   </p>
                 )}

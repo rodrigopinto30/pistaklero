@@ -2779,6 +2779,7 @@
       "back": "Volver",
       "next": "Siguiente",
       "checking": "Revisando…",
+      "checkFailed": "No pudimos revisar esta posición. Probá de nuevo.",
       "discard": "Descartar esta posición",
       "restore": "Volver a incluir",
       "confirmTitle": "Confirmá y subí",

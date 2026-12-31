@@ -28,3 +28,23 @@ export function keepOnFailure<State extends { status: string } = FormState>(
     }
   };
 }
+
+/**
+ * Lo mismo que `keepOnFailure` para un formulario cuyo contenido no vive en el formulario sino en el estado de React
+ * (el último paso del asistente de posiciones: lo generado y corregido está en memoria y el formulario solo lleva
+ * un campo oculto). No hay valores que devolver: el estado de error lo arma quien llama con `failure`, con la
+ * forma que ese formulario ya sabe mostrar. Las redirecciones y los «no encontrado» siguen su camino.
+ */
+export function recoverFromFailure<State extends { status: string }>(
+  action: (previous: State, formData: FormData) => Promise<NoInfer<State>>,
+  failure: () => State,
+) {
+  return async function save(previous: State, formData: FormData): Promise<State> {
+    try {
+      return await action(previous, formData);
+    } catch (error) {
+      unstable_rethrow(error);
+      return failure();
+    }
+  };
+}

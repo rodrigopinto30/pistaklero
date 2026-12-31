@@ -3,6 +3,7 @@
 import { ArrowRight, CircleCheck, Loader2, Send, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
+import { recoverFromFailure } from "@/components/forms/keep-on-failure";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import type { ReadPostingState } from "@/app/[locale]/dashboard/jobs/import-actions";
@@ -14,7 +15,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { idleState } from "@/lib/forms";
 import { requirementsFromForm } from "@/lib/validation/job";
 import { ImportFields, type Option } from "./import-fields";
-import { checkImportedJob, type PublishedJob, publishImportedJob, publishImportedJobs, readImportPosting } from "./actions";
+import { checkImportedJob, type PublishedJob, type PublishImportedJobsState, publishImportedJob, publishImportedJobs, readImportPosting } from "./actions";
 
 type Values = Record<string, string>;
 
@@ -232,10 +233,14 @@ function ImportWizard({
   );
 }
 
+// Sin red (o con un error del servidor) el pedido ni llega: se deja el asistente abierto, con el aviso de siempre,
+// en vez de la pantalla de error de Next que haría perder todas las posiciones.
+const publishKeepingPositions = recoverFromFailure<PublishImportedJobsState>(publishImportedJobs, () => ({ status: "error", run: Date.now(), code: "failed" }));
+
 function PublishAll({ context, onPublished }: { context: ConfirmContext; onPublished: (jobs: PublishedJob[]) => void }) {
   const t = useTranslations("Import");
   const tw = useTranslations("JobImport.wizard");
-  const [state, action, pending] = useActionState(publishImportedJobs, { status: "idle" });
+  const [state, action, pending] = useActionState<PublishImportedJobsState, FormData>(publishKeepingPositions, { status: "idle" });
   const count = context.included.length;
   const handled = useRef(0);
 
@@ -256,7 +261,7 @@ function PublishAll({ context, onPublished }: { context: ConfirmContext; onPubli
     <form action={action} className="flex flex-col items-end gap-2">
       <input type="hidden" name="payload" value={JSON.stringify(context.included.map((item) => item.values))} />
       {state.status === "error" && state.index === undefined && (
-        <p role="alert" className="text-sm text-destructive">
+        <p key={state.run} role="alert" className="text-sm text-destructive">
           {tw("failed")}
         </p>
       )}

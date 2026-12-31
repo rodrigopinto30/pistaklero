@@ -1,6 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import type { Page } from "@playwright/test";
 import { addQuestions, admin, expect, expectToast, seedCompanyWithJobs, seedOldApplication, signInAsReadyCandidate, test, userIdOf, waitForHydration } from "./support/fixtures";
+import { cutNetwork } from "./support/network";
 
 /*
  * Postularse no debe hacer perder lo escrito: React vacía el formulario después de CADA respuesta del servidor
@@ -44,25 +45,6 @@ async function expectKept(dialog: ReturnType<Page["getByRole"]>, cv: ReturnType<
   await expect(cv.getByRole("radio", { name: "Subir un CV en PDF" })).toBeChecked();
   await expect.poll(() => cv.getByLabel(/Tu CV en PDF/).evaluate((input: HTMLInputElement) => input.files?.[0]?.name ?? "")).toBe("CV Carla 2026.pdf");
   await expect(dialog.getByRole("button", { name: "Enviar postulación" })).toBeEnabled();
-}
-
-/**
- * Corta los pedidos de las Server Actions (con `delay`, el corte tarda en llegar). Devuelve cómo restablecer la red:
- * el navegador anota el pedido cortado en la consola, es lo que se provocó, y se lo quita para que cualquier otro
- * error siga haciendo fallar el test.
- */
-async function cutNetwork(page: Page, consoleErrors: string[], delay = 0) {
-  await page.route("**/*", async (route) => {
-    if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.continue();
-    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
-    return route.abort();
-  });
-  return async () => {
-    const cut = (message: string) => message.includes("net::ERR_FAILED");
-    expect(consoleErrors.some(cut)).toBe(true);
-    consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((message) => !cut(message)));
-    await page.unroute("**/*");
-  };
 }
 
 const NO_NETWORK = "No pudimos enviar la postulación. Probá de nuevo.";

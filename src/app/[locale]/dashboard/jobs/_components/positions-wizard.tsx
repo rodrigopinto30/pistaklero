@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
+import { recoverFromFailure } from "@/components/forms/keep-on-failure";
 import { Button } from "@/components/ui/button";
 import type { PostingPrefill } from "@/lib/job-import/normalize";
 import type { Option } from "@/lib/search-options";
@@ -60,16 +61,20 @@ export function PositionsWizard({
   );
 }
 
+// Sin red (o con un error del servidor) el pedido ni llega y la excepción haría salir la pantalla de error de Next:
+// se perderían todas las posiciones generadas. Se las deja en pantalla con el aviso de siempre, para reintentar.
+const createKeepingPositions = recoverFromFailure<CreateJobsState>(createJobsFromPositions, () => ({ status: "error", code: "failed", run: Date.now() }));
+
 function CreateJobs({ locale, context }: { locale: string; context: ConfirmContext }) {
   const t = useTranslations("JobImport.wizard");
-  const [created, createAction, creating] = useActionState<CreateJobsState, FormData>(createJobsFromPositions, { status: "idle" });
+  const [created, createAction, creating] = useActionState<CreateJobsState, FormData>(createKeepingPositions, { status: "idle" });
   const count = context.included.length;
   return (
     <form action={createAction} className="flex flex-col items-end gap-2">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="payload" value={JSON.stringify(context.included.map((item) => item.values))} />
       {created.status === "error" && (
-        <p role="alert" className="text-sm text-destructive">
+        <p key={created.run} role="alert" className="text-sm text-destructive">
           {t("failed")}
         </p>
       )}
