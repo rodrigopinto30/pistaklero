@@ -1,11 +1,11 @@
-import { unstable_rethrow } from "next/navigation";
+import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
 import { errorState, type FormErrorCode, type FormState, formValues } from "@/lib/forms";
 
 /**
  * Una pestaña que quedó abierta de antes de una publicación nueva no reconoce la acción (Next lanza este error): reintentar
  * nunca va a funcionar, hay que recargar. El aviso lo dice en vez del «probá de nuevo» de siempre.
  */
-const isOutdated = (error: unknown) => error instanceof Error && error.name === "UnrecognizedActionError";
+const isOutdated = (error: unknown) => unstable_isUnrecognizedActionError(error);
 
 /**
  * Envuelve una Server Action de formulario para que, si no hay respuesta (sin red, corte, error del servidor), no
@@ -21,7 +21,7 @@ const isOutdated = (error: unknown) => error instanceof Error && error.name === 
  * su acción para sus propios errores: si no, esas listas se vaciarían en pantalla y, al reintentar, se borrarían.
  *
  * `formError` es el aviso que se muestra: «unknown» («No pudimos guardar… probá de nuevo») sirve cuando repetir es
- * seguro (editar); al crear algo pasá «unconfirmed» («No sabemos si se guardó…») para que mande a mirar antes de reintentar.
+ * seguro (editar); al crear algo pasá «unconfirmed» (el aviso no afirma que no se guardó) para que mande a mirar antes de reintentar.
  *
  * Las redirecciones y los «no encontrado» de la acción también llegan acá como excepción (así se las avisa Next al
  * navegador): se vuelven a lanzar para que las maneje Next, no son un error de guardado (lo cubre el test unitario).

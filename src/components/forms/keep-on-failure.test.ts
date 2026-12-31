@@ -1,3 +1,4 @@
+import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error";
 import { notFound, redirect } from "next/navigation";
 import { describe, expect, it } from "vitest";
 import { idleState } from "@/lib/forms";
@@ -39,8 +40,7 @@ describe("keepOnFailure", () => {
   });
 
   it("si la pestaña quedó desactualizada (acción desconocida tras una publicación), avisa que hay que recargar", async () => {
-    const stale = new Error("Server Action was not found");
-    stale.name = "UnrecognizedActionError";
+    const stale = new UnrecognizedActionError("Server Action was not found");
     const save = keepOnFailure(
       async () => {
         throw stale;

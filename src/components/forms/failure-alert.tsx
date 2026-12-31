@@ -11,18 +11,36 @@ import { cn } from "@/lib/utils";
  */
 export const isNoResponse = (state: FormState) => state.status === "error" && state.at !== undefined;
 
+// Orden de los últimos envíos y de la última tecla de texto: «escribiendo» es haber tecleado DESPUÉS de enviar. Enviar con Enter
+// deja el foco en un campo sin que la persona haya escrito nada: ahí el aviso sí tiene que recibir el foco.
+let lastEvent = 0;
+let submittedAt = 0;
+let typedAt = 0;
+if (typeof document !== "undefined") {
+  document.addEventListener("submit", () => void (submittedAt = ++lastEvent), true);
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") typedAt = ++lastEvent;
+    },
+    true,
+  );
+}
+
 /**
- * Pasa el foco al aviso, salvo que la persona esté escribiendo: con una red lenta el fallo puede llegar cuando ya siguió con
- * otra cosa, y quitarle el foco de un campo le haría perder las teclas siguientes (WCAG 3.2.2). Si no se enfoca, el aviso
- * igual se anuncia (`role="alert"`).
+ * Pasa el foco al aviso, salvo que la persona haya seguido escribiendo en un campo después de enviar: con una red lenta el
+ * fallo puede llegar cuando ya siguió con otra cosa, y quitarle el foco le haría perder las teclas siguientes (WCAG 3.2.2).
+ * Si no se enfoca, el aviso igual se anuncia (`role="alert"`).
  */
 export function focusUnlessTyping(element: HTMLElement | null, options?: FocusOptions) {
   const active = document.activeElement;
-  const typing =
+  const inField =
     active instanceof HTMLElement &&
     active !== document.body &&
-    (active.isContentEditable || active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement || active instanceof HTMLSelectElement);
-  if (!typing) element?.focus(options);
+    (active.isContentEditable ||
+      (active instanceof HTMLInputElement && !["checkbox", "radio", "file", "button", "submit", "reset", "range", "color", "image"].includes(active.type)) ||
+      active instanceof HTMLTextAreaElement);
+  if (!(inField && typedAt > submittedAt)) element?.focus(options);
 }
 
 /**

@@ -163,10 +163,10 @@
       "unavailable": "No pudimos agendar la reunión con esta persona.",
       "meeting_passed": "Esa reunión ya pasó, así que no se puede responder.",
       "not_open": "Esta postulación ya no está abierta. Actualizamos la lista.",
-      "unconfirmed": "No sabemos si se guardó. Antes de probar de nuevo, abrí esta misma página en otra pestaña y mirá si ya quedó.",
+      "unconfirmed": "No sabemos si se guardó. Antes de probar de nuevo, mirá si ya quedó guardado, por ejemplo en otra pestaña.",
       "stage_changed": "Esta postulación ya cambió de etapa. Actualizamos la lista.",
       "unconfirmed_retry": "No sabemos si ya se guardó. Probá de nuevo: si ya estaba hecho, te lo avisamos.",
-      "outdated": "Esta página quedó desactualizada: se publicó una versión nueva. Copiá lo que escribiste y recargá la página."
+      "outdated": "Pistaklero se actualizó mientras tenías esta página abierta. Copiá lo que escribiste y recargá la página."
     },
     "noChanges": "No hay cambios para guardar"
   },
@@ -1821,7 +1821,8 @@
     "pendingSaved": "Listo: quedó en Guardados. 🔖",
     "companyReady": "¡Listo! La página de tu empresa ya está en Pistaklero. 🎉",
     "profileReady": "¡Listo! Tu perfil ya está en Pistaklero. 🎉",
-    "setupAlreadyDone": "Tu registro ya estaba terminado. Revisá que todo esté como querés.",
+    "setupAlreadyDone": "Tu registro ya estaba terminado, así que no se aplicó lo de este último envío. Revisá que todo esté como querés.",
+    "setupAlreadyDonePrivate": "Tu registro ya estaba terminado y tu perfil quedó privado. Lo demás de este último envío no se aplicó: revisá que todo esté como querés.",
     "jobPublished": "¡Tu oferta ya está publicada! 📣",
     "jobDrafted": "Guardamos el borrador 📝",
     "jobDuplicated": "Copiamos la oferta como borrador ✨",

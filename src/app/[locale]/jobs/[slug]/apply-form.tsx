@@ -183,6 +183,7 @@ export function ApplyForm({
   autoOpen?: boolean;
 }) {
   const t = useTranslations("Apply");
+  const tForm = useTranslations("Form");
   const [state, action, pending] = useActionState<ApplyState, FormData>(applyKeepingInput, { status: "idle" });
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -199,7 +200,10 @@ export function ApplyForm({
     state.status === "apply_error" && !cvProblem && !alreadyApplied
       ? t(`errors.${state.code as Exclude<typeof state.code, `cv_${string}`>}`)
       : state.status === "error"
-        ? t("errors.unknown")
+        ? // Una pestaña que quedó abierta de antes de una publicación nueva: reintentar nunca va a funcionar, hay que recargar.
+          state.formError === "outdated"
+          ? tForm("errors.outdated")
+          : t("errors.unknown")
         : null;
 
   // Se avisa una vez por cada respuesta del servidor. Solo depende de `state`: `t` cambia cuando la página se refresca

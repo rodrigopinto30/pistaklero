@@ -183,8 +183,40 @@ test("alta de la candidata: si el servidor la termina público y al reintentar p
   await privateProfile.check();
   await finish.click();
   await expect(page.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeVisible();
-  await expectToast(page, ALREADY_DONE);
+  await expectToast(page, "tu perfil quedó privado");
   await expect.poll(async () => (await admin.from("candidates").select("visibility").eq("user_id", userId).single()).data?.visibility).toBe("companies_only");
+});
+
+test("alta de la candidata: al reintentar, la privacidad nunca se ensancha si ya eligió algo más cerrado desde su perfil", async ({ page, consoleErrors }) => {
+  test.slow();
+  const { finish, alert, privateProfile } = await fillCandidateSetup(page);
+  await privateProfile.uncheck();
+  const userId = await userIdOf(page);
+
+  const restore = await loseResponses(page, consoleErrors);
+  await finish.click();
+  await expect(alert).toBeVisible();
+  await expect.poll(async () => (await admin.from("candidates").select("setup_completed_at").eq("user_id", userId).single()).data?.setup_completed_at, { timeout: 15_000 }).not.toBeNull();
+  await restore();
+
+  // En otra pestaña ya la dejó en «solo las empresas donde me postulo» (más cerrado que «solo empresas registradas»).
+  await admin.from("candidates").update({ visibility: "hidden" }).eq("user_id", userId);
+  await privateProfile.check();
+  await finish.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeVisible();
+  expect((await admin.from("candidates").select("visibility").eq("user_id", userId).single()).data?.visibility).toBe("hidden");
+});
+
+test("alta de la candidata: enviar con Enter y que falle lleva el foco al aviso (no se confunde con estar escribiendo)", async ({ page, consoleErrors }) => {
+  test.slow();
+  const { headline, alert } = await fillCandidateSetup(page);
+
+  const restore = await cutNetwork(page, consoleErrors);
+  await headline.click();
+  await headline.press("Enter");
+  await expect(alert).toBeVisible();
+  await expect(alert).toBeFocused();
+  await restore();
 });
 
 test("alta de la candidata: si el fallo llega mientras escribe en otro campo, el foco no se le roba", async ({ page, consoleErrors }) => {
