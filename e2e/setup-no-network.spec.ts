@@ -183,7 +183,7 @@ test("alta de la candidata: si el servidor la termina público y al reintentar p
   await privateProfile.check();
   await finish.click();
   await expect(page.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeVisible();
-  await expectToast(page, "tu perfil quedó privado");
+  await expectToast(page, "pedimos que tu perfil sea privado");
   await expect.poll(async () => (await admin.from("candidates").select("visibility").eq("user_id", userId).single()).data?.visibility).toBe("companies_only");
 });
 
@@ -228,7 +228,8 @@ test("alta de la candidata: si el fallo llega mientras escribe en otro campo, el
   // El corte tarda en llegar: mientras tanto sigue escribiendo.
   await headline.click();
   await headline.press("End");
-  await page.keyboard.type(" Jr");
+  // Sin `keydown`: así escriben el teclado virtual, el dictado y «pegar» (solo dispara `input`).
+  await page.keyboard.insertText(" Jr");
   await expect(alert).toBeVisible();
   await expect(headline).toBeFocused();
   await expect(headline).toHaveValue("Frontend Trainee Jr");

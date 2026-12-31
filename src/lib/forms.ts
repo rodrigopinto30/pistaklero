@@ -55,6 +55,8 @@ export type FormErrorCode =
   | "stage_changed"
   // No se sabe si ya se guardó, pero repetirlo es inofensivo (el servidor lo reconoce y lo avisa): se invita a probar de nuevo.
   | "unconfirmed_retry"
+  // El alta ya estaba terminada pero no se pudo dejar el perfil privado como se pidió: puede estar visible.
+  | "setup_not_private"
   // La página quedó desactualizada (se publicó una versión nueva con la pestaña abierta): reintentar no sirve, hay que recargar.
   | "outdated";
 

@@ -166,7 +166,8 @@
       "unconfirmed": "No sabemos si se guardó. Antes de probar de nuevo, mirá si ya quedó guardado, por ejemplo en otra pestaña.",
       "stage_changed": "Esta postulación ya cambió de etapa. Actualizamos la lista.",
       "unconfirmed_retry": "No sabemos si ya se guardó. Probá de nuevo: si ya estaba hecho, te lo avisamos.",
-      "outdated": "Pistaklero se actualizó mientras tenías esta página abierta. Copiá lo que escribiste y recargá la página."
+      "outdated": "Pistaklero se actualizó mientras tenías esta página abierta. Copiá lo que escribiste y recargá la página.",
+      "setup_not_private": "Tu registro ya está terminado, pero no pudimos dejar tu perfil privado: puede estar visible para quienes tienen cuenta. Probá de nuevo."
     },
     "noChanges": "No hay cambios para guardar"
   },
@@ -1822,7 +1823,7 @@
     "companyReady": "¡Listo! La página de tu empresa ya está en Pistaklero. 🎉",
     "profileReady": "¡Listo! Tu perfil ya está en Pistaklero. 🎉",
     "setupAlreadyDone": "Tu registro ya estaba terminado, así que no se aplicó lo de este último envío. Revisá que todo esté como querés.",
-    "setupAlreadyDonePrivate": "Tu registro ya estaba terminado y tu perfil quedó privado. Lo demás de este último envío no se aplicó: revisá que todo esté como querés.",
+    "setupAlreadyDonePrivate": "Tu registro ya estaba terminado y pedimos que tu perfil sea privado: revisá en tu perfil que haya quedado así. Lo demás de este último envío no se aplicó.",
     "jobPublished": "¡Tu oferta ya está publicada! 📣",
     "jobDrafted": "Guardamos el borrador 📝",
     "jobDuplicated": "Copiamos la oferta como borrador ✨",
