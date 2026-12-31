@@ -61,9 +61,10 @@ export function PositionsWizard({
   );
 }
 
-// Sin red (o con un error del servidor) el pedido ni llega y la excepción haría salir la pantalla de error de Next:
-// se perderían todas las posiciones generadas. Se las deja en pantalla con el aviso de siempre, para reintentar.
-const createKeepingPositions = recoverFromFailure<CreateJobsState>(createJobsFromPositions, () => ({ status: "error", code: "failed", run: Date.now() }));
+// Sin respuesta (sin red, corte, error del servidor) la excepción haría salir la pantalla de error de Next: se perderían
+// todas las posiciones generadas. Se las deja en pantalla. Pero acá no se sabe si el servidor llegó a crearlas (la
+// respuesta pudo perderse después) y reintentar las duplicaría: el aviso manda a mirar «Mis ofertas» antes de probar.
+const createKeepingPositions = recoverFromFailure<CreateJobsState>(createJobsFromPositions, () => ({ status: "error", code: "unconfirmed", run: Date.now() }));
 
 function CreateJobs({ locale, context }: { locale: string; context: ConfirmContext }) {
   const t = useTranslations("JobImport.wizard");
@@ -75,7 +76,7 @@ function CreateJobs({ locale, context }: { locale: string; context: ConfirmConte
       <input type="hidden" name="payload" value={JSON.stringify(context.included.map((item) => item.values))} />
       {created.status === "error" && (
         <p key={created.run} role="alert" className="text-sm text-destructive">
-          {t("failed")}
+          {created.code === "unconfirmed" ? t("unconfirmed") : t("failed")}
         </p>
       )}
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">

@@ -233,9 +233,10 @@ function ImportWizard({
   );
 }
 
-// Sin red (o con un error del servidor) el pedido ni llega: se deja el asistente abierto, con el aviso de siempre,
-// en vez de la pantalla de error de Next que haría perder todas las posiciones.
-const publishKeepingPositions = recoverFromFailure<PublishImportedJobsState>(publishImportedJobs, () => ({ status: "error", run: Date.now(), code: "failed" }));
+// Sin respuesta (sin red, corte, error del servidor) se deja el asistente abierto, en vez de la pantalla de error de
+// Next que haría perder todas las posiciones. No se sabe si el servidor llegó a publicarlas (la respuesta pudo
+// perderse después) y reintentar las duplicaría: el aviso manda a mirar «Mis ofertas» antes de probar.
+const publishKeepingPositions = recoverFromFailure<PublishImportedJobsState>(publishImportedJobs, () => ({ status: "error", run: Date.now(), code: "unconfirmed" }));
 
 function PublishAll({ context, onPublished }: { context: ConfirmContext; onPublished: (jobs: PublishedJob[]) => void }) {
   const t = useTranslations("Import");
@@ -253,16 +254,18 @@ function PublishAll({ context, onPublished }: { context: ConfirmContext; onPubli
     } else if (state.index !== undefined) {
       // Vuelve a la posición rechazada, con el campo marcado.
       const step = context.included[state.index]?.index;
-      if (step !== undefined) context.showStep(step, state.fieldErrors ?? {}, state.code === "company_exists" ? t("sources.errors.company_exists") : undefined);
+      // Sin campo marcado (por ejemplo, falló la base) la posición se mostraría sin decir por qué.
+      const reason = state.code === "company_exists" ? t("sources.errors.company_exists") : state.fieldErrors ? undefined : tw("failed");
+      if (step !== undefined) context.showStep(step, state.fieldErrors ?? {}, reason);
     }
-  }, [state, context, onPublished, t]);
+  }, [state, context, onPublished, t, tw]);
 
   return (
     <form action={action} className="flex flex-col items-end gap-2">
       <input type="hidden" name="payload" value={JSON.stringify(context.included.map((item) => item.values))} />
       {state.status === "error" && state.index === undefined && (
         <p key={state.run} role="alert" className="text-sm text-destructive">
-          {tw("failed")}
+          {state.code === "unconfirmed" ? tw("unconfirmed") : tw("failed")}
         </p>
       )}
       <Button type="submit" disabled={pending || count === 0} aria-busy={pending || undefined}>

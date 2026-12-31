@@ -96,7 +96,8 @@ export async function checkJobPosition(values: Record<string, string>): Promise<
 }
 
 // `run` distingue una respuesta de la siguiente: el aviso de un error igual al anterior se vuelve a anunciar.
-export type CreateJobsState = { status: "idle" } | { status: "error"; code: "failed"; run: number };
+// `unconfirmed`: no hubo respuesta (se arma en el navegador) y no se sabe si se crearon.
+export type CreateJobsState = { status: "idle" } | { status: "error"; code: "failed" | "unconfirmed"; run: number };
 
 /**
  * Crea las posiciones que la empresa confirmó en el asistente: publicadas o como borradores. Cada una se
