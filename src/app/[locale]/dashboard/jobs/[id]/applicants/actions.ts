@@ -22,7 +22,16 @@ export async function changeApplicationStatus(_prev: FormState, formData: FormDa
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("change_application_status", { p_application_id: parsed.data.applicationId, p_to: parsed.data.to });
-  if (error) return errorState({}, {}, "unknown");
+  if (error) {
+    // Ya no se puede pasar a esa etapa desde donde está: otra persona del equipo la movió, o un pedido anterior sí llegó y se
+    // perdió solo la respuesta. Se actualiza la lista (si no, la tarjeta queda donde ya no está) y se dice lo que pasó.
+    // En los dos casos se devuelve la etapa elegida: si no, el selector vuelve a la primera opción y reintentar movería a otra.
+    if (error.message === "invalid_transition") {
+      refresh();
+      return errorState({ to: parsed.data.to }, {}, "stage_changed");
+    }
+    return errorState({ to: parsed.data.to }, {}, "unknown");
+  }
 
   scheduleOutboxFlush();
   refresh();

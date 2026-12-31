@@ -29,11 +29,11 @@ type Props = {
 
 // Sin respuesta (red cortada, servidor caído) no sale la pantalla de error de Next ni se pierde lo elegido. Los valores son los
 // mismos que arma la acción para sus propios errores (la industria sale de dos campos). Reintentar es seguro: si el servidor
-// llegó a terminar el alta, la acción lleva al panel.
+// llegó a terminar el alta, la acción lleva al panel y lo avisa. Por eso el aviso no afirma que no se guardó.
 const completeKeepingValues = keepOnFailure(completeCompanySetup, (formData) => ({
   ...formValues(formData),
   industry: industryFrom(formData.get("industryChoice"), formData.get("industryOther")),
-}));
+}), "unconfirmed_retry");
 
 /**
  * Alta de la empresa: todo en un solo formulario, uno debajo del otro (logo, portada, datos, web,

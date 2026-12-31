@@ -163,7 +163,10 @@
       "unavailable": "No pudimos agendar la reunión con esta persona.",
       "meeting_passed": "Esa reunión ya pasó, así que no se puede responder.",
       "not_open": "Esta postulación ya no está abierta. Actualizamos la lista.",
-      "unconfirmed": "No sabemos si se guardó. Antes de probar de nuevo, mirá en otra pestaña si ya está."
+      "unconfirmed": "No sabemos si se guardó. Antes de probar de nuevo, mirá si ya quedó guardado, por ejemplo en otra pestaña.",
+      "stage_changed": "Esta postulación ya cambió de etapa. Actualizamos la lista.",
+      "unconfirmed_retry": "No sabemos si ya se guardó. Probá de nuevo: si ya estaba hecho, te lo avisamos.",
+      "outdated": "Pistaklero se actualizó mientras tenías esta página abierta. Copiá lo que escribiste y recargá la página."
     },
     "noChanges": "No hay cambios para guardar"
   },
@@ -1818,6 +1821,8 @@
     "pendingSaved": "Listo: quedó en Guardados. 🔖",
     "companyReady": "¡Listo! La página de tu empresa ya está en Pistaklero. 🎉",
     "profileReady": "¡Listo! Tu perfil ya está en Pistaklero. 🎉",
+    "setupAlreadyDone": "Tu registro ya estaba terminado, así que no se aplicó lo de este último envío. Revisá que todo esté como querés.",
+    "setupAlreadyDonePrivate": "Tu registro ya estaba terminado y tu perfil quedó privado. Lo demás de este último envío no se aplicó: revisá que todo esté como querés.",
     "jobPublished": "¡Tu oferta ya está publicada! 📣",
     "jobDrafted": "Guardamos el borrador 📝",
     "jobDuplicated": "Copiamos la oferta como borrador ✨",
@@ -1917,7 +1922,8 @@
       "rate_limited": "Llegaste a 5 publicaciones en las últimas 24 horas. Probá de nuevo mañana.",
       "not_found": "No encontramos esa publicación.",
       "not_authorized": "Completá tu registro para publicar.",
-      "unknown": "No pudimos publicar. Probá de nuevo."
+      "unknown": "No pudimos publicar. Probá de nuevo.",
+      "unconfirmed": "No sabemos si se publicó. Antes de probar de nuevo, abrí <link>Mis publicaciones en otra pestaña</link> y mirá si ya está."
     },
     "report": {
       "open": "Denunciar",

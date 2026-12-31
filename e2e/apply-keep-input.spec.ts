@@ -87,6 +87,23 @@ test("sin red, la postulación no pierde las respuestas ni el CV y se puede rein
   await expect(page.getByRole("status").filter({ hasText: "Tu postulación fue enviada" })).toBeVisible();
 });
 
+// Una pestaña abierta de antes de una publicación nueva no reconoce la acción: el servidor lo marca con un encabezado y Next lanza
+// UnrecognizedActionError. Reintentar nunca va a funcionar, así que el aviso pide recargar (y no se pierde lo escrito).
+test("con la página desactualizada tras una publicación, avisa que hay que recargar y no pierde nada", async ({ page }) => {
+  test.slow();
+  const { dialog, cv, send } = await fillApplication(page);
+  await page.route("**/*", (route) =>
+    route.request().method() === "POST" && route.request().headers()["next-action"]
+      ? route.fulfill({ status: 200, headers: { "x-nextjs-action-not-found": "1" }, body: "" })
+      : route.continue(),
+  );
+  await send.click();
+  await expect(dialog.getByRole("status").filter({ hasText: "Pistaklero se actualizó mientras tenías esta página abierta" })).toBeVisible();
+  await expect(dialog.getByText("No pudimos enviar la postulación")).toHaveCount(0);
+  await expectKept(dialog, cv);
+  await page.unroute("**/*");
+});
+
 // Quien reintenta sin red varias veces recibe el mismo error: el lector de pantalla tiene que enterarse de cada intento
 // (el aviso pasa por «Enviando…») y el error del intento anterior no queda a la vista mientras se envía.
 test("un segundo error idéntico se vuelve a anunciar: el aviso pasa por «Enviando…»", async ({ page, consoleErrors }) => {

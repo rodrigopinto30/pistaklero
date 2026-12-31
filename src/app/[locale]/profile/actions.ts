@@ -343,16 +343,32 @@ export async function completeCandidateSetup(_prev: FormState, formData: FormDat
   const auth = await requireCandidate();
   if (!auth) return unknownError(values);
   const locale = parseLocale(formData.get("locale"));
-  const { data: candidate } = await auth.supabase.from("candidates").select("setup_completed_at").eq("user_id", auth.userId).single();
-  if (candidate?.setup_completed_at) return redirect({ href: "/profile", locale });
-
-  const fieldErrors: Record<string, FieldError> = {};
-  const basics = basicsSchema.safeParse({ ...values, languages });
-  if (!basics.success) Object.assign(fieldErrors, zodFieldErrors(basics.error));
   // El perfil nace público; la casilla «solo empresas registradas» lo deja privado (después se cambia desde el perfil).
   // Solo si el formulario avisa que mostró la casilla (`visibilityChoice`): un envío de un formulario viejo, o a medias,
   // nunca deja público a alguien que no lo eligió.
   const visibility = values.visibilityChoice === "1" && values.privateProfile !== "on" ? "public" : "companies_only";
+  const { data: candidate } = await auth.supabase.from("candidates").select("setup_completed_at").eq("user_id", auth.userId).single();
+  if (candidate?.setup_completed_at) {
+    // El alta ya estaba terminada: típico de un envío anterior que sí llegó y se perdió solo la respuesta, y la persona
+    // reintenta (quizás cambiando algo). El formulario no se vuelve a aplicar, pero lo que pide sobre la privacidad no se
+    // descarta en silencio: si pidió perfil privado se restringe y se avisa. Solo pasa de «público» a «solo empresas
+    // registradas»: si en el medio ya eligió algo más cerrado desde su perfil («hidden»), nunca se lo ensancha.
+    const askedPrivate = values.visibilityChoice === "1" && values.privateProfile === "on";
+    if (askedPrivate) {
+      const restricted = await auth.supabase.from("candidates").update({ visibility: "companies_only" }).eq("user_id", auth.userId).eq("visibility", "public");
+      if (restricted.error) {
+        // No se pudo y sigue público: no se la manda a su perfil diciendo que está todo bien. Repetirlo es seguro.
+        console.error("No se pudo restringir la visibilidad al reintentar el alta", { code: restricted.error.code });
+        return errorState(values, {}, "unknown");
+      }
+    }
+    await flash(askedPrivate ? "setupAlreadyDonePrivate" : "setupAlreadyDone");
+    return redirect({ href: "/profile", locale });
+  }
+
+  const fieldErrors: Record<string, FieldError> = {};
+  const basics = basicsSchema.safeParse({ ...values, languages });
+  if (!basics.success) Object.assign(fieldErrors, zodFieldErrors(basics.error));
   const preferences = preferencesSchema.safeParse({ ...values, visibility });
   if (!preferences.success) Object.assign(fieldErrors, zodFieldErrors(preferences.error));
   const salary = values.amount ? salarySchema.safeParse(values) : null;

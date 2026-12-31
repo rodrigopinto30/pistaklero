@@ -10,7 +10,7 @@ import { cutNetwork, loseResponses } from "./support/network";
  * la duplicaría (no hay clave que lo frene, solo el tope de 5 por día). Al editar repetir es seguro y el aviso es el común.
  */
 
-const UNCONFIRMED = "No sabemos si se guardó. Antes de probar de nuevo, mirá en otra pestaña si ya está.";
+const UNCONFIRMED = "No sabemos si se publicó. Antes de probar de nuevo, abrí Mis publicaciones en otra pestaña y mirá si ya está.";
 const SAVE_FAILED = "No pudimos guardar los cambios. Probá de nuevo.";
 const BODY = "Que cada proyecto cuente qué problema resolvió y cómo.";
 
@@ -47,6 +47,15 @@ test("publicar sin red no pierde el texto, avisa sin afirmar que no se publicó 
   // El botón se deshabilita mientras envía y el foco se perdía: pasa al aviso.
   await expect(alert).toBeFocused();
   await expect(publish).toBeEnabled();
+  // El aviso nombra dónde mirar con un enlace que abre otra pestaña, y queda pegado al botón (el texto puede ser largo y el botón
+  // está abajo: así no hay que subir para leerlo ni bajar para reintentar).
+  const link = alert.getByRole("link", { name: "Mis publicaciones en otra pestaña" });
+  await expect(link).toHaveAttribute("href", "/es/mis-publicaciones");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", /noopener/);
+  const [alertBox, buttonBox] = [await alert.boundingBox(), await publish.boundingBox()];
+  expect(buttonBox!.y - (alertBox!.y + alertBox!.height)).toBeLessThan(60);
+  expect(buttonBox!.y).toBeGreaterThan(alertBox!.y);
   await expect.poll(() => textOf(title)).toBe(`Portfolio ${word}`);
   await expect.poll(() => textOf(body)).toContain(BODY);
   await expect(page.getByRole("list", { name: "Etiquetas elegidas" }).getByRole("listitem")).toHaveText(["#sinred"]);

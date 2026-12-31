@@ -22,6 +22,8 @@ export const FLASH_KEYS = [
   "pendingSaved",
   "companyReady",
   "profileReady",
+  "setupAlreadyDone",
+  "setupAlreadyDonePrivate",
   "jobPublished",
   "jobDrafted",
   "jobDuplicated",

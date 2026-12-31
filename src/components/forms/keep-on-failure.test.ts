@@ -1,3 +1,4 @@
+import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error";
 import { notFound, redirect } from "next/navigation";
 import { describe, expect, it } from "vitest";
 import { idleState } from "@/lib/forms";
@@ -36,6 +37,18 @@ describe("keepOnFailure", () => {
     await new Promise((resolve) => setTimeout(resolve, 2));
     const second = await save(idleState, form({ title: "a" }));
     expect(second.status === "error" && first.status === "error" && second.at !== first.at).toBe(true);
+  });
+
+  it("si la pestaña quedó desactualizada (acción desconocida tras una publicación), avisa que hay que recargar", async () => {
+    const stale = new UnrecognizedActionError("Server Action was not found");
+    const save = keepOnFailure(
+      async () => {
+        throw stale;
+      },
+      undefined,
+      "unconfirmed",
+    );
+    expect(await save(idleState, form({ title: "a" }))).toMatchObject({ status: "error", formError: "outdated", values: { title: "a" } });
   });
 
   it("usa la función de valores que se le pase (formularios con listas)", async () => {
