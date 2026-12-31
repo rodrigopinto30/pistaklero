@@ -50,7 +50,9 @@ export type FormErrorCode =
   // La postulación ya no está abierta (la descartó o movió otra persona del equipo, o una respuesta anterior sí llegó).
   | "not_open"
   // Sin respuesta al crear algo: no se sabe si se guardó y reintentar podría duplicarlo (lo arma `keepOnFailure`).
-  | "unconfirmed";
+  | "unconfirmed"
+  // Ya está en esa etapa (otra persona del equipo la movió, o un pedido anterior sí llegó y se perdió solo la respuesta).
+  | "stage_changed";
 
 export type FormState =
   | { status: "idle" }

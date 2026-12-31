@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import type { FormState } from "@/lib/forms";
+import { cn } from "@/lib/utils";
 
 /**
  * ¿Es un fallo sin respuesta (red cortada, servidor caído)? Esos los arma `keepOnFailure` y llevan `at`. Se avisan con
@@ -15,7 +16,7 @@ export const isNoResponse = (state: FormState) => state.status === "error" && st
  * deshabilita mientras envía y el foco se perdía. Cada fallo es uno nuevo (`at`): el aviso se reinserta, así que un segundo
  * fallo igual se vuelve a anunciar y a enfocar.
  */
-export function FailureAlert({ state }: { state: FormState }) {
+export function FailureAlert({ state, className }: { state: FormState; className?: string }) {
   const t = useTranslations("Form");
   const note = useRef<HTMLParagraphElement>(null);
 
@@ -25,7 +26,7 @@ export function FailureAlert({ state }: { state: FormState }) {
 
   if (state.status !== "error" || state.at === undefined) return null;
   return (
-    <p key={state.at} ref={note} role="alert" tabIndex={-1} className="text-sm text-destructive focus:outline-none">
+    <p key={state.at} ref={note} role="alert" tabIndex={-1} className={cn("text-sm text-destructive focus:outline-none", className)}>
       {t(`errors.${state.formError ?? "unknown"}`)}
     </p>
   );

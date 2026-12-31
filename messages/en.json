@@ -163,7 +163,8 @@
       "unavailable": "We couldn't schedule the meeting with this person.",
       "meeting_passed": "That meeting has already happened, so it can't be answered.",
       "not_open": "This application is no longer open. We refreshed the list.",
-      "unconfirmed": "We don't know if it was saved. Before trying again, check in another tab whether it's already there."
+      "unconfirmed": "We don't know if it was saved. Before trying again, check in another tab whether it's already there.",
+      "stage_changed": "This application already changed stage. We refreshed the list."
     },
     "noChanges": "Nothing to save yet"
   },

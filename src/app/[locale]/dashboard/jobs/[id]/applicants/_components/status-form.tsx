@@ -3,8 +3,9 @@
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useId, useMemo, useRef, useTransition } from "react";
 import { FeedbackFields, type FeedbackJob } from "@/components/applications/feedback-fields";
-import { FormMessage } from "@/components/forms/field";
-import { recoverFromFailure } from "@/components/forms/keep-on-failure";
+import { FailureAlert, isNoResponse } from "@/components/forms/failure-alert";
+import { FormMessage, valueOf } from "@/components/forms/field";
+import { keepOnFailure, recoverFromFailure } from "@/components/forms/keep-on-failure";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -42,8 +43,27 @@ export function StatusForm({
 }) {
   const t = useTranslations("Applicants");
   const tStatus = useTranslations("Applicants.actions");
-  const [advance, advanceAction] = useActionState(changeApplicationStatus, idleState);
+  const tForm = useTranslations("Form");
+  const tToasts = useTranslations("Toasts");
+  const stageChanged = tForm("errors.stage_changed");
+  const updated = tToasts("statusUpdated");
+  // Sin respuesta no sale la pantalla de error de Next ni se pierde la etapa elegida. Al mover, la tarjeta cambia de pestaña y se
+  // va con este formulario: el aviso de éxito (que antes no se llegaba a ver) y el de «ya cambió» salen como toast desde la
+  // acción, antes del desmontaje. Repetir un movimiento es inofensivo: si ya estaba hecho, la base lo rechaza.
+  const moveKeepingChoice = useMemo(
+    () =>
+      keepOnFailure<FormState>(async (previous, formData) => {
+        const result = await changeApplicationStatus(previous, formData);
+        if (result.status === "success") notify(updated);
+        if (result.status === "error" && result.formError === "stage_changed") notify(stageChanged, "error");
+        return result;
+      }),
+    [stageChanged, updated]
+  );
+  const [advance, advanceAction] = useActionState(moveKeepingChoice, idleState);
   const idPrefix = `app-${applicationId}`;
+  // Tras un fallo el formulario se reinicia: la etapa elegida se vuelve a ofrecer como la elegida.
+  const chosen = valueOf(advance, "to", NEXT[status][0]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -51,7 +71,7 @@ export function StatusForm({
         <input type="hidden" name="applicationId" value={applicationId} />
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${idPrefix}-to`}>{t("moveTo", { name: candidateName })}</Label>
-          <NativeSelect id={`${idPrefix}-to`} name="to" defaultValue={NEXT[status][0]} className="w-48">
+          <NativeSelect id={`${idPrefix}-to`} name="to" defaultValue={NEXT[status].includes(chosen as NextStatus) ? chosen : NEXT[status][0]} className="w-48">
             {NEXT[status].map((next) => (
               <option key={next} value={next}>
                 {tStatus(next)}
@@ -60,7 +80,9 @@ export function StatusForm({
           </NativeSelect>
         </div>
         <SubmitButton label={t("move")} variant="secondary" requireChanges={false} />
-        <FormMessage state={advance} success="statusUpdated" />
+        <FailureAlert state={advance} className="basis-full" />
+        {/* El éxito y el fallo sin respuesta se avisan aparte (toast desde la acción y aviso con foco): acá solo los errores de siempre. */}
+        <FormMessage state={advance.status === "success" || isNoResponse(advance) ? idleState : advance} success="statusUpdated" />
       </form>
 
       <RejectDialog applicationId={applicationId} candidateName={candidateName} job={job} />

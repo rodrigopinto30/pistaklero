@@ -163,7 +163,8 @@
       "unavailable": "No pudimos agendar la reunión con esta persona.",
       "meeting_passed": "Esa reunión ya pasó, así que no se puede responder.",
       "not_open": "Esta postulación ya no está abierta. Actualizamos la lista.",
-      "unconfirmed": "No sabemos si se guardó. Antes de probar de nuevo, mirá en otra pestaña si ya está."
+      "unconfirmed": "No sabemos si se guardó. Antes de probar de nuevo, mirá en otra pestaña si ya está.",
+      "stage_changed": "Esta postulación ya cambió de etapa. Actualizamos la lista."
     },
     "noChanges": "No hay cambios para guardar"
   },
