@@ -34,3 +34,13 @@ export async function loseResponses(page: Page, consoleErrors: string[]) {
   });
   return restorer(page, consoleErrors);
 }
+
+/** Demora `delay` ms los pedidos de las Server Actions y los deja pasar. Devuelve cómo restablecer la red. */
+export async function delayNetwork(page: Page, delay: number) {
+  await page.route("**/*", async (route) => {
+    if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.continue();
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    return route.continue();
+  });
+  return () => page.unroute("**/*");
+}

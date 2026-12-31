@@ -75,6 +75,11 @@ export function PositionsDialog({
   // La revisión no pudo decir nada (sin red, error del servidor, sesión vencida): el aviso va junto al botón.
   const [checkFailed, setCheckFailed] = useState(false);
   const failureNote = useRef<HTMLParagraphElement>(null);
+  // El paso en que está la persona ahora: la respuesta de una revisión lenta no tiene que aplicarse a otro.
+  const currentStep = useRef(step);
+  useEffect(() => {
+    currentStep.current = step;
+  }, [step]);
 
   const total = items.length;
   const confirming = step === total;
@@ -142,6 +147,9 @@ export function PositionsDialog({
       // quedaba deshabilitado para siempre y la única salida era cerrar y perder todas las posiciones.
       const result = await check(item.values).catch(() => null);
       setChecking(false);
+      // Si mientras esperaba pasó a otra posición («Volver», «Descartar»), esta respuesta ya no es de esa: sin avisos,
+      // sin marcar campos y sin avanzar (si no, «Volver» terminaba saltándose una posición).
+      if (currentStep.current !== step) return;
       setAttempt((count) => count + 1);
       // Tampoco dice nada de los campos si no hubo permiso (sesión vencida, cuenta suspendida): sin aviso,
       // «Siguiente» parecería no hacer nada.
@@ -250,7 +258,7 @@ export function PositionsDialog({
           </ol>
         </header>
 
-        <div ref={body} className="flex-1 overflow-y-auto px-5 py-5">
+        <div ref={body} className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">
           {current ? (
             <form key={step} ref={stepForm} id={`${id}-step`} onSubmit={next} noValidate className="flex flex-col gap-6">
               <div className="flex flex-col gap-2">
@@ -365,7 +373,7 @@ export function PositionsDialog({
                   {t("checkFailed")}
                 </p>
               )}
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 {current.discarded ? (
                   <Button type="button" variant="outline" onClick={() => setDiscarded(step, false)}>
                     <Undo2 aria-hidden="true" />

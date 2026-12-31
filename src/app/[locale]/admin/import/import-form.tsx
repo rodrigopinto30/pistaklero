@@ -238,12 +238,22 @@ function ImportWizard({
 // perderse después) y reintentar las duplicaría: el aviso manda a mirar «Mis ofertas» antes de probar.
 const publishKeepingPositions = recoverFromFailure<PublishImportedJobsState>(publishImportedJobs, () => ({ status: "error", run: Date.now(), code: "unconfirmed" }));
 
+/** El servidor rechazó una posición con algo que marcar (o la empresa ya existe): se vuelve a ella. Si no, el aviso va en el pie. */
+function jumpsToPosition(state: PublishImportedJobsState) {
+  return state.status === "error" && state.index !== undefined && (state.code === "company_exists" || Object.keys(state.fieldErrors ?? {}).length > 0);
+}
+
 function PublishAll({ context, onPublished }: { context: ConfirmContext; onPublished: (jobs: PublishedJob[]) => void }) {
   const t = useTranslations("Import");
   const tw = useTranslations("JobImport.wizard");
   const [state, action, pending] = useActionState<PublishImportedJobsState, FormData>(publishKeepingPositions, { status: "idle" });
   const count = context.included.length;
   const handled = useRef(0);
+  // Los botones se deshabilitaron mientras se enviaba: si falla, el foco va al aviso y no se pierde en el diálogo.
+  const note = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (state.status === "error" && !jumpsToPosition(state)) note.current?.focus();
+  }, [state]);
 
   useEffect(() => {
     if (state.status === "idle" || handled.current === state.run) return;
@@ -251,20 +261,18 @@ function PublishAll({ context, onPublished }: { context: ConfirmContext; onPubli
     if (state.status === "done") {
       // Desmonta el modal (se cierra sin preguntar).
       onPublished(state.jobs);
-    } else if (state.index !== undefined) {
+    } else if (jumpsToPosition(state) && state.index !== undefined) {
       // Vuelve a la posición rechazada, con el campo marcado.
       const step = context.included[state.index]?.index;
-      // Sin campo marcado (por ejemplo, falló la base) la posición se mostraría sin decir por qué.
-      const reason = state.code === "company_exists" ? t("sources.errors.company_exists") : state.fieldErrors ? undefined : tw("failed");
-      if (step !== undefined) context.showStep(step, state.fieldErrors ?? {}, reason);
+      if (step !== undefined) context.showStep(step, state.fieldErrors ?? {}, state.code === "company_exists" ? t("sources.errors.company_exists") : undefined);
     }
-  }, [state, context, onPublished, t, tw]);
+  }, [state, context, onPublished, t]);
 
   return (
     <form action={action} className="flex flex-col items-end gap-2">
       <input type="hidden" name="payload" value={JSON.stringify(context.included.map((item) => item.values))} />
-      {state.status === "error" && state.index === undefined && (
-        <p key={state.run} role="alert" className="text-sm text-destructive">
+      {state.status === "error" && !jumpsToPosition(state) && (
+        <p key={state.run} ref={note} role="alert" tabIndex={-1} className="text-sm text-destructive focus:outline-none">
           {state.code === "unconfirmed" ? tw("unconfirmed") : tw("failed")}
         </p>
       )}

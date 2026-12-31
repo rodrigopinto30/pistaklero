@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { recoverFromFailure } from "@/components/forms/keep-on-failure";
 import { Button } from "@/components/ui/button";
 import type { PostingPrefill } from "@/lib/job-import/normalize";
@@ -70,12 +70,17 @@ function CreateJobs({ locale, context }: { locale: string; context: ConfirmConte
   const t = useTranslations("JobImport.wizard");
   const [created, createAction, creating] = useActionState<CreateJobsState, FormData>(createKeepingPositions, { status: "idle" });
   const count = context.included.length;
+  // Los botones se deshabilitaron mientras se enviaba: si falla, el foco va al aviso y no se pierde en el diálogo.
+  const note = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (created.status === "error") note.current?.focus();
+  }, [created]);
   return (
     <form action={createAction} className="flex flex-col items-end gap-2">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="payload" value={JSON.stringify(context.included.map((item) => item.values))} />
       {created.status === "error" && (
-        <p key={created.run} role="alert" className="text-sm text-destructive">
+        <p key={created.run} ref={note} role="alert" tabIndex={-1} className="text-sm text-destructive focus:outline-none">
           {created.code === "unconfirmed" ? t("unconfirmed") : t("failed")}
         </p>
       )}

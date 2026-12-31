@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { admin, expect, onboardAsCompany, signIn, signInAsAdmin, test, uniqueEmail } from "./support/fixtures";
-import { cutNetwork, loseResponses } from "./support/network";
+import { cutNetwork, delayNetwork, loseResponses } from "./support/network";
 
 /*
  * El asistente de varias posiciones (el de las empresas y el del admin) vive en el navegador: lo generado por la IA
@@ -14,7 +14,7 @@ import { cutNetwork, loseResponses } from "./support/network";
  */
 
 const CHECK_FAILED = "No pudimos revisar esta posición. Revisá tu conexión o tu sesión y probá de nuevo.";
-const UNCONFIRMED = "No tuvimos respuesta. Antes de probar de nuevo, mirá en Mis ofertas (en otra pestaña) si ya se crearon.";
+const UNCONFIRMED = "No sabemos si se crearon. Antes de reintentar, abrí Mis ofertas en otra pestaña y mirá cuáles ya están.";
 
 const token = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -76,6 +76,8 @@ test("asistente de la empresa: sin red no se traba «Siguiente» ni se pierden l
   restore = await cutNetwork(page, consoleErrors, 800);
   await borradores.click();
   await expect(aviso).toBeVisible();
+  // Los botones estuvieron deshabilitados: el foco pasa al aviso, no se pierde en el diálogo.
+  await expect(aviso).toBeFocused();
   await expect(wizard).toBeVisible();
   await expect(borradores).toBeEnabled();
   await expect(wizard.getByRole("region", { name: "Se crean (3)" })).toContainText(`Backend corregido ${run}`);
@@ -112,6 +114,26 @@ test("asistente de la empresa: con la sesión vencida «Siguiente» avisa en vez
   await expect(wizard.getByRole("button", { name: "Siguiente" })).toBeEnabled();
   await expect(wizard.getByRole("heading", { name: /^Posición 1 de 3/ })).toBeVisible();
   await expect(puesto).toHaveValue(`Backend corregido ${run}`);
+});
+
+test("asistente de la empresa: la respuesta lenta de «Siguiente» no pisa a quien ya volvió a la posición anterior", async ({ page }) => {
+  test.slow();
+  const { wizard } = await openCompanyWizard(page, token());
+  await wizard.getByRole("button", { name: "Siguiente" }).click();
+  await expect(wizard.getByRole("heading", { name: /^Posición 2 de 3/ })).toBeFocused();
+
+  // La revisión de la posición 2 tarda; mientras espera, la persona toca «Volver».
+  const restore = await delayNetwork(page, 1500);
+  await wizard.getByRole("button", { name: "Siguiente" }).click();
+  await expect(wizard.getByRole("button", { name: "Revisando…" })).toBeVisible();
+  await wizard.getByRole("button", { name: "Volver" }).click();
+  await expect(wizard.getByRole("heading", { name: /^Posición 1 de 3/ })).toBeFocused();
+
+  // La respuesta (buena) llega tarde: no hay que avanzar a donde ya no está, ni saltarse la posición 2.
+  await expect(wizard.getByRole("button", { name: "Siguiente" })).toBeEnabled();
+  await expect(wizard.getByRole("heading", { name: /^Posición 1 de 3/ })).toBeVisible();
+  await expect(wizard.locator("footer").getByRole("alert")).toHaveCount(0);
+  await restore();
 });
 
 test("asistente de la empresa: si el servidor crea las ofertas y se pierde la respuesta, el aviso no dice que no se crearon", async ({ page, consoleErrors }) => {
@@ -171,6 +193,7 @@ test("asistente del admin: sin red no se traba «Siguiente» ni se pierden las p
   restore = await cutNetwork(page, consoleErrors, 800);
   await publicar.click();
   await expect(aviso).toBeVisible();
+  await expect(aviso).toBeFocused();
   await expect(wizard).toBeVisible();
   await expect(publicar).toBeEnabled();
   expect((await admin.from("jobs").select("id", { count: "exact", head: true }).ilike("title", `%corregida ${run}%`)).count).toBe(0);
