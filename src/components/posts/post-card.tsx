@@ -38,7 +38,14 @@ export async function PostCard({ post, locale, signedIn }: { post: PostCardData;
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-medium">{post.author_name}</span>
           <span className="truncate text-xs text-muted-foreground">
-            {await authorSubtitle(post)} · <time dateTime={post.created_at}>{timeAgo(post.created_at, locale)}</time>
+            {await authorSubtitle(post)}
+            {/* La antigüedad es solo con sesión: un visitante no la ve (ni llega al HTML). */}
+            {signedIn && (
+              <>
+                {" · "}
+                <time dateTime={post.created_at}>{timeAgo(post.created_at, locale)}</time>
+              </>
+            )}
           </span>
         </div>
       </div>

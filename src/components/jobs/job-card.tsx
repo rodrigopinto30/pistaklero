@@ -24,7 +24,6 @@ import { LocationLine } from "./location-line";
 
 export type JobCardData = Database["public"]["Functions"]["search_jobs"]["Returns"][number];
 
-/** Tarjeta uniforme, escaneable en 3 segundos: puesto, empresa, sueldo, modalidad y antigüedad. */
 /**
  * Guardar (arriba, a la derecha) y postularse (abajo), según quién mira.
  * Van por encima del enlace que cubre la tarjeta (z-10): un clic en ellos no abre la oferta.
@@ -72,6 +71,7 @@ async function JobCardAction({ part, job, locale, viewer }: { part: "save" | "ap
   return viewer.applied.has(job.id) ? <AppliedLink /> : externalLink(true);
 }
 
+/** Tarjeta uniforme, escaneable en 3 segundos: puesto, empresa, sueldo y modalidad; la antigüedad, solo con sesión. */
 export async function JobCard({ job, locale, index, viewer }: { job: JobCardData; locale: string; index?: number; viewer?: JobViewer }) {
   const t = await getTranslations("Jobs");
   const tImages = await getTranslations("Images");
@@ -154,7 +154,8 @@ export async function JobCard({ job, locale, index, viewer }: { job: JobCardData
       {location.full ? <LocationLine places={location.places} city={location.city} full={location.full} /> : <div aria-hidden="true" className="h-5" />}
       {requirements.length > 0 ? <RequirementChips items={requirements} language={job.language} label={t("detail.skills")} max={2} /> : <div aria-hidden="true" className="h-6" />}
       <div className="mt-auto flex h-6 items-center gap-2 overflow-hidden whitespace-nowrap">
-        {job.published_at && (
+        {/* La antigüedad es solo con sesión. Sin `viewer` tampoco se muestra: ante la duda, no se adelanta. */}
+        {job.published_at && viewer && viewer.mode !== "guest" && (
           <p className="text-xs text-muted-foreground">
             <time dateTime={job.published_at}>{timeAgo(job.published_at, locale)}</time>
           </p>
