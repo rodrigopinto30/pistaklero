@@ -46,7 +46,9 @@ export type FormErrorCode =
   | "expired"
   // Reuniones con invitación: no se puede invitar (sin decir por qué) o la reunión ya pasó.
   | "unavailable"
-  | "meeting_passed";
+  | "meeting_passed"
+  // La postulación ya no está abierta (la descartó o movió otra persona del equipo, o una respuesta anterior sí llegó).
+  | "not_open";
 
 export type FormState =
   | { status: "idle" }

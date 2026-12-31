@@ -161,7 +161,8 @@
       "invalid_time": "Enter a valid time, for example 09:00.",
       "invalid_timezone": "Pick a time zone from the list.",
       "unavailable": "We couldn't schedule the meeting with this person.",
-      "meeting_passed": "That meeting has already happened, so it can't be answered."
+      "meeting_passed": "That meeting has already happened, so it can't be answered.",
+      "not_open": "This application is no longer open. We refreshed the list."
     },
     "noChanges": "Nothing to save yet"
   },
@@ -1065,7 +1066,7 @@
     "reject": "Reject and send",
     "rejectTitle": "Reject {name}",
     "rejectDescription": "Tell them what you prioritized for this role: they get it as feedback, along with the message.",
-    "rejectNoResponse": "No response. It may already be rejected: check “Closed” before trying again.",
+    "rejectNoResponse": "We don't know if it went through. Before trying again, open <link>Closed in another tab</link> and check whether it's already there.",
     "downloadCv": "Download CV",
     "cvOf": "of {name}",
     "noCv": "No CV attached",

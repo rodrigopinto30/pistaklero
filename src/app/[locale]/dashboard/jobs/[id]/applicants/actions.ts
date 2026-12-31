@@ -57,7 +57,15 @@ export async function rejectApplication(_prev: FormState, formData: FormData): P
     p_skills: feedback.skills,
     p_criteria: feedback.criteria,
   });
-  if (error) return errorState({ message }, {}, "unknown");
+  if (error) {
+    // Ya no está abierta: otra persona del equipo la movió o descartó, o un pedido anterior sí llegó y se perdió solo la
+    // respuesta. Se actualiza la lista (si no, la tarjeta queda donde no está) y se dice lo que pasó, no «no se guardó».
+    if (error.message === "invalid_transition") {
+      refresh();
+      return errorState({ message }, {}, "not_open");
+    }
+    return errorState({ message }, {}, "unknown");
+  }
 
   // Si la bandera de emails de etapa está prendida, la función encoló el aviso: se envía apenas termina la respuesta.
   scheduleOutboxFlush();

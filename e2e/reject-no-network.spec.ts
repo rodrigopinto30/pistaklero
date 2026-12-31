@@ -7,10 +7,11 @@ import { cutNetwork, loseResponses } from "./support/network";
  * no pasó. Con la red cortada al enviar, Next mostraba su pantalla de error y se perdía todo lo escrito. Ahora el diálogo
  * sigue abierto con lo tildado y el mensaje, avisa con el foco puesto en el aviso y deja reintentar.
  * Y como sin respuesta no se sabe si el servidor llegó a descartar a la persona, el aviso no afirma que falló: manda a mirar
- * en «Cerradas» antes de probar de nuevo.
+ * «Cerradas» en otra pestaña (el diálogo es modal: cerrarlo para ir a mirar descartaría lo escrito) antes de probar de nuevo.
+ * Si el servidor sí había descartado y la persona reintenta, la base lo rechaza: la lista se actualiza y no se dice «no se guardó».
  */
 
-const NO_RESPONSE = "No tuvimos respuesta. Puede que ya se haya descartado: mirá en «Cerradas» antes de probar de nuevo.";
+const NO_RESPONSE = "No sabemos si se descartó. Antes de probar de nuevo, abrí Cerradas en otra pestaña y mirá si ya está.";
 const CUSTOM_MESSAGE = "Gracias por tu tiempo. Buscábamos más experiencia con bases de datos.";
 
 const token = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -55,6 +56,11 @@ test("descartar sin red no pierde lo tildado ni el mensaje, avisa y se puede rei
   await expect(aviso).toBeFocused();
   await expect(dialog).toBeVisible();
   await expect(send).toBeEnabled();
+  // El aviso y el botón para reintentar se ven juntos: no hace falta desplazarse dentro del diálogo.
+  await expect(send).toBeInViewport({ ratio: 1 });
+  // El enlace abre «Cerradas» en otra pestaña (el diálogo es modal: ir a mirar en esta lo cerraría y se perdería lo escrito).
+  await expect(aviso.getByRole("link", { name: "Cerradas en otra pestaña" })).toHaveAttribute("href", "?estado=closed");
+  await expect(aviso.getByRole("link", { name: "Cerradas en otra pestaña" })).toHaveAttribute("target", "_blank");
   await expect(prioritized.getByLabel("Python")).toBeChecked();
   await expect(prioritized.getByLabel("SQL")).toBeChecked();
   await expect(message).toHaveValue(CUSTOM_MESSAGE);
@@ -77,7 +83,7 @@ test("descartar sin red no pierde lo tildado ni el mensaje, avisa y se puede rei
   expect([...(saved?.feedback_skills ?? [])].sort()).toEqual(["Python", "SQL"]);
 });
 
-test("descartar: si el servidor descarta y se pierde la respuesta, el aviso no dice que falló", async ({ page, consoleErrors }) => {
+test("descartar: si el servidor descarta y se pierde la respuesta, no dice que falló y reintentar actualiza la lista", async ({ page, consoleErrors }) => {
   test.slow();
   const { dialog, message, applicationId, send } = await openRejectDialog(page);
   const aviso = dialog.getByRole("alert").filter({ hasText: NO_RESPONSE });
@@ -89,9 +95,23 @@ test("descartar: si el servidor descarta y se pierde la respuesta, el aviso no d
   await expect(dialog.getByText("No pudimos guardar los cambios")).toHaveCount(0);
   expect((await applicationOf(applicationId))?.status).toBe("rejected");
   await expect(message).toHaveValue(CUSTOM_MESSAGE);
+
+  // Mirar en «Cerradas», como dice el aviso, encuentra a la persona; y el diálogo de acá sigue abierto con lo escrito.
+  const [popup] = await Promise.all([page.waitForEvent("popup"), aviso.getByRole("link", { name: "Cerradas en otra pestaña" }).click()]);
+  await expect(popup.getByRole("heading", { name: "Ana Lima", exact: true })).toBeVisible();
+  await popup.close();
+  await expect(dialog).toBeVisible();
+  await expect(message).toHaveValue(CUSTOM_MESSAGE);
   await restore();
 
-  // Mirar en «Cerradas», como dice el aviso, encuentra a la persona.
-  await page.reload();
+  // Si reintenta igual: la base lo rechaza (ya no está abierta). Se dice lo que pasó y la lista se actualiza
+  // (si no, la tarjeta queda en «Vistas» con su botón «Descartar», porque la actualización de la primera respuesta se perdió).
+  const retry = page.waitForResponse((response) => response.request().method() === "POST" && Boolean(response.request().headers()["next-action"]));
+  await send.click();
+  const body = await (await retry).text();
+  // La respuesta trae también la página actualizada: se mira el resultado de la acción, no cualquier texto.
+  expect(body).toMatch(/"formError":"not_open"/);
+  expect(body).not.toMatch(/"formError":"unknown"/);
+  await expect(page.getByRole("heading", { name: "Ana Lima", exact: true })).toBeHidden();
   await expect(page.getByRole("link", { name: "Cerradas 1" })).toBeVisible();
 });

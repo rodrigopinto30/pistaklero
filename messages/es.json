@@ -161,7 +161,8 @@
       "invalid_time": "Escribí una hora válida, por ejemplo 09:00.",
       "invalid_timezone": "Elegí una zona horaria de la lista.",
       "unavailable": "No pudimos agendar la reunión con esta persona.",
-      "meeting_passed": "Esa reunión ya pasó, así que no se puede responder."
+      "meeting_passed": "Esa reunión ya pasó, así que no se puede responder.",
+      "not_open": "Esta postulación ya no está abierta. Actualizamos la lista."
     },
     "noChanges": "No hay cambios para guardar"
   },
@@ -1065,7 +1066,7 @@
     "reject": "Descartar y enviar",
     "rejectTitle": "Descartar a {name}",
     "rejectDescription": "Contale qué priorizaron para este puesto: le llega como devolución, junto con el mensaje.",
-    "rejectNoResponse": "No tuvimos respuesta. Puede que ya se haya descartado: mirá en «Cerradas» antes de probar de nuevo.",
+    "rejectNoResponse": "No sabemos si se descartó. Antes de probar de nuevo, abrí <link>Cerradas en otra pestaña</link> y mirá si ya está.",
     "downloadCv": "Descargar CV",
     "cvOf": "de {name}",
     "noCv": "No adjuntó CV",

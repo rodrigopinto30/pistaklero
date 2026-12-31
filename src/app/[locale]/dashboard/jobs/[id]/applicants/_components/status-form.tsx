@@ -74,7 +74,9 @@ export function StatusForm({
 type RejectState = FormState | { status: "no_response"; run: number };
 
 // Sin respuesta no se sabe si el servidor descartó o no (pudo hacerlo y perderse solo la respuesta): por eso el aviso no
-// afirma que falló. Reintentar es seguro (si ya estaba descartada, la base lo rechaza), pero conviene mirar antes.
+// afirma que falló. Reintentar es seguro (si ya estaba descartada, la base lo rechaza y la acción actualiza la lista),
+// pero conviene mirar antes. El enlace abre «Cerradas» en otra pestaña: el diálogo es modal y cerrarlo para ir a mirar
+// (la pestaña es otra lista) descartaría lo tildado y el mensaje.
 const rejectOrRecover = recoverFromFailure<RejectState>(
   (_previous, formData) => rejectApplication(idleState, formData),
   () => ({ status: "no_response", run: Date.now() })
@@ -88,6 +90,7 @@ function RejectDialog({ applicationId, candidateName, job }: { applicationId: st
   const [pending, startTransition] = useTransition();
   const dialog = useRef<HTMLDialogElement>(null);
   const noResponse = useRef<HTMLParagraphElement>(null);
+  const actions = useRef<HTMLDivElement>(null);
   const id = useId();
 
   // Listo: se cierra (la persona pasa a Cerradas y el aviso sale como toast).
@@ -95,9 +98,12 @@ function RejectDialog({ applicationId, candidateName, job }: { applicationId: st
     if (state.status === "success") dialog.current?.close();
   }, [state]);
 
-  // El botón se deshabilita mientras envía y el foco se pierde: al fallar, pasa al aviso.
+  // El botón se deshabilita mientras envía y el foco se pierde: al fallar, pasa al aviso. El aviso va justo encima de los
+  // botones: se muestran juntos para poder reintentar sin desplazarse dentro del diálogo.
   useEffect(() => {
-    if (state.status === "no_response") noResponse.current?.focus();
+    if (state.status !== "no_response") return;
+    noResponse.current?.focus({ preventScroll: true });
+    actions.current?.scrollIntoView({ block: "nearest" });
   }, [state]);
 
   return (
@@ -138,10 +144,16 @@ function RejectDialog({ applicationId, candidateName, job }: { applicationId: st
           <FormMessage state={state.status === "no_response" ? idleState : state} success="statusUpdated" />
           {state.status === "no_response" && (
             <p key={state.run} ref={noResponse} role="alert" tabIndex={-1} className="text-sm text-destructive focus:outline-none">
-              {t("rejectNoResponse")}
+              {t.rich("rejectNoResponse", {
+                link: (chunks) => (
+                  <a href="?estado=closed" target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-4">
+                    {chunks}
+                  </a>
+                ),
+              })}
             </p>
           )}
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div ref={actions} className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button type="button" onClick={() => dialog.current?.close()} className={buttonVariants({ variant: "ghost" })}>
               {tConfirm("cancel")}
             </button>
