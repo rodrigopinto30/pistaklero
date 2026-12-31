@@ -4,15 +4,17 @@ import { useTranslations } from "next-intl";
 import { CountryPicker } from "@/components/forms/country-picker";
 import { type FormEvent, startTransition, useActionState } from "react";
 import { Emoji } from "@/components/emoji";
+import { FailureAlert, isNoResponse } from "@/components/forms/failure-alert";
 import { Field, FieldGrid, FormMessage, useFocusFirstError, valueOf } from "@/components/forms/field";
 import { ImagePicker } from "@/components/forms/image-picker";
+import { keepOnFailure } from "@/components/forms/keep-on-failure";
 import { SkillChips } from "@/components/forms/skill-chips";
 import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { idleState } from "@/lib/forms";
-import { COMPANY_SIZES, COMPANY_STAGES, COVER_MAX_BYTES, LOGO_MAX_BYTES } from "@/lib/validation/company";
+import { formValues, idleState } from "@/lib/forms";
+import { COMPANY_SIZES, COMPANY_STAGES, COVER_MAX_BYTES, industryFrom, LOGO_MAX_BYTES } from "@/lib/validation/company";
 import { completeCompanySetup } from "../actions";
 import type { CompanyDetailsValues } from "./details-form";
 import { IndustryField } from "./industry-field";
@@ -25,6 +27,14 @@ type Props = {
   catalog: { id: string; name: string }[];
 };
 
+// Sin respuesta (red cortada, servidor caído) no sale la pantalla de error de Next ni se pierde lo elegido. Los valores son los
+// mismos que arma la acción para sus propios errores (la industria sale de dos campos). Reintentar es seguro: si el servidor
+// llegó a terminar el alta, la acción lleva al panel.
+const completeKeepingValues = keepOnFailure(completeCompanySetup, (formData) => ({
+  ...formValues(formData),
+  industry: industryFrom(formData.get("industryChoice"), formData.get("industryOther")),
+}));
+
 /**
  * Alta de la empresa: todo en un solo formulario, uno debajo del otro (logo, portada, datos, web,
  * stack) y un único "Finalizar registro". Los botones de guardar por sección aparecen recién
@@ -35,7 +45,7 @@ type Props = {
 export function CompanySetupForm({ locale, saved, countries, catalog }: Props) {
   const t = useTranslations("Company");
   const td = useTranslations("Company.details");
-  const [state, action, pending] = useActionState(completeCompanySetup, idleState);
+  const [state, action, pending] = useActionState(completeKeepingValues, idleState);
   const formRef = useFocusFirstError(state);
   const errors = state.status === "error" ? state.fieldErrors : {};
   const v = (name: keyof Props["saved"]) => valueOf(state, name, saved[name]);
@@ -120,7 +130,8 @@ export function CompanySetupForm({ locale, saved, countries, catalog }: Props) {
         <SkillChips name="skillIds" label={t("stack.skill")} catalog={catalog} />
       </SectionCard>
 
-      <FormMessage state={state} />
+      <FailureAlert state={state} />
+      <FormMessage state={isNoResponse(state) ? idleState : state} />
       <Button type="submit" size="lg" disabled={pending} className="self-stretch sm:self-start">
         {pending ? t("setup.submitting") : t("setup.submit")}
         {!pending && <Emoji symbol="🎉" />}
