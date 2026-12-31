@@ -343,16 +343,25 @@ export async function completeCandidateSetup(_prev: FormState, formData: FormDat
   const auth = await requireCandidate();
   if (!auth) return unknownError(values);
   const locale = parseLocale(formData.get("locale"));
-  const { data: candidate } = await auth.supabase.from("candidates").select("setup_completed_at").eq("user_id", auth.userId).single();
-  if (candidate?.setup_completed_at) return redirect({ href: "/profile", locale });
-
-  const fieldErrors: Record<string, FieldError> = {};
-  const basics = basicsSchema.safeParse({ ...values, languages });
-  if (!basics.success) Object.assign(fieldErrors, zodFieldErrors(basics.error));
   // El perfil nace público; la casilla «solo empresas registradas» lo deja privado (después se cambia desde el perfil).
   // Solo si el formulario avisa que mostró la casilla (`visibilityChoice`): un envío de un formulario viejo, o a medias,
   // nunca deja público a alguien que no lo eligió.
   const visibility = values.visibilityChoice === "1" && values.privateProfile !== "on" ? "public" : "companies_only";
+  const { data: candidate } = await auth.supabase.from("candidates").select("setup_completed_at").eq("user_id", auth.userId).single();
+  if (candidate?.setup_completed_at) {
+    // El alta ya estaba terminada: típico de un envío anterior que sí llegó y se perdió solo la respuesta, y la persona
+    // reintenta (quizás cambiando algo). El formulario no se vuelve a aplicar, pero lo que pide sobre la privacidad no se
+    // descarta en silencio: si pidió perfil privado se restringe (solo achica quién lo ve, repetirlo es seguro) y se avisa.
+    if (values.visibilityChoice === "1" && values.privateProfile === "on") {
+      await auth.supabase.from("candidates").update({ visibility: "companies_only" }).eq("user_id", auth.userId);
+    }
+    await flash("setupAlreadyDone");
+    return redirect({ href: "/profile", locale });
+  }
+
+  const fieldErrors: Record<string, FieldError> = {};
+  const basics = basicsSchema.safeParse({ ...values, languages });
+  if (!basics.success) Object.assign(fieldErrors, zodFieldErrors(basics.error));
   const preferences = preferencesSchema.safeParse({ ...values, visibility });
   if (!preferences.success) Object.assign(fieldErrors, zodFieldErrors(preferences.error));
   const salary = values.amount ? salarySchema.safeParse(values) : null;

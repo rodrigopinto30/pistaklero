@@ -11,7 +11,8 @@ import { cutNetwork, loseResponses } from "./support/network";
  * al perfil sin volver a escribir nada, y las experiencias no se duplican.
  */
 
-const NOT_SAVED = "No pudimos guardar los cambios. Probá de nuevo.";
+const NOT_SAVED = "No sabemos si ya se guardó. Probá de nuevo: si ya estaba hecho, te lo avisamos.";
+const ALREADY_DONE = "Tu registro ya estaba terminado";
 
 const token = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
@@ -88,6 +89,8 @@ test("alta de la empresa: si el servidor la termina y se pierde la respuesta, re
 
   await finish.click();
   await page.waitForURL("/es/panel");
+  // No se vuelve a aplicar nada: se avisa que ya estaba terminado.
+  await expectToast(page, ALREADY_DONE);
 });
 
 /** Una candidata frente al formulario del alta, con titular, una experiencia, la casilla de privacidad y una habilidad. */
@@ -158,5 +161,44 @@ test("alta de la candidata: si el servidor la termina y se pierde la respuesta, 
 
   await finish.click();
   await expect(page.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeVisible();
+  await expectToast(page, ALREADY_DONE);
   expect((await admin.from("candidate_experiences").select("id").eq("candidate_id", userId)).data).toHaveLength(1);
+});
+
+test("alta de la candidata: si el servidor la termina público y al reintentar pide perfil privado, la privacidad no se descarta", async ({ page, consoleErrors }) => {
+  test.slow();
+  const { finish, alert, privateProfile } = await fillCandidateSetup(page);
+  // Primer envío: sin la casilla, el perfil queda visible para cualquier persona con cuenta.
+  await privateProfile.uncheck();
+  const userId = await userIdOf(page);
+
+  const restore = await loseResponses(page, consoleErrors);
+  await finish.click();
+  await expect(alert).toBeVisible();
+  await expect.poll(async () => (await admin.from("candidates").select("setup_completed_at").eq("user_id", userId).single()).data?.setup_completed_at, { timeout: 15_000 }).not.toBeNull();
+  expect((await admin.from("candidates").select("visibility").eq("user_id", userId).single()).data?.visibility).toBe("public");
+  await restore();
+
+  // Ya sin la respuesta, ella marca la casilla y reintenta: la acción ve el alta terminada, pero no descarta lo que pidió.
+  await privateProfile.check();
+  await finish.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeVisible();
+  await expectToast(page, ALREADY_DONE);
+  await expect.poll(async () => (await admin.from("candidates").select("visibility").eq("user_id", userId).single()).data?.visibility).toBe("companies_only");
+});
+
+test("alta de la candidata: si el fallo llega mientras escribe en otro campo, el foco no se le roba", async ({ page, consoleErrors }) => {
+  test.slow();
+  const { headline, finish, alert } = await fillCandidateSetup(page);
+
+  const restore = await cutNetwork(page, consoleErrors, 1500);
+  await finish.click();
+  // El corte tarda en llegar: mientras tanto sigue escribiendo.
+  await headline.click();
+  await headline.press("End");
+  await page.keyboard.type(" Jr");
+  await expect(alert).toBeVisible();
+  await expect(headline).toBeFocused();
+  await expect(headline).toHaveValue("Frontend Trainee Jr");
+  await restore();
 });

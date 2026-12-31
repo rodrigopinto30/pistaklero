@@ -52,7 +52,11 @@ export type FormErrorCode =
   // Sin respuesta al crear algo: no se sabe si se guardó y reintentar podría duplicarlo (lo arma `keepOnFailure`).
   | "unconfirmed"
   // Ya está en esa etapa (otra persona del equipo la movió, o un pedido anterior sí llegó y se perdió solo la respuesta).
-  | "stage_changed";
+  | "stage_changed"
+  // No se sabe si ya se guardó, pero repetirlo es inofensivo (el servidor lo reconoce y lo avisa): se invita a probar de nuevo.
+  | "unconfirmed_retry"
+  // La página quedó desactualizada (se publicó una versión nueva con la pestaña abierta): reintentar no sirve, hay que recargar.
+  | "outdated";
 
 export type FormState =
   | { status: "idle" }

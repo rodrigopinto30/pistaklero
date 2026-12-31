@@ -163,8 +163,10 @@
       "unavailable": "We couldn't schedule the meeting with this person.",
       "meeting_passed": "That meeting has already happened, so it can't be answered.",
       "not_open": "This application is no longer open. We refreshed the list.",
-      "unconfirmed": "We don't know if it was saved. Before trying again, check in another tab whether it's already there.",
-      "stage_changed": "This application already changed stage. We refreshed the list."
+      "unconfirmed": "We don't know if it was saved. Before trying again, open this same page in another tab and check whether it already went through.",
+      "stage_changed": "This application already changed stage. We refreshed the list.",
+      "unconfirmed_retry": "We don't know if it was already saved. Try again: if it was already done, we'll let you know.",
+      "outdated": "This page is out of date: a new version was published. Copy what you wrote and reload the page."
     },
     "noChanges": "Nothing to save yet"
   },
@@ -1819,6 +1821,7 @@
     "pendingSaved": "Done: it's in Saved. 🔖",
     "companyReady": "Done! Your company page is live on Pistaklero. 🎉",
     "profileReady": "Done! Your profile is live on Pistaklero. 🎉",
+    "setupAlreadyDone": "Your sign-up was already complete. Check that everything is the way you want it.",
     "jobPublished": "Your job is live! 📣",
     "jobDrafted": "Draft saved 📝",
     "jobDuplicated": "Job copied as a draft ✨",
@@ -1918,7 +1921,8 @@
       "rate_limited": "You reached 5 posts in the last 24 hours. Try again tomorrow.",
       "not_found": "We couldn't find that post.",
       "not_authorized": "Finish signing up to post.",
-      "unknown": "We couldn't publish. Try again."
+      "unknown": "We couldn't publish. Try again.",
+      "unconfirmed": "We don't know if it was published. Before trying again, open <link>My posts in another tab</link> and check whether it's already there."
     },
     "report": {
       "open": "Report",

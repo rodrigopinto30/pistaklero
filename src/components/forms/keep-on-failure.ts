@@ -2,6 +2,12 @@ import { unstable_rethrow } from "next/navigation";
 import { errorState, type FormErrorCode, type FormState, formValues } from "@/lib/forms";
 
 /**
+ * Una pestaña que quedó abierta de antes de una publicación nueva no reconoce la acción (Next lanza este error): reintentar
+ * nunca va a funcionar, hay que recargar. El aviso lo dice en vez del «probá de nuevo» de siempre.
+ */
+const isOutdated = (error: unknown) => error instanceof Error && error.name === "UnrecognizedActionError";
+
+/**
  * Envuelve una Server Action de formulario para que, si no hay respuesta (sin red, corte, error del servidor), no
  * suba la excepción: Next mostraría su pantalla de error y se perdería lo escrito. Se devuelve como un error
  * común («No pudimos guardar») con los campos como estaban, y el botón sigue activo para reintentar.
@@ -32,7 +38,7 @@ export function keepOnFailure<State extends { status: string } = FormState>(
       return await action(previous, formData);
     } catch (error) {
       unstable_rethrow(error);
-      const state = errorState(valuesOf(formData), {}, formError);
+      const state = errorState(valuesOf(formData), {}, isOutdated(error) ? "outdated" : formError);
       return state.status === "error" ? { ...state, at: Date.now() } : state;
     }
   };

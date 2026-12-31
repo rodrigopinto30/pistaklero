@@ -3,9 +3,11 @@
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef } from "react";
 import { Field, useFocusFirstError, valueOf } from "@/components/forms/field";
+import { FailureAlert, focusUnlessTyping } from "@/components/forms/failure-alert";
 import { keepOnFailure } from "@/components/forms/keep-on-failure";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Link } from "@/i18n/navigation";
 import { createPost, type PostFormState, updatePost } from "@/lib/posts/actions";
 import { TagInput } from "./tag-input";
 import { type FormState, formValues } from "@/lib/forms";
@@ -24,13 +26,11 @@ const updateKeepingText = keepOnFailure<PostFormState>(updatePost);
 export function PostForm({ locale, saved }: { locale: string; saved?: Saved }) {
   const t = useTranslations("Posts.form");
   const tErrors = useTranslations("Posts.errors");
-  const tForm = useTranslations("Form");
   const [state, action] = useActionState<PostFormState, FormData>(saved?.id ? updateKeepingText : createKeepingText, { status: "idle" });
   const banner = useRef<HTMLParagraphElement>(null);
-  const bannerText = state.status === "post_error" ? tErrors(state.code) : state.status === "error" && state.formError ? tForm(`errors.${state.formError}`) : null;
-  // El botón se deshabilita mientras envía y el foco se pierde: al fallar pasa al aviso.
+  // El botón se deshabilita mientras envía y el foco se pierde: al fallar pasa al aviso (si la persona no está escribiendo).
   useEffect(() => {
-    if (state.status === "post_error" || (state.status === "error" && state.formError)) banner.current?.focus();
+    if (state.status === "post_error") focusUnlessTyping(banner.current);
   }, [state]);
   const formState: FormState = state.status === "post_error" ? { status: "error", fieldErrors: {}, values: state.values } : state;
   const formRef = useFocusFirstError(formState);
@@ -41,9 +41,9 @@ export function PostForm({ locale, saved }: { locale: string; saved?: Saved }) {
     <form ref={formRef} action={action} noValidate className="flex flex-col gap-5">
       <input type="hidden" name="locale" value={locale} />
       {saved?.id && <input type="hidden" name="id" value={saved.id} />}
-      {bannerText && (
-        <p key={state.status === "error" ? state.at : undefined} ref={banner} role="alert" tabIndex={-1} className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive focus:outline-none">
-          {bannerText}
+      {state.status === "post_error" && (
+        <p ref={banner} role="alert" tabIndex={-1} className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive focus:outline-none">
+          {tErrors(state.code)}
         </p>
       )}
       <Field id="post-title" name="title" label={t("title")} required hint={t("titleHint")} error={errors.title}>
@@ -66,6 +66,22 @@ export function PostForm({ locale, saved }: { locale: string; saved?: Saved }) {
       </Field>
       <TagInput name="tags" initial={saved?.tags ?? []} />
       <p className="text-sm text-muted-foreground">{t("public")}</p>
+      {/* El fallo sin respuesta se avisa junto al botón (el texto puede ser largo y el botón queda abajo). Al crear no se sabe si
+          se publicó: el aviso manda a «Mis publicaciones» en otra pestaña, porque reintentar a ciegas la duplicaría. */}
+      <FailureAlert
+        state={formState}
+        message={
+          formState.status === "error" && formState.formError === "unconfirmed"
+            ? tErrors.rich("unconfirmed", {
+                link: (chunks) => (
+                  <Link href="/my-posts" target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-4">
+                    {chunks}
+                  </Link>
+                ),
+              })
+            : undefined
+        }
+      />
       {/* Tras un error lo escrito sigue sin guardar: el formulario se reinicia con esos valores y, sin esto, el botón los tomaría por «lo guardado» y quedaría en «sin cambios». */}
       <SubmitButton label={saved?.id ? t("save") : t("publish")} requireChanges={state.status === "idle" || state.status === "success"} />
     </form>

@@ -10,7 +10,7 @@ import { cutNetwork, loseResponses } from "./support/network";
  * acción actualiza la lista y avisa que ya cambió.
  */
 
-const NOT_SAVED = "No pudimos guardar los cambios. Probá de nuevo.";
+const NOT_SAVED = "No sabemos si ya se guardó. Probá de nuevo: si ya estaba hecho, te lo avisamos.";
 const UPDATED = "Estado actualizado: le avisamos en el sitio.";
 const CHANGED = "Esta postulación ya cambió de etapa. Actualizamos la lista.";
 

@@ -38,6 +38,19 @@ describe("keepOnFailure", () => {
     expect(second.status === "error" && first.status === "error" && second.at !== first.at).toBe(true);
   });
 
+  it("si la pestaña quedó desactualizada (acción desconocida tras una publicación), avisa que hay que recargar", async () => {
+    const stale = new Error("Server Action was not found");
+    stale.name = "UnrecognizedActionError";
+    const save = keepOnFailure(
+      async () => {
+        throw stale;
+      },
+      undefined,
+      "unconfirmed",
+    );
+    expect(await save(idleState, form({ title: "a" }))).toMatchObject({ status: "error", formError: "outdated", values: { title: "a" } });
+  });
+
   it("usa la función de valores que se le pase (formularios con listas)", async () => {
     const save = keepOnFailure(
       async () => {

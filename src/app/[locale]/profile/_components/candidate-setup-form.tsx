@@ -31,11 +31,13 @@ const EMPTY_GROUPS: Record<Block, number[]> = { experience: [], education: [], c
 
 // Sin respuesta (red cortada, servidor caído) no sale la pantalla de error de Next ni se pierde nada de lo cargado (foto, CV
 // leído, grupos de experiencia…). Los valores son los mismos que arma la acción para sus propios errores (los idiomas salen de
-// varias filas). Reintentar es seguro: si el servidor llegó a terminar el alta, la acción lleva al perfil.
+// varias filas). Si el servidor llegó a terminar el alta, reintentar lleva al perfil y lo avisa (y mantiene la privacidad que se
+// pidió). Límite conocido: si el servidor se cae a mitad del alta (después de insertar experiencias y antes de terminarla),
+// reintentar volvería a insertarlas. Por eso el aviso no afirma que no se guardó.
 const completeKeepingValues = keepOnFailure(completeCandidateSetup, (formData) => ({
   ...formValues(formData),
   languages: JSON.stringify(languagesFromForm(formData)),
-}));
+}), "unconfirmed_retry");
 
 /** Los datos del CV como valores del formulario ("experience.3.title"…) y los grupos que hay que mostrar. */
 function prefillToForm(cv: CvPrefill) {
